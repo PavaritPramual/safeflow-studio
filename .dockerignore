@@ -1,0 +1,11 @@
+**/.git
+**/.env
+**/.env.*
+**/.npmrc
+**/*.key
+**/*.pem
+**/*.lic
+**/node_modules
+**/dist
+**/coverage
+**/*.log
