@@ -1,0 +1,54 @@
+[
+  {
+    "request": {
+      "model": {
+        "id": "smart-home",
+        "version": 1
+      },
+      "rules": [
+        {
+          "id": "window-ac",
+          "version": 1
+        }
+      ],
+      "state": {
+        "windowOpen": true,
+        "acOn": true,
+        "fanOn": false,
+        "timeMs": 25
+      },
+      "command": "ac.off"
+    },
+    "expected": {
+      "outcome": "allow",
+      "reason": "Switching off the air conditioner restores the rule.",
+      "ruleId": "window-ac"
+    }
+  },
+  {
+    "request": {
+      "model": {
+        "id": "smart-home",
+        "version": 1
+      },
+      "rules": [
+        {
+          "id": "window-ac",
+          "version": 1
+        }
+      ],
+      "state": {
+        "windowOpen": true,
+        "acOn": true,
+        "fanOn": false,
+        "timeMs": 25
+      },
+      "command": "fan.on"
+    },
+    "expected": {
+      "outcome": "deny",
+      "reason": "The air conditioner would remain on while the window is open.",
+      "ruleId": "window-ac"
+    }
+  }
+]

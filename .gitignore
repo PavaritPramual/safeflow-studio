@@ -1,0 +1,14 @@
+.env
+.env.*
+*.pem
+*.key
+*.lic
+*.db
+*.db-*
+*.sqlite*
+*.log
+logs/
+node_modules/
+dist/
+coverage/
+.engram/
