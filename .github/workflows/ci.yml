@@ -33,7 +33,7 @@ jobs:
           node --input-type=module <<'JS'
           import assert from "node:assert/strict";
 
-          const base = "http://127.0.0.1:3000/home";
+          const base = "http://127.0.0.1:3000/api/v1/home";
           const initial = { windowOpen: false, acOn: true, fanOn: false, timeMs: 0 };
           const state = async () => {
             const response = await fetch(base + "/state");
@@ -65,7 +65,7 @@ jobs:
           test "$previous" != "$current"
           node --input-type=module <<'JS'
           import assert from "node:assert/strict";
-          const response = await fetch("http://127.0.0.1:3000/home/state");
+          const response = await fetch("http://127.0.0.1:3000/api/v1/home/state");
           assert.equal(response.status, 200);
           assert.deepEqual(await response.json(), { windowOpen: false, acOn: true, fanOn: false, timeMs: 0 });
           JS

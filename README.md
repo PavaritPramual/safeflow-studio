@@ -21,8 +21,9 @@ pnpm start
 เปิด PowerShell อีกหน้าต่างแล้วเรียก API
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:3000/home/state
-Invoke-RestMethod http://127.0.0.1:3000/home/events -Method Post -ContentType 'application/json' -Body '{"type":"window.open"}'
+Invoke-RestMethod http://127.0.0.1:3000/api/v1/home/state
+Invoke-RestMethod http://127.0.0.1:3000/api/v1/home/events -Method Post -ContentType 'application/json' -Body '{"type":"window.open"}'
+Invoke-RestMethod http://127.0.0.1:3000/api/v1/home/state
 ```
 
 สถานะเริ่มต้นคือหน้าต่างปิด แอร์เปิด และพัดลมปิด หลังส่งเหตุการณ์จะได้ `windowOpen: true` และ `acOn: true` ค่า `timeMs` คือเวลาที่บันทึกเมื่อเกิดเหตุการณ์ ใช้ `window.close` เพื่อปิดหน้าต่าง ส่งชนิดเหตุการณ์อื่นจะได้ HTTP 400 การเริ่มเซิร์ฟเวอร์ใหม่จะโหลดสถานะตั้งต้น
