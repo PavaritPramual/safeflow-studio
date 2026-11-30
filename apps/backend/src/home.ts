@@ -6,25 +6,27 @@ export function createApp(clock: () => number = () => performance.now()) {
   let state: HomeState = { windowOpen: false, acOn: true, fanOn: false, timeMs: 0 };
   const app = Fastify({ ajv: { customOptions: { coerceTypes: false, removeAdditional: false } } });
 
-  app.get("/home/state", async () => state);
+  app.register(async (home) => {
+    home.get("/home/state", async () => state);
 
-  app.post<{ Body: WindowEvent }>("/home/events", {
-    schema: {
-      body: {
-        type: "object",
-        required: ["type"],
-        additionalProperties: false,
-        properties: { type: { type: "string", enum: ["window.open", "window.close"] } },
+    home.post<{ Body: WindowEvent }>("/home/events", {
+      schema: {
+        body: {
+          type: "object",
+          required: ["type"],
+          additionalProperties: false,
+          properties: { type: { type: "string", enum: ["window.open", "window.close"] } },
+        },
       },
-    },
-  }, async (request) => {
-    state = {
-      ...state,
-      windowOpen: request.body.type === "window.open",
-      timeMs: Math.max(state.timeMs, Math.floor(clock() - startedAt)),
-    };
-    return state;
-  });
+    }, async (request) => {
+      state = {
+        ...state,
+        windowOpen: request.body.type === "window.open",
+        timeMs: Math.max(state.timeMs, Math.floor(clock() - startedAt)),
+      };
+      return state;
+    });
+  }, { prefix: "/api/v1" });
 
   return app;
 }
