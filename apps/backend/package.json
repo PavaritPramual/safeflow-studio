@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@safeflow/core": "workspace:*",
     "fastify": "^5.0.0"
   }
 }

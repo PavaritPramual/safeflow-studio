@@ -51,3 +51,82 @@ test("unversioned home endpoints return 404", async (t) => {
   const response = await app.inject({ method: "POST", url: "/home/events", payload: { type: "window.open" } });
   assert.equal(response.statusCode, 404);
 });
+
+test("H1–H4 run through the real core and preserve ordered histories across resets", async (t) => {
+  let now = 100;
+  const app = createApp(() => now);
+  t.after(() => app.close());
+
+  async function resetAndOpen() {
+    const reset = await app.inject({ method: "POST", url: "/api/v1/home/reset" });
+    assert.equal(reset.statusCode, 200);
+    const { runId, state } = reset.json();
+    assert.deepEqual(state, { windowOpen: false, acOn: true, fanOn: false, timeMs: 0 });
+    now += 25;
+    const opened = await app.inject({ method: "POST", url: "/api/v1/home/events", payload: { type: "window.open" } });
+    assert.equal(opened.statusCode, 200);
+    assert.deepEqual(opened.json(), { ...state, windowOpen: true, timeMs: 25 });
+    return runId;
+  }
+
+  async function propose(command: string) {
+    const reply = await app.inject({ method: "POST", url: "/api/v1/home/commands", payload: { command } });
+    assert.equal(reply.statusCode, 200);
+    const record = reply.json();
+    assert.deepEqual((await app.inject("/api/v1/home/state")).json(), record.stateAfter);
+    return record;
+  }
+
+  const firstRun = await resetAndOpen();
+  const off = await propose("ac.off");
+  assert.equal(off.runId, firstRun);
+  assert.equal(off.outcome, "allow");
+  assert.equal(off.ruleId, "window-ac");
+  assert.deepEqual(off.stateAfter, { windowOpen: true, acOn: false, fanOn: false, timeMs: 25 });
+
+  const secondRun = await resetAndOpen();
+  assert.notEqual(firstRun, secondRun);
+  for (const sequence of [2, 3]) {
+    const denied = await propose("fan.on");
+    assert.equal(denied.sequence, sequence);
+    assert.equal(denied.outcome, "deny");
+    assert.match(denied.reason, /remain on while the window is open/);
+    assert.deepEqual(denied.stateBefore, off.stateBefore);
+    assert.deepEqual(denied.stateAfter, denied.stateBefore);
+    assert.deepEqual(denied.violatedRuleIds, ["window-ac"]);
+  }
+
+  const thirdRun = await resetAndOpen();
+  await propose("ac.off");
+  const fan = await propose("fan.on");
+  assert.equal(fan.runId, thirdRun);
+  assert.equal(fan.outcome, "allow");
+  assert.deepEqual(fan.stateAfter, { windowOpen: true, acOn: false, fanOn: true, timeMs: 25 });
+
+  const oldHistory = (await app.inject("/api/v1/home/runs/" + secondRun)).json();
+  assert.deepEqual(oldHistory.entries.map((entry: { sequence: number; source: string; outcome?: string }) => [
+    entry.sequence, entry.source, entry.outcome,
+  ]), [[1, "external-event", undefined], [2, "controlled-command", "deny"], [3, "controlled-command", "deny"]]);
+  assert.deepEqual(oldHistory.entries.at(-1).violatedRuleIds, ["window-ac"]);
+  assert.equal((await app.inject("/api/v1/home/runs/missing")).statusCode, 404);
+});
+
+test("bad payloads and unavailable rule versions never change simulator state", async (t) => {
+  const app = createApp(() => 0, [{ id: "window-ac", version: 2 }]);
+  t.after(() => app.close());
+  const { runId, state } = (await app.inject({ method: "POST", url: "/api/v1/home/reset" })).json();
+
+  for (const payload of [{}, { command: "ac.on" }, { command: ["ac.off"] }, { command: "ac.off", rules: [] }]) {
+    const reply = await app.inject({ method: "POST", url: "/api/v1/home/commands", payload });
+    assert.equal(reply.statusCode, 400);
+  }
+
+  const reply = await app.inject({ method: "POST", url: "/api/v1/home/commands", payload: { command: "ac.off" } });
+  assert.equal(reply.statusCode, 500);
+  assert.equal(reply.json().outcome, "invalid");
+  assert.match(reply.json().reason, /rule version is unavailable/);
+  assert.deepEqual((await app.inject("/api/v1/home/state")).json(), state);
+  const history = (await app.inject("/api/v1/home/runs/" + runId)).json();
+  assert.equal(history.entries.length, 1);
+  assert.equal(history.entries[0].outcome, "invalid");
+});
