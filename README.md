@@ -5,7 +5,7 @@ SafeFlow Studio เป็นโครงงานศึกษาการกำ�
 - [สถานะโครงงานและเจ้าของงาน](docs/project-state.md)
 - [สัญญาข้อมูลสำหรับ Core](docs/core-contract.md)
 - [Automata Framework](docs/automata-framework.md)
-- [แผนพัฒนาสองฝั่งและชุดทดสอบรับงานตามเค้าโครง RM ฉบับที่ 6](docs/team-development-plan.md)
+- [แผนพัฒนาสองฝั่ง v1.1 และชุดทดสอบรับงาน · เค้าโครง RM ฉบับที่ 6](docs/team-development-plan.md)
 - แผนตั้งต้นเดือนพฤศจิกายนสำหรับดูประวัติ · [การพัฒนา](docs/implementation-plan.md) และ [การทดสอบ](docs/test-plan.md)
 
 ## ลองบ้านจำลอง
