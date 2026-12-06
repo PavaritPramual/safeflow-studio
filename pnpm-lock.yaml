@@ -17,9 +17,14 @@ importers:
 
   apps/backend:
     dependencies:
+      '@safeflow/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       fastify:
         specifier: ^5.0.0
         version: 5.12.8
+
+  packages/core: {}
 
 packages:
 

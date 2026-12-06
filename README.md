@@ -5,7 +5,8 @@ SafeFlow Studio เป็นโครงงานศึกษาการกำ�
 - [สถานะโครงงานและเจ้าของงาน](docs/project-state.md)
 - [สัญญาข้อมูลสำหรับ Core](docs/core-contract.md)
 - [Automata Framework](docs/automata-framework.md)
-- [แผนพัฒนา](docs/implementation-plan.md) และ [แผนทดสอบ](docs/test-plan.md)
+- [แผนพัฒนาสองฝั่ง v1.1 และชุดทดสอบรับงาน · เค้าโครง RM ฉบับที่ 6](docs/team-development-plan.md)
+- แผนตั้งต้นเดือนพฤศจิกายนสำหรับดูประวัติ · [การพัฒนา](docs/implementation-plan.md) และ [การทดสอบ](docs/test-plan.md)
 
 ## ลองบ้านจำลอง
 
@@ -37,6 +38,10 @@ docker compose up --build
 ```
 
 เมื่อ backend พร้อม ให้ลองคำขอ API ด้านบนที่ `http://127.0.0.1:3000` ได้เลย ใช้ `docker compose down` เพื่อหยุดบริการ ตัวจำลองเก็บข้อมูลในหน่วยความจำ ดังนั้นเมื่อสร้าง container ใหม่ บ้านจะกลับสู่สถานะตั้งต้น
+
+## ทดลองคำสั่งผ่าน Core รุ่น 0.2.0
+
+หลังเปิด backend แล้ว ให้รัน `pwsh -File scripts/test-home-http.ps1` จากราก repo สคริปต์รีเซ็ตบ้านและเล่น H1–H4 ผ่าน HTTP พร้อมอ่านสถานะกลับและตรวจประวัติรอบเก่า ใช้กับเซิร์ฟเวอร์ทดลองบนเครื่องที่พร้อมรีเซ็ตได้ เทสต์ระดับ Core และ backend ใช้ `pnpm test` ส่วนรายละเอียด response และสถานะ HTTP อยู่ใน [สัญญาข้อมูล Studio–Core](docs/core-contract.md)
 
 ## พัฒนาร่วมกัน
 
