@@ -8,8 +8,9 @@
   },
   "scripts": {
     "dev": "node --watch apps/backend/src/server.ts",
+    "dev:web": "pnpm --filter @safeflow/web dev",
     "start": "node apps/backend/src/server.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm --filter @safeflow/web typecheck",
     "test": "node --test apps/backend/test/home.test.ts"
   },
   "devDependencies": {
