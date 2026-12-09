@@ -14,10 +14,7 @@ export type Transition = Edge<{ reciprocal?: boolean }, 'transition'>
 
 export function StateNode({ data }: NodeProps<State>) {
   return (
-    <div className="state-node" aria-label={data.initial ? 'Initial state' : 'State'}>
-      {data.initial && <svg className="initial-arrow" width="40" height="16" aria-hidden="true">
-        <path d="M 1 8 H 37 M 29 3 L 37 8 L 29 13" />
-      </svg>}
+    <div className="state-node" data-initial={data.initial} aria-label={data.initial ? 'Initial state' : 'State'}>
       <Handle type="target" position={Position.Left} />
       {data.editing ? (
         <input className="state-name nodrag nopan" aria-label="State name"
