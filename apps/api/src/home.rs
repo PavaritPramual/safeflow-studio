@@ -3,6 +3,10 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::decision::{
+    Decision, DecisionRequest, DeviceState, HOME_MODEL, HOME_RULES, HomeCommand, Reference,
+};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HomeState {
@@ -31,12 +35,34 @@ pub enum WindowEvent {
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Entry {
+struct EventEntry {
     sequence: usize,
     source: &'static str,
     event: WindowEvent,
     state_before: HomeState,
     state_after: HomeState,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommandEntry {
+    run_id: String,
+    sequence: usize,
+    source: &'static str,
+    model: Reference,
+    rules: &'static [Reference],
+    command: HomeCommand,
+    state_before: HomeState,
+    state_after: HomeState,
+    #[serde(flatten)]
+    pub decision: Decision,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(untagged)]
+enum Entry {
+    Event(EventEntry),
+    Command(CommandEntry),
 }
 
 #[derive(Clone, Serialize)]
@@ -54,6 +80,15 @@ struct Run {
 }
 
 impl Run {
+    fn snapshot(&self, now_ms: u64) -> HomeState {
+        HomeState {
+            time_ms: now_ms
+                .saturating_sub(self.started_at_ms)
+                .max(self.state.time_ms),
+            ..self.state
+        }
+    }
+
     fn new(started_at_ms: u64) -> Self {
         Self {
             started_at_ms,
@@ -109,23 +144,61 @@ impl Simulator {
 
     pub fn apply_event(&mut self, event: WindowEvent, now_ms: u64) -> HomeState {
         let run = &mut self.current;
-        let elapsed = now_ms.saturating_sub(run.started_at_ms);
-        let state_before = HomeState {
-            time_ms: elapsed.max(run.state.time_ms),
-            ..run.state
-        };
+        let state_before = run.snapshot(now_ms);
         let state_after = HomeState {
             window_open: matches!(event, WindowEvent::Open),
             ..state_before
         };
-        run.history.entries.push(Entry {
+        run.history.entries.push(Entry::Event(EventEntry {
             sequence: run.history.entries.len() + 1,
             source: "external-event",
             event,
             state_before,
             state_after,
-        });
+        }));
         run.state = state_after;
         state_after
+    }
+
+    pub fn submit_command(
+        &mut self,
+        command: HomeCommand,
+        now_ms: u64,
+        decide: &dyn Fn(DecisionRequest) -> Decision,
+    ) -> CommandEntry {
+        let run = &mut self.current;
+        let state_before = run.snapshot(now_ms);
+        let decision = decide(DecisionRequest {
+            model: HOME_MODEL,
+            rules: HOME_RULES,
+            command,
+            time_ms: state_before.time_ms,
+            state: DeviceState {
+                window_open: state_before.window_open,
+                ac_on: state_before.ac_on,
+                fan_on: state_before.fan_on,
+            },
+        });
+        if let Decision::Allow { next_state, .. } = &decision {
+            run.state = HomeState {
+                window_open: next_state.window_open,
+                ac_on: next_state.ac_on,
+                fan_on: next_state.fan_on,
+                time_ms: state_before.time_ms,
+            };
+        }
+        let entry = CommandEntry {
+            run_id: run.history.run_id.clone(),
+            sequence: run.history.entries.len() + 1,
+            source: "controlled-command",
+            model: HOME_MODEL,
+            rules: HOME_RULES,
+            command,
+            state_before,
+            state_after: run.state,
+            decision,
+        };
+        run.history.entries.push(Entry::Command(entry.clone()));
+        entry
     }
 }

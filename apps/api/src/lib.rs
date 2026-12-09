@@ -1,3 +1,4 @@
+pub mod decision;
 mod home;
 
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -11,12 +12,14 @@ use axum::{
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 
-use home::{HomeState, Reset, RunHistory, Simulator, WindowEvent};
+use decision::{Decision, DecisionRequest, HomeCommand};
+use home::{CommandEntry, HomeState, Reset, RunHistory, Simulator, WindowEvent};
 
 #[derive(Clone)]
 struct AppState {
     simulator: Arc<Mutex<Simulator>>,
     clock: Arc<dyn Fn() -> u64 + Send + Sync>,
+    decide: Arc<Decide>,
 }
 
 impl AppState {
@@ -50,6 +53,14 @@ struct EventRequest {
 #[serde(deny_unknown_fields)]
 struct ResetRequest {}
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommandRequest {
+    command: HomeCommand,
+}
+
+type Decide = dyn Fn(DecisionRequest) -> Decision + Send + Sync;
+
 type JsonObject = Result<Json<Map<String, Value>>, JsonRejection>;
 
 fn require_json<T: DeserializeOwned>(body: JsonObject) -> Result<T, ApiError> {
@@ -66,15 +77,26 @@ fn require_json<T: DeserializeOwned>(body: JsonObject) -> Result<T, ApiError> {
 }
 
 pub fn router(clock: impl Fn() -> u64 + Send + Sync + 'static) -> Router {
+    router_with_core(clock, |_| Decision::Invalid {
+        reason: "Automata Core is not configured.".into(),
+    })
+}
+
+pub fn router_with_core(
+    clock: impl Fn() -> u64 + Send + Sync + 'static,
+    decide: impl Fn(DecisionRequest) -> Decision + Send + Sync + 'static,
+) -> Router {
     let simulator = Simulator::new(clock());
     Router::new()
         .route("/api/v1/home/state", get(read_state))
         .route("/api/v1/home/events", post(apply_event))
         .route("/api/v1/home/reset", post(reset))
+        .route("/api/v1/home/commands", post(submit_command))
         .route("/api/v1/home/runs/{run_id}", get(read_history))
         .with_state(AppState {
             simulator: Arc::new(Mutex::new(simulator)),
             clock: Arc::new(clock),
+            decide: Arc::new(decide),
         })
 }
 
@@ -93,6 +115,22 @@ async fn apply_event(
 async fn reset(State(app): State<AppState>, body: JsonObject) -> Result<Json<Reset>, ApiError> {
     require_json::<ResetRequest>(body)?;
     Ok(Json(app.lock()?.reset((app.clock)())))
+}
+
+async fn submit_command(
+    State(app): State<AppState>,
+    body: JsonObject,
+) -> Result<(StatusCode, Json<CommandEntry>), ApiError> {
+    let request: CommandRequest = require_json(body)?;
+    let entry = app
+        .lock()?
+        .submit_command(request.command, (app.clock)(), app.decide.as_ref());
+    let status = if matches!(entry.decision, Decision::Invalid { .. }) {
+        StatusCode::INTERNAL_SERVER_ERROR
+    } else {
+        StatusCode::OK
+    };
+    Ok((status, Json(entry)))
 }
 
 async fn read_history(
