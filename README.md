@@ -45,3 +45,6 @@ docker compose up --build
 ## พัฒนาร่วมกัน
 
 ฝั่ง Studio ทำเว็บ ตัวจำลอง และการเชื่อม AI ฝั่ง Core ทำตัวตัดสิน UPPAAL และกรณีจองห้องประชุม เริ่มงานจาก `dev` ด้วย branch ชื่อ `feat/<ชื่องาน>` แล้วเปิด pull request กลับเข้า `dev` เมื่อพร้อมส่งรุ่น ให้เปิด pull request จาก `dev` เข้า `main` เมื่อเชื่อม Core ให้ใช้ตัวอย่างจากสัญญาข้อมูลเป็นเกณฑ์เทียบผลจริง เมื่อถึงช่วงเชื่อม KKU IntelSphere ให้เจ้าของบัญชีป้อนคีย์ในเครื่องตนเอง
+
+- [เปิดและทดสอบ Rust API](docs/rust-api.md)
+- [นโยบายบ้านและเกณฑ์ที่รอเพื่อนทบทวน](docs/experiments/rust-pilot-home-policy.md)
