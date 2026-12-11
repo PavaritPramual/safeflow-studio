@@ -34,6 +34,19 @@ function isRun(value: unknown): value is Run {
     'entries' in value && Array.isArray(value.entries) && value.entries.every(isEntry)
 }
 
+export function runHistoryUrl(runId: string) {
+  return `/run-history?runId=${encodeURIComponent(runId)}`
+}
+
+export async function readRun(runId: string, signal: AbortSignal) {
+  const response = await fetch(`/api/v1/home/runs/${encodeURIComponent(runId)}`, { signal, cache: 'no-store' })
+  if (response.status === 404) return null
+  if (!response.ok) throw new Error('History request failed')
+  const run: unknown = await response.json()
+  if (!isRun(run) || run.runId !== runId) throw new Error('Invalid run history')
+  return run
+}
+
 const devices = [
   { name: 'Window', field: 'windowOpen', on: 'Open', off: 'Closed' },
   { name: 'Air conditioner', field: 'acOn', on: 'On', off: 'Off' },
@@ -53,15 +66,11 @@ function RunHistory({ runId }: { runId: string }) {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
     async function load() {
       try {
-        const response = await fetch(`/api/v1/home/runs/${encodeURIComponent(runId)}`, { signal, cache: 'no-store' })
-        if (controller.signal.aborted) return
-        if (response.status === 404) {
-          setResult({ error: 'Run not found. Check the run ID and use a simulator with run history.' })
+        const run = await readRun(runId, signal)
+        if (!run) {
+          if (!controller.signal.aborted) setResult({ error: 'Run not found. Check the run ID and use a simulator with run history.' })
           return
         }
-        if (!response.ok) throw new Error('History request failed')
-        const run: unknown = await response.json()
-        if (!isRun(run) || run.runId !== runId) throw new Error('Invalid run history')
         if (!controller.signal.aborted) setResult({ run })
       } catch {
         if (!controller.signal.aborted) setResult({ error: 'Could not load run history. Check the simulator and try again.' })

@@ -13,37 +13,25 @@ async function readHome(signal: AbortSignal) {
   return value
 }
 
-type Operation = 'read' | 'change' | 'idle'
+type Operation = 'read' | 'idle'
 type DashboardState = { home?: HomeState; operation: Operation; error?: string }
 
 export function HomeDashboard() {
   const [view, setView] = useState<DashboardState>({ operation: 'read' })
   const active = useRef<AbortController | null>(null)
 
-  async function sync(openWindow?: boolean) {
+  async function sync() {
     if (active.current) return
     const controller = new AbortController()
     active.current = controller
-    const operation = openWindow === undefined ? 'read' : 'change'
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
-    setView(({ home }) => ({ home, operation }))
+    setView(({ home }) => ({ home, operation: 'read' }))
     try {
-      if (openWindow !== undefined) {
-        const response = await fetch(`${api}/events`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: openWindow ? 'window.open' : 'window.close' }),
-          signal,
-        })
-        if (!response.ok) throw new Error('Window event failed')
-      }
       const home = await readHome(signal)
       if (!controller.signal.aborted) setView({ home, operation: 'idle' })
     } catch {
       if (!controller.signal.aborted) {
-        const error = operation === 'change'
-          ? 'Could not confirm the window update. Refresh before trying again.'
-          : 'Could not read the simulator. Check that the API is running, then try again.'
+        const error = 'Could not read the simulator. Check that the API is running, then try again.'
         setView(({ home }) => ({ home, operation: 'idle', error }))
       }
     } finally {
@@ -61,8 +49,7 @@ export function HomeDashboard() {
 
   const busy = view.operation !== 'idle'
   const home = view.home
-  const status = view.operation === 'change' ? 'Updating window…'
-    : view.operation === 'read' ? 'Reading simulator…'
+  const status = view.operation === 'read' ? 'Reading simulator…'
     : view.error ? (home ? 'Last known state' : 'Simulator unavailable')
     : 'Simulator connected'
 
@@ -83,24 +70,25 @@ export function HomeDashboard() {
 
       {view.error && <p className="home-error" role="alert">{view.error}</p>}
 
-      {home && (
-        <section className="home-monitor" aria-labelledby="device-title">
-          <div className="monitor-header">
-            <h2 id="device-title">Devices</h2>
-            <span>Simulation time <strong>{home.timeMs.toLocaleString('en-US')} ms</strong></span>
-          </div>
-          <div className="device-grid">
-            <DeviceCard name="Window" state={home.windowOpen ? 'Open' : 'Closed'} active={home.windowOpen}>
-              <button className="studio-button window-button" disabled={busy || !!view.error}
-                onClick={() => void sync(!home.windowOpen)}>
-                {home.windowOpen ? 'Close window' : 'Open window'}
-              </button>
-            </DeviceCard>
-            <DeviceCard name="Air conditioner" state={home.acOn ? 'On' : 'Off'} active={home.acOn} />
-            <DeviceCard name="Fan" state={home.fanOn ? 'On' : 'Off'} active={home.fanOn} />
-          </div>
-        </section>
-      )}
+      {home && <DeviceMonitor home={home} />}
+    </section>
+  )
+}
+
+export function DeviceMonitor({ home, windowControl }: { home: HomeState; windowControl?: React.ReactNode }) {
+  return (
+    <section className="home-monitor" aria-labelledby="device-title">
+      <div className="monitor-header">
+        <h2 id="device-title">Devices</h2>
+        <span>Simulation time <strong>{home.timeMs.toLocaleString('en-US')} ms</strong></span>
+      </div>
+      <div className="device-grid">
+        <DeviceCard name="Window" state={home.windowOpen ? 'Open' : 'Closed'} active={home.windowOpen}>
+          {windowControl}
+        </DeviceCard>
+        <DeviceCard name="Air conditioner" state={home.acOn ? 'On' : 'Off'} active={home.acOn} />
+        <DeviceCard name="Fan" state={home.fanOn ? 'On' : 'Off'} active={home.fanOn} />
+      </div>
     </section>
   )
 }
