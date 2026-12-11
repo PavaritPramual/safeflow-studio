@@ -242,3 +242,15 @@ button { cursor: pointer; }
 .run-device-states dt { color: var(--muted); }
 .run-device-states dd { margin: 0; font-variant-numeric: tabular-nums; }
 .run-device-states dd[data-changed="true"] { color: #91e7c0; font-weight: 650; }
+
+.experiment-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+
+.experiment-run a { color: inherit; }

@@ -1,9 +1,13 @@
 import { expect, test } from '@playwright/test'
 
-test('dashboard changes the actual simulator window and reads it back', async ({ page, request }) => {
+test('dashboard reads the current simulator state without sending any mutations', async ({ page, request }) => {
   const setClosed = await request.post('/api/v1/home/events', { data: { type: 'window.close' } })
   expect(setClosed.ok()).toBe(true)
 
+  const mutations: string[] = []
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().includes('/api/v1/home/')) mutations.push(req.url())
+  })
   await page.goto('/')
   await expect(page).toHaveURL(/\/dashboard$/)
   const windowCard = page.getByRole('article', { name: 'Window' })
@@ -11,17 +15,12 @@ test('dashboard changes the actual simulator window and reads it back', async ({
   await expect(page.getByRole('article', { name: 'Air conditioner' }).getByText('On', { exact: true })).toBeVisible()
   await expect(page.getByRole('article', { name: 'Fan' }).getByText('Off', { exact: true })).toBeVisible()
 
-  const open = windowCard.getByRole('button', { name: 'Open window' })
-  await open.focus()
-  await page.keyboard.press('Enter')
+  await expect(windowCard.getByRole('button')).toHaveCount(0)
+  const opened = await request.post('/api/v1/home/events', { data: { type: 'window.open' } })
+  expect(opened.ok()).toBe(true)
+  await page.getByRole('button', { name: 'Refresh' }).click()
   await expect(windowCard.getByText('Open', { exact: true })).toBeVisible()
-  const state = await request.get('/api/v1/home/state')
-  expect(await state.json()).toMatchObject({ windowOpen: true, acOn: true, fanOn: false })
-  await page.reload()
-  await expect(windowCard.getByRole('button', { name: 'Close window' })).toBeVisible()
-  await windowCard.getByRole('button', { name: 'Close window' }).click()
-  await expect(windowCard.getByText('Closed', { exact: true })).toBeVisible()
-  expect(await (await request.get('/api/v1/home/state')).json()).toMatchObject({ windowOpen: false })
+  expect(mutations).toEqual([])
 })
 
 test('dashboard shows API failure and recovers with Retry at mobile width', async ({ page }) => {
@@ -68,18 +67,4 @@ test('rule draft keeps the initial state and transition after navigating and rel
   await expect(page.locator('.state-node[data-initial="true"]')).toHaveText('Idle')
   await expect(page.getByText('Running', { exact: true })).toBeVisible()
   await expect(page.getByText('start?', { exact: true })).toBeVisible()
-})
-
-test('failed window change keeps the last known state until a fresh read', async ({ page, request }) => {
-  await request.post('/api/v1/home/events', { data: { type: 'window.close' } })
-  await page.goto('/dashboard')
-  const windowCard = page.getByRole('article', { name: 'Window' })
-  await page.route('**/api/v1/home/events', (route) => route.abort(), { times: 1 })
-  await windowCard.getByRole('button', { name: 'Open window' }).click()
-  await expect(page.getByRole('alert')).toContainText('Could not confirm the window update')
-  await expect(page.getByRole('status')).toContainText('Last known state')
-  await expect(windowCard.getByText('Closed', { exact: true })).toBeVisible()
-  await expect(windowCard.getByRole('button', { name: 'Open window' })).toBeDisabled()
-  await page.getByRole('button', { name: 'Retry' }).click()
-  await expect(windowCard.getByRole('button', { name: 'Open window' })).toBeEnabled()
 })

@@ -57,3 +57,80 @@ test('shows a real unavailable Core decision and an unknown run', async ({ page,
   await page.goto('/run-history?runId=00000000-0000-0000-0000-000000000000')
   await expect(page.getByRole('alert')).toContainText('Run not found')
 })
+
+test('Experiments starts runs explicitly and records window events in the correct run', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const mutations: string[] = []
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().includes('/api/v1/home/')) mutations.push(req.url())
+  })
+  await page.goto('/dashboard')
+  await page.getByRole('link', { name: 'Experiments' }).click()
+  await page.reload()
+  const start = page.getByRole('button', { name: 'Start new run' })
+  await expect(start).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open window' })).toHaveCount(0)
+  expect(mutations).toEqual([])
+
+  const history = page.getByRole('link', { name: 'View history' })
+  async function startRun() {
+    const response = page.waitForResponse((res) => res.url().endsWith('/home/reset') && res.request().method() === 'POST')
+    await start.click()
+    const { runId, state } = await (await response).json()
+    expect(state).toEqual({ windowOpen: false, acOn: true, fanOn: false, timeMs: 0 })
+    await expect(history).toHaveAttribute('href', '/run-history?runId=' + runId)
+    return runId
+  }
+
+  const runA = await startRun()
+  await page.getByRole('button', { name: 'Open window' }).click()
+  await expect(page.getByRole('button', { name: 'Close window' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Close window' }).click()
+  await expect(page.getByRole('button', { name: 'Open window' })).toBeEnabled()
+
+  const runB = await startRun()
+  expect(runB).not.toBe(runA)
+  await page.getByRole('button', { name: 'Open window' }).click()
+  await expect(page.getByRole('button', { name: 'Close window' })).toBeEnabled()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await history.click()
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('listitem')).toContainText('Closed → Open')
+
+  await page.getByRole('link', { name: 'Home Dashboard' }).click()
+  await page.getByRole('button', { name: 'Refresh' }).click()
+  await expect(page.getByRole('article', { name: 'Window' })).toContainText('Open')
+  await page.goto('/run-history?runId=' + runA)
+  await expect(page.getByRole('listitem')).toHaveCount(2)
+  await expect(page.getByRole('listitem').nth(1)).toContainText('Open → Closed')
+  expect(await (await request.get('/api/v1/home/state')).json()).toMatchObject({ windowOpen: true })
+  expect(mutations.map((url) => url.split('/').at(-1))).toEqual(['reset', 'events', 'events', 'reset', 'events'])
+})
+
+test('Experiments does not confirm an event for a run replaced by another client', async ({ page, request }) => {
+  await page.goto('/experiments')
+  await page.getByRole('button', { name: 'Start new run' }).click()
+  const link = page.getByRole('link', { name: 'View history' })
+  await expect(link).toBeVisible()
+  const previousLink = await link.getAttribute('href')
+  const reset = await request.post('/api/v1/home/reset', { data: {} })
+  expect(reset.ok()).toBe(true)
+
+  await page.getByRole('button', { name: 'Open window' }).click()
+  await expect(page.getByRole('alert')).toContainText('Could not confirm the event in this run')
+  await expect(page.getByRole('button', { name: 'Open window' })).toBeDisabled()
+  await expect(link).toHaveAttribute('href', previousLink!)
+  await link.click()
+  await expect(page.getByText('No events recorded in this run.')).toBeVisible()
+})
+
+test('Experiments reports a failed reset and can try again', async ({ page }) => {
+  await page.route('**/api/v1/home/reset', (route) => route.abort(), { times: 1 })
+  await page.goto('/experiments')
+  const start = page.getByRole('button', { name: 'Start new run' })
+  await start.click()
+  await expect(page.getByRole('alert')).toContainText('Could not confirm a new run')
+  await expect(page.getByRole('link', { name: 'View history' })).toHaveCount(0)
+  await start.click()
+  await expect(page.getByRole('button', { name: 'Open window' })).toBeEnabled()
+})
