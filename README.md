@@ -38,11 +38,11 @@ docker compose up --build
 
 เมื่อ backend พร้อม ให้ลองคำขอ API ด้านบนที่ `http://127.0.0.1:3000` ได้เลย ใช้ `docker compose down` เพื่อหยุดบริการ ตัวจำลองเก็บข้อมูลในหน่วยความจำ ดังนั้นเมื่อสร้าง container ใหม่ บ้านจะกลับสู่สถานะตั้งต้น
 
-## เปิด Rule Editor
+## เปิด Studio
 
 รัน `pnpm install` แล้วรัน `pnpm dev:web` เปิด URL ที่แสดงในเทอร์มินัล กระดานเก็บฉบับร่างไว้ในเบราว์เซอร์ที่ใช้วาด
 
-ดูวิธีเปิด Dashboard และรันเทสต์ใน [คู่มือ Studio](docs/studio-ux.md)
+เปิด `/dashboard` เพื่อดูสถานะบ้านปัจจุบัน ใช้ `/rules` วาดกฎ และใช้ `/run-history` ดูประวัติเมื่อเชื่อม Rust API ส่วนหน้า Experiments สำหรับเริ่มรอบและส่งเหตุการณ์เป็น [งานถัดไป](docs/implementation-plan.md#studio-experiments) ดูการตั้งค่า API และวิธีรันเทสต์ใน [คู่มือ Studio](docs/studio-ux.md)
 
 ## พัฒนาร่วมกัน
 
