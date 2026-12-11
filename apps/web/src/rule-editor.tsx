@@ -100,6 +100,10 @@ export function RuleEditor() {
         {tool === 'select' && (selectedStates.length + selectedEdges.length > 0) && (
           <button onClick={() => void deleteElements({ nodes: selectedStates, edges: selectedEdges })}>Delete</button>
         )}
+        {tool === 'state' && <span role="status" className="tool-hint">Click the canvas to place a state.</span>}
+        {tool === 'transition' && <span role="status" className="tool-hint">
+          {source ? 'Choose the target state.' : 'Choose the source state.'}
+        </span>}
         {saveFailed && <span role="status">Draft could not be saved</span>}
       </div>
       <div className="canvas">
@@ -110,7 +114,7 @@ export function RuleEditor() {
             width: stateRadius * 2,
             height: stateRadius * 2,
             className: node.id === source ? 'transition-source' : undefined,
-            ariaLabel: node.data.name || 'Unnamed state',
+            ariaLabel: node.id === initial ? (node.data.name || 'Unnamed state') + ', initial state' : node.data.name || 'Unnamed state',
             data: {
               ...node.data,
               initial: node.id === initial,

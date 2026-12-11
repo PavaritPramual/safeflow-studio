@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { RuleEditor } from './rule-editor'
+import { HomeDashboard } from './home-dashboard'
 import '@xyflow/react/dist/style.css'
 import './studio.css'
 
@@ -14,10 +15,10 @@ const pages = [
 
 function Studio() {
   const [path, setPath] = useState(location.pathname)
-  const page = pages.find((item) => item.path === path) ?? pages[2]
+  const page = pages.find((item) => item.path === path) ?? pages[0]
 
   useEffect(() => {
-    if (location.pathname === '/') history.replaceState(null, '', '/rules')
+    if (location.pathname === '/') history.replaceState(null, '', '/dashboard')
     const onNavigation = () => setPath(location.pathname)
     window.addEventListener('popstate', onNavigation)
     return () => window.removeEventListener('popstate', onNavigation)
@@ -43,6 +44,7 @@ function Studio() {
         </nav>
       </aside>
       <main aria-label={page.label}>
+        {page.path === '/dashboard' && <HomeDashboard />}
         {page.path === '/rules' && <ReactFlowProvider><RuleEditor /></ReactFlowProvider>}
       </main>
     </div>
