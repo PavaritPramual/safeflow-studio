@@ -27,3 +27,17 @@ pnpm --filter @safeflow/web test:e2e
 ```
 
 ชุดทดสอบเปิด TypeScript API ให้โดยปริยาย หากตั้ง `STUDIO_API_TARGET` ให้เปิดตัวจำลองที่ URL นั้นก่อนรันเทสต์
+
+## เปิด Run History
+
+หน้า Run History อ่าน `GET /api/v1/home/runs/{runId}` จาก [Rust pilot](https://github.com/PavaritPramual/safeflow-studio/blob/70d42a4/docs/rust-api.md) ตั้ง `STUDIO_API_TARGET` ให้ชี้ไปที่ Rust API ก่อนเปิดเว็บ
+
+เมื่อเริ่มรอบใหม่ด้วย `POST /api/v1/home/reset` ให้เก็บ `runId` จากผลตอบกลับแล้ววางใน Run History สามารถใช้ลิงก์ `/run-history?runId=...` เปิดรอบเดิมและกด Refresh history เพื่ออ่านเหตุการณ์ล่าสุด API เก็บประวัติในหน่วยความจำของเซิร์ฟเวอร์
+
+ทดสอบกับ Rust pilot ที่เปิดด้วย Core ในสถานะเริ่มต้นของ branch ทดลอง ซึ่งจะตอบ invalid เมื่อยังไม่ได้ตั้งค่าตัวตัดสิน
+
+```powershell
+$env:STUDIO_API_TARGET = 'http://127.0.0.1:3001'
+$env:RUN_HISTORY_E2E = '1'
+pnpm --filter @safeflow/web test:e2e
+```

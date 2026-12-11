@@ -1,16 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HomeState } from '../../../packages/contracts/home'
 
-const api = '/api/v1/home'
+import { isHomeState } from './home-state'
 
-function isHomeState(value: unknown): value is HomeState {
-  return typeof value === 'object' && value !== null &&
-    'windowOpen' in value && typeof value.windowOpen === 'boolean' &&
-    'acOn' in value && typeof value.acOn === 'boolean' &&
-    'fanOn' in value && typeof value.fanOn === 'boolean' &&
-    'timeMs' in value && typeof value.timeMs === 'number' &&
-    Number.isFinite(value.timeMs) && value.timeMs >= 0
-}
+const api = '/api/v1/home'
 
 async function readHome(signal: AbortSignal) {
   const response = await fetch(`${api}/state`, { cache: 'no-store', signal })

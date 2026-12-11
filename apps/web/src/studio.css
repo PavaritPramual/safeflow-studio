@@ -209,3 +209,36 @@ button { cursor: pointer; }
   .home-header { align-items: flex-start; }
   .device-card { min-height: 0; }
 }
+
+.run-lookup { margin-bottom: 22px; max-width: 620px; }
+.run-lookup label { display: block; margin-bottom: 6px; font-weight: 600; }
+.run-lookup div { display: flex; gap: 8px; }
+.run-lookup input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: var(--panel);
+  color: inherit;
+}
+.run-lookup button { flex-shrink: 0; }
+.run-summary h2 span { margin-left: 6px; font-size: 13px; font-weight: 400; }
+.run-events-heading { margin: 24px 0 12px; font-size: 19px; }
+.run-entries { display: grid; gap: 12px; padding-inline-start: 30px; margin: 0; }
+.run-entry { padding: 14px; }
+.run-entry::marker { color: var(--accent); font-variant-numeric: tabular-nums; }
+.run-entry-header { display: flex; justify-content: space-between; gap: 8px; }
+.run-entry-header > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.run-entry h3 { margin: 0; overflow-wrap: anywhere; }
+.run-source, .run-before, .run-unchanged { color: var(--muted); }
+.run-decision, .run-unchanged { margin: 8px 0 0; overflow-wrap: anywhere; }
+.run-device-states {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 114px), 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+}
+.run-device-states dt { color: var(--muted); }
+.run-device-states dd { margin: 0; font-variant-numeric: tabular-nums; }
+.run-device-states dd[data-changed="true"] { color: #91e7c0; font-weight: 650; }
