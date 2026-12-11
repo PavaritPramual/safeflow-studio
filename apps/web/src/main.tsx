@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { RuleEditor } from './rule-editor'
 import { HomeDashboard } from './home-dashboard'
+import { RunHistoryPage } from './run-history'
 import '@xyflow/react/dist/style.css'
 import './studio.css'
 
@@ -10,6 +11,7 @@ const pages = [
   { path: '/dashboard', label: 'Home Dashboard' },
   { path: '/devices', label: 'Devices' },
   { path: '/rules', label: 'Rule Editor' },
+  { path: '/run-history', label: 'Run History' },
   { path: '/ai-log', label: 'AI Log' },
 ]
 
@@ -45,6 +47,7 @@ function Studio() {
       </aside>
       <main aria-label={page.label}>
         {page.path === '/dashboard' && <HomeDashboard />}
+        {page.path === '/run-history' && <RunHistoryPage />}
         {page.path === '/rules' && <ReactFlowProvider><RuleEditor /></ReactFlowProvider>}
       </main>
     </div>
