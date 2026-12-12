@@ -1,13 +1,16 @@
 # SafeFlow Studio
 
-SafeFlow Studio เป็นโครงงานศึกษาการกำกับคำสั่ง AI ด้วย Automata โดยใช้บ้านอัจฉริยะจำลองเป็นกรณีศึกษาหลัก Backend รุ่นแรกเก็บสถานะแอร์ หน้าต่าง และพัดลมในหน่วยความจำ และรับเหตุการณ์หน้าต่างจากผู้ทดลอง
+SafeFlow Studio เป็นโครงงานศึกษาการกำกับคำสั่ง AI ด้วย Automata โดยใช้บ้านอัจฉริยะจำลองเป็นกรณีศึกษาหลัก แผน v1.3 ให้ทีมสาธิตกฎหนึ่งชุดตั้งแต่การแก้บนเว็บ การทวนสอบด้วย UPPAAL ไปจนถึงการอ่านสถานะจริงหลังคำสั่ง
 
+- [แผนส่งมอบ 0.2.0–1.0.0](docs/implementation-plan.md#milestones) · [เริ่มงานฝั่ง Core](docs/implementation-plan.md#core-handoff) · [เกณฑ์รับงาน](docs/test-plan.md#matrix)
 - [สถานะโครงงานและเจ้าของงาน](docs/project-state.md)
 - [สัญญาข้อมูลสำหรับ Core](docs/core-contract.md)
 - [Automata Framework](docs/automata-framework.md)
-- [แผนพัฒนา](docs/implementation-plan.md) และ [แผนทดสอบ](docs/test-plan.md)
+- [คู่มือ Studio และวิธีใช้ Rust API](docs/studio-ux.md)
 
-## ลองบ้านจำลอง
+## ลองบ้านจำลองบน dev
+
+คำสั่งด้านล่างเปิด TypeScript API ที่อ่านสถานะและรับเหตุการณ์หน้าต่าง หากต้องการเริ่มรอบและดูประวัติ ให้เปิด [Rust API จากสาขาทดลอง](https://github.com/PavaritPramual/safeflow-studio/blob/70d42a4/docs/rust-api.md) แยกจากเว็บและกำหนด STUDIO_API_TARGET ตามคู่มือ
 
 ใช้ Node.js 24 และ pnpm 11.25.0 การทดลองนี้ใช้เพียงไฟล์ใน repo
 
@@ -46,4 +49,4 @@ docker compose up --build
 
 ## พัฒนาร่วมกัน
 
-ฝั่ง Studio ทำเว็บ ตัวจำลอง และการเชื่อม AI ฝั่ง Core ทำตัวตัดสิน UPPAAL และกรณีจองห้องประชุม เริ่มงานจาก `dev` ด้วย branch ชื่อ `feat/<ชื่องาน>` แล้วเปิด pull request กลับเข้า `dev` เมื่อพร้อมส่งรุ่น ให้เปิด pull request จาก `dev` เข้า `main` เมื่อเชื่อม Core ให้ใช้ตัวอย่างจากสัญญาข้อมูลเป็นเกณฑ์เทียบผลจริง เมื่อถึงช่วงเชื่อม KKU IntelSphere ให้เจ้าของบัญชีป้อนคีย์ในเครื่องตนเอง
+งานเว็บและเอกสารเริ่มจาก dev แล้วส่ง PR เข้า dev งาน Rust ระหว่างทดลองให้ยึด [ฐานและวิธีส่งงาน Core](docs/implementation-plan.md#core-handoff) และส่ง PR เข้า feat/rust-pilot ก่อนรวมกับเว็บ ทีมทบทวนผลทั้งสองเครื่องแล้วเลือกฐานเดียวก่อนส่งรุ่นจาก dev เข้า main เก็บคีย์ผู้ให้บริการ AI ในเครื่องของเจ้าของบัญชี
