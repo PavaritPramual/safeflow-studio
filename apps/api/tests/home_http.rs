@@ -11,17 +11,12 @@ use axum::{
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-async fn request(
-    app: &Router,
-    method: &str,
-    suffix: &str,
-    body: &'static str,
-) -> (StatusCode, Value) {
+async fn request(app: &Router, method: &str, suffix: &str, body: &str) -> (StatusCode, Value) {
     let request = Request::builder()
         .method(method)
         .uri(format!("/api/v1/home/{suffix}"))
         .header("Content-Type", "application/json")
-        .body(Body::from(body))
+        .body(Body::from(body.to_owned()))
         .unwrap();
     let response = app.clone().oneshot(request).await.unwrap();
     let status = response.status();
@@ -102,7 +97,7 @@ async fn rejects_invalid_events_and_resets_without_mutating_the_run() {
 }
 
 #[tokio::test]
-async fn commands_record_decision_and_apply_only_the_allowed_snapshot() {
+async fn commands_record_decision_and_execute_only_the_allowed_command() {
     use safeflow_api::decision::{Decision, HomeCommand};
 
     let time = Arc::new(AtomicU64::new(100));
@@ -145,6 +140,8 @@ async fn commands_record_decision_and_apply_only_the_allowed_snapshot() {
     assert_eq!(denied["outcome"], "deny");
     assert_eq!(denied["stateBefore"]["timeMs"], 30);
     assert_eq!(denied["stateAfter"], opened);
+    assert_eq!(denied["execution"], "skipped");
+    assert!(denied.get("predictedState").is_none());
     assert_eq!(denied["violatedRuleIds"], json!(["window-ac"]));
 
     let (status, allowed) = request(&app, "POST", "commands", r#"{"command":"ac.off"}"#).await;
@@ -165,6 +162,9 @@ async fn commands_record_decision_and_apply_only_the_allowed_snapshot() {
     assert_eq!(history["entries"][1], denied);
     assert_eq!(history["entries"][2], allowed);
     assert_eq!(allowed["sequence"], 3);
+    assert_eq!(allowed["execution"], "applied");
+    assert_eq!(allowed["predictedState"], allowed["nextState"]);
+    assert_eq!(allowed["observedState"], allowed["predictedState"]);
 }
 
 #[tokio::test]
@@ -174,6 +174,7 @@ async fn unavailable_core_fails_closed_and_malformed_commands_do_not_enter_histo
     let (status, result) = request(&app, "POST", "commands", r#"{"command":"ac.off"}"#).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(result["outcome"], "invalid");
+    assert_eq!(result["execution"], "skipped");
     assert_eq!(result["stateAfter"], run["state"]);
 
     let (status, _) = request(&app, "POST", "commands", r#"{"command":"ac.on"}"#).await;
@@ -181,4 +182,303 @@ async fn unavailable_core_fails_closed_and_malformed_commands_do_not_enter_histo
     let history_url = format!("runs/{}", run["runId"].as_str().unwrap());
     let (_, history) = request(&app, "GET", &history_url, "").await;
     assert_eq!(history["entries"], json!([result]));
+}
+
+async fn start_experiment(app: &Router) -> String {
+    let (status, run) = request(app, "POST", "reset", r#"{"requireRequestIds":true}"#).await;
+    assert_eq!(status, StatusCode::OK);
+    run["runId"].as_str().unwrap().to_owned()
+}
+
+fn event_body(run: &str, id: &str, event: &str) -> String {
+    json!({"expectedRunId":run, "requestId":id, "type":event}).to_string()
+}
+
+fn command_body(run: &str, id: &str, command: &str) -> String {
+    json!({"expectedRunId":run, "requestId":id, "command":command}).to_string()
+}
+
+async fn history(app: &Router, run: &str) -> Value {
+    let (status, value) = request(app, "GET", &format!("runs/{run}"), "").await;
+    assert_eq!(status, StatusCode::OK);
+    value
+}
+
+#[tokio::test]
+async fn strict_run_rejects_stale_incomplete_or_anonymous_writes_before_deciding() {
+    let app = safeflow_api::router_with_core(|| 0, |_| panic!("unexpected decision"));
+    let old = start_experiment(&app).await;
+    let stale = event_body(&old, "window-1", "window.open");
+    assert_eq!(
+        request(&app, "POST", "events", &stale).await.0,
+        StatusCode::OK
+    );
+    let current = start_experiment(&app).await;
+    let before = history(&app, &current).await;
+    for (route, body) in [
+        ("events", stale),
+        ("commands", command_body(&old, "cmd-1", "ac.off")),
+    ] {
+        assert_eq!(
+            request(&app, "POST", route, &body).await.0,
+            StatusCode::CONFLICT
+        );
+    }
+    for (route, body) in [
+        ("events", r#"{"type":"window.open"}"#),
+        ("commands", r#"{"command":"ac.off"}"#),
+        ("commands", r#"{"requestId":"x","command":"ac.off"}"#),
+        ("events", r#"{"expectedRunId":"x","type":"window.open"}"#),
+        (
+            "commands",
+            r#"{"expectedRunId":null,"requestId":null,"command":"ac.off"}"#,
+        ),
+        (
+            "events",
+            r#"{"expectedRunId":"x","requestId":" ","type":"window.open"}"#,
+        ),
+    ] {
+        assert_eq!(
+            request(&app, "POST", route, body).await.0,
+            StatusCode::BAD_REQUEST
+        );
+    }
+    assert_eq!(history(&app, &current).await, before);
+    assert_eq!(
+        request(&app, "GET", "state", "").await.1,
+        before["initialState"]
+    );
+    assert_eq!(
+        history(&app, &old).await["entries"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn retries_do_not_reapply_events_or_reuse_ids_for_other_actions() {
+    let app = safeflow_api::router(|| 0);
+    let run = start_experiment(&app).await;
+    let open = event_body(&run, "event-1", "window.open");
+    let original = request(&app, "POST", "events", &open).await;
+    assert_eq!(original.0, StatusCode::OK);
+    let closed = request(
+        &app,
+        "POST",
+        "events",
+        &event_body(&run, "event-2", "window.close"),
+    )
+    .await;
+    assert_eq!(closed.0, StatusCode::OK);
+    assert_eq!(request(&app, "POST", "events", &open).await, original);
+    for (route, body) in [
+        ("events", event_body(&run, "event-1", "window.close")),
+        ("commands", command_body(&run, "event-1", "ac.off")),
+    ] {
+        assert_eq!(
+            request(&app, "POST", route, &body).await.0,
+            StatusCode::CONFLICT
+        );
+    }
+    let invalid = command_body(&run, "cmd-1", "ac.off");
+    let first = request(&app, "POST", "commands", &invalid).await;
+    assert_eq!(first.0, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(request(&app, "POST", "commands", &invalid).await, first);
+    assert_eq!(request(&app, "GET", "state", "").await, closed);
+    let entries = history(&app, &run).await["entries"].take();
+    assert_eq!(entries.as_array().unwrap().len(), 3);
+    assert_eq!(entries[0]["requestId"], "event-1");
+    assert_eq!(entries[2], first.1);
+}
+
+#[tokio::test]
+async fn h4_adapter_distinguishes_a_retry_from_two_controlled_denials() {
+    use safeflow_api::decision::Decision;
+    let time = Arc::new(AtomicU64::new(0));
+    let clock = time.clone();
+    let calls = Arc::new(AtomicU64::new(0));
+    let count = calls.clone();
+    let app = safeflow_api::router_with_core(
+        move || clock.load(Ordering::Relaxed),
+        move |_| {
+            count.fetch_add(1, Ordering::Relaxed);
+            Decision::Deny {
+                reason: "Controlled denial".into(),
+                rule_id: Some("window-ac".into()),
+                transition_id: None,
+                violated_rule_ids: vec!["window-ac".into()],
+            }
+        },
+    );
+    let run = start_experiment(&app).await;
+    time.store(25, Ordering::Relaxed);
+    let (_, opened) = request(
+        &app,
+        "POST",
+        "events",
+        &event_body(&run, "e", "window.open"),
+    )
+    .await;
+    time.store(50, Ordering::Relaxed);
+    let cmd = command_body(&run, "h4-1", "fan.on");
+    let first = request(&app, "POST", "commands", &cmd).await;
+    assert_eq!(first.0, StatusCode::OK);
+    time.store(75, Ordering::Relaxed);
+    assert_eq!(request(&app, "POST", "commands", &cmd).await, first);
+    assert_eq!(
+        request(
+            &app,
+            "POST",
+            "commands",
+            &command_body(&run, "h4-1", "ac.off")
+        )
+        .await
+        .0,
+        StatusCode::CONFLICT
+    );
+    let second = request(
+        &app,
+        "POST",
+        "commands",
+        &command_body(&run, "h4-2", "fan.on"),
+    )
+    .await;
+    assert_eq!(second.0, StatusCode::OK);
+    assert_eq!(calls.load(Ordering::Relaxed), 2);
+    let entries = history(&app, &run).await["entries"].take();
+    assert_eq!(entries.as_array().unwrap().len(), 3);
+    for (index, ms, id) in [(1, 50, "h4-1"), (2, 75, "h4-2")] {
+        assert_eq!(entries[index]["requestId"], id);
+        assert_eq!(entries[index]["stateBefore"]["timeMs"], ms);
+        assert_eq!(entries[index]["outcome"], "deny");
+        assert_eq!(entries[index]["stateAfter"], opened);
+        assert_eq!(entries[index]["execution"], "skipped");
+    }
+    assert_eq!(request(&app, "GET", "state", "").await.1, opened);
+}
+
+#[tokio::test]
+async fn wrong_prediction_cannot_turn_on_the_fan_and_halts_the_run_until_reset() {
+    use safeflow_api::decision::{Decision, DeviceState};
+    let app = safeflow_api::router_with_core(
+        || 0,
+        |input| Decision::Allow {
+            reason: "Deliberate mismatch".into(),
+            rule_id: None,
+            transition_id: "switch-ac-off".into(),
+            next_state: DeviceState {
+                ac_on: false,
+                fan_on: true,
+                ..input.state
+            },
+        },
+    );
+    let run = start_experiment(&app).await;
+    let cmd = command_body(&run, "off", "ac.off");
+    let response = request(&app, "POST", "commands", &cmd).await;
+    assert_eq!(response.0, StatusCode::INTERNAL_SERVER_ERROR);
+    let result = &response.1;
+    assert_eq!(result["outcome"], "allow");
+    assert_eq!(result["execution"], "predictionMismatch");
+    assert_eq!(result["predictedState"]["fanOn"], true);
+    assert_eq!(
+        result["observedState"],
+        json!({"windowOpen":false,"acOn":false,"fanOn":false})
+    );
+    assert_eq!(result["stateAfter"]["fanOn"], false);
+    assert_eq!(result["stateAfter"]["acOn"], false);
+    assert_eq!(request(&app, "POST", "commands", &cmd).await, response);
+    for (route, body) in [
+        ("events", event_body(&run, "event", "window.open")),
+        ("commands", command_body(&run, "other", "fan.on")),
+    ] {
+        assert_eq!(
+            request(&app, "POST", route, &body).await.0,
+            StatusCode::CONFLICT
+        );
+    }
+    assert_eq!(
+        request(&app, "GET", "state", "").await.1,
+        result["stateAfter"]
+    );
+    let next = start_experiment(&app).await;
+    assert_eq!(
+        request(
+            &app,
+            "POST",
+            "events",
+            &event_body(&next, "event", "window.open")
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    let old = history(&app, &run).await;
+    assert_eq!(old["halted"], true);
+    assert_eq!(old["entries"], json!([result]));
+}
+
+#[tokio::test]
+async fn rest_clock_follows_observed_ac_shutdown_and_resets_with_the_run() {
+    use safeflow_api::decision::{Decision, DeviceState};
+    let time = Arc::new(AtomicU64::new(0));
+    let clock = time.clone();
+    let app = safeflow_api::router_with_core(
+        move || clock.load(Ordering::Relaxed),
+        |input| {
+            if input.state.ac_on {
+                assert_eq!(input.clocks.ac_rest_ms, None);
+                return Decision::Allow {
+                    reason: "Controlled shutdown".into(),
+                    rule_id: None,
+                    transition_id: "switch-ac-off".into(),
+                    next_state: DeviceState {
+                        ac_on: false,
+                        ..input.state
+                    },
+                };
+            }
+            assert_eq!(input.clocks.ac_rest_ms, Some(input.time_ms - 50));
+            Decision::Deny {
+                reason: "Already off".into(),
+                rule_id: None,
+                transition_id: None,
+                violated_rule_ids: vec![],
+            }
+        },
+    );
+    let run = start_experiment(&app).await;
+    time.store(50, Ordering::Relaxed);
+    let off = command_body(&run, "off", "ac.off");
+    let allowed = request(&app, "POST", "commands", &off).await;
+    assert_eq!(allowed.1["execution"], "applied");
+    time.store(65, Ordering::Relaxed);
+    assert_eq!(request(&app, "POST", "commands", &off).await, allowed);
+    assert_eq!(
+        request(
+            &app,
+            "POST",
+            "events",
+            &event_body(&run, "win", "window.open")
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    for ms in [100, 180049, 180050, 180051] {
+        time.store(ms, Ordering::Relaxed);
+        let body = command_body(&run, &ms.to_string(), "ac.off");
+        assert_eq!(
+            request(&app, "POST", "commands", &body).await.1["outcome"],
+            "deny"
+        );
+    }
+    let current = start_experiment(&app).await;
+    let next = command_body(&current, "off", "ac.off");
+    assert_eq!(
+        request(&app, "POST", "commands", &next).await.1["execution"],
+        "applied"
+    );
 }

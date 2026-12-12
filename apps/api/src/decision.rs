@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HomeCommand {
     #[serde(rename = "ac.off")]
     AcOff,
@@ -23,7 +23,7 @@ pub const HOME_RULES: &[Reference] = &[Reference {
     version: 1,
 }];
 
-#[derive(Clone, Copy, Serialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceState {
     pub window_open: bool,
@@ -33,7 +33,15 @@ pub struct DeviceState {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct Clocks {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ac_rest_ms: Option<u64>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DecisionRequest {
+    pub clocks: Clocks,
     pub model: Reference,
     pub rules: &'static [Reference],
     pub state: DeviceState,

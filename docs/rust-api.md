@@ -1,6 +1,6 @@
 # เปิด Rust API สำหรับทดลองบ้านจำลอง
 
-รันจากราก repository บน branch `feat/rust-pilot` ใช้ Rust 1.96 หรือ Docker Engine ที่รัน Linux containers ได้
+รันจากราก repository บน branch `feat/rust-simulator-evidence` ใช้ Rust 1.96 หรือ Docker Engine ที่รัน Linux containers ได้
 
 ```sh
 cargo test --workspace --locked
@@ -17,8 +17,9 @@ docker compose -f compose.rust.yaml up --build -d
 
 ```powershell
 $base = 'http://127.0.0.1:3001/api/v1/home'
-$run = Invoke-RestMethod "$base/reset" -Method Post -ContentType application/json -Body '{}'
-Invoke-RestMethod "$base/events" -Method Post -ContentType application/json -Body '{"type":"window.open"}'
+$run = Invoke-RestMethod "$base/reset" -Method Post -ContentType application/json -Body '{"requireRequestIds":true}'
+$payload = @{ expectedRunId = $run.runId; requestId = [guid]::NewGuid().ToString(); type = 'window.open' } | ConvertTo-Json
+Invoke-RestMethod "$base/events" -Method Post -ContentType application/json -Body $payload
 Invoke-RestMethod "$base/state"
 Invoke-RestMethod "$base/runs/$($run.runId)"
 ```
@@ -27,9 +28,17 @@ Invoke-RestMethod "$base/runs/$($run.runId)"
 
 ใช้ `docker compose -f compose.rust.yaml down` เมื่อจบการทดลอง
 
+## การทดลองหลายรอบ
+
+- ให้ Experiments เริ่มด้วย `POST /api/v1/home/reset` และ `{"requireRequestIds":true}` จากนั้นทุกคำขอไปยัง `events` และ `commands` ต้องมี `expectedRunId` จากผล reset และ `requestId` ใหม่ต่อการกดหนึ่งครั้ง ตัวอย่างคำสั่ง `{"expectedRunId":"<runId>","requestId":"h4-1","command":"fan.on"}`
+- ส่งข้อมูลเดิมด้วย ID เดิมในรอบปัจจุบันเพื่ออ่านคำตอบเดิมโดยไม่ตัดสินหรือดำเนินการซ้ำ H4 ให้สร้าง ID ใหม่สำหรับข้อเสนอครั้งที่สอง ใช้ ID ร่วมกันทั้งเหตุการณ์และคำสั่งในรอบเดียวกัน
+- ตรวจรหัสก่อนแก้บ้านและบันทึกประวัติภายในล็อกเดียวกัน รอบเก่าหรือ ID เดิมกับข้อมูลต่างกันคืน HTTP 409 ส่งรหัสไม่ครบหรือว่างคืน 400 ผู้เรียก v1 เดิมยังเริ่มรอบด้วย `{}` และละทั้งคู่ได้ แต่คำขอที่ละรหัสป้องกันการข้ามรอบไม่ได้ จึงใช้เฉพาะการทดสอบความเข้ากันได้
+- เมื่อ Core อนุญาต ระบบเก็บ `nextState` เดิมเป็น `predictedState` ตัวจำลองทำเฉพาะคำสั่งที่ได้รับและอ่านค่า `observedState` กลับ เก็บ `execution` เป็น `applied` หรือ `predictionMismatch` หากต่างกันให้คงผล allow เดิมพร้อม HTTP 500 เก็บสถานะที่เกิดจริง หยุดรอบ (`halted: true`) และตอบ 409 สำหรับการเขียนใหม่จน reset เมื่อตัดสิน deny หรือ invalid จะบันทึก `skipped`
+- ค่า `clocks.acRestMs` ที่ส่งให้ตัวตัดสินเริ่มนับเมื่อแอร์เปลี่ยนจากเปิดเป็นปิดจริงและล้างเมื่อเริ่มรอบใหม่ การทดสอบนี้ตรวจการส่งเวลา ยังไม่มีคำสั่ง `ac.on` ใน API
+
 ## การรับงาน
 
-ชุดทดสอบ HTTP ใน Cargo ตรวจรีเซ็ต เวลา ลำดับ ประวัติรอบ และคำขอผิดรูปแบบ ตัวกำกับคำสั่งจะใช้ Rust Core ของเพื่อนผ่าน [สัญญา 0.2.0](https://github.com/PavaritPramual/safeflow-studio/blob/5414cdad2cd4259f5ddb0178904b8bf9f5436c4d/docs/core-contract.md) เมื่อสัญญาและไลบรารีพร้อม ให้ทดสอบคำสั่งกับเกณฑ์อ้างอิงที่ทีมทบทวนแล้ว
+ชุดทดสอบ HTTP ใน Cargo ตรวจรีเซ็ต เวลา ลำดับ ประวัติรอบ และคำขอผิดรูปแบบ ตัวกำกับคำสั่งจะใช้ Rust Core ของเพื่อนผ่าน [สัญญาแผน v1.3](https://github.com/PavaritPramual/safeflow-studio/blob/f32a83abe1e5cb8bf481ca844f92b5fc26f8ed46/docs/core-contract.md) เมื่อสัญญาและไลบรารีพร้อม ให้ทดสอบคำสั่งกับเกณฑ์อ้างอิงที่ทีมทบทวนแล้ว
 
 ## การเชื่อม Rust Core
 
@@ -45,7 +54,7 @@ Invoke-RestMethod "$base/runs/$($run.runId)"
 ./scripts/test-home-simulator-http.ps1 -BaseUrl http://127.0.0.1:3001
 ```
 
-เปลี่ยน `-BaseUrl` ให้ชี้ไปยัง TypeScript ที่เปิดจาก commit `5414cda` เพื่อทดสอบสัญญาบ้านจำลองชุดเดียวกัน สคริปต์ตรวจสถานะจากการอ่านกลับ เวลาของเหตุการณ์ ลำดับ ประวัติรอบเดิม และ HTTP 400/404 แล้วคืน JSON เก็บเป็นหลักฐานได้ ให้ผู้รันบันทึก commit ของบริการ รุ่น Rust หรือ Node.js และรุ่น Docker คู่กับไฟล์ผลรัน
+เปลี่ยน `-BaseUrl` ให้ชี้ไปยัง TypeScript ที่เปิดจาก commit `5414cda` เพื่อทดสอบสัญญาบ้านจำลองชุดเดียวกัน สคริปต์ตรวจสถานะจากการอ่านกลับ เวลาของเหตุการณ์ ลำดับ ประวัติรอบเดิม การส่งซ้ำ และ HTTP 400/404/409 แล้วคืน JSON เก็บเป็นหลักฐานได้ ให้ผู้รันบันทึก commit ของบริการ รุ่น Rust หรือ Node.js และรุ่น Docker คู่กับไฟล์ผลรัน
 
 หลังทีมบันทึกผลคาดหมายอิสระและเชื่อม Core แล้ว ให้ใช้สคริปต์ H1–H4 ฉบับเดียวกันจากฐาน TypeScript เรียกทั้งสอง API ผ่าน `-BaseUrl` เก็บผลโดยระบุเครื่องที่รันและ commit ของบริการ [สคริปต์ H1–H4 ที่ commit 5414cda](https://github.com/PavaritPramual/safeflow-studio/blob/5414cdad2cd4259f5ddb0178904b8bf9f5436c4d/scripts/test-home-http.ps1)
 
