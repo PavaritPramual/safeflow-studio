@@ -13,7 +13,10 @@ use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 
 use decision::{Decision, DecisionRequest, HomeCommand};
-use home::{CommandEntry, HomeState, Reset, RunHistory, Simulator, WindowEvent};
+use home::{
+    CommandEntry, Execution, HomeState, RequestIds, Reset, RunHistory, Simulator, WindowEvent,
+    WriteError,
+};
 
 #[derive(Clone)]
 struct AppState {
@@ -51,7 +54,10 @@ struct EventRequest {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ResetRequest {}
+struct ResetRequest {
+    #[serde(default, rename = "requireRequestIds")]
+    require_request_ids: bool,
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -63,17 +69,55 @@ type Decide = dyn Fn(DecisionRequest) -> Decision + Send + Sync;
 
 type JsonObject = Result<Json<Map<String, Value>>, JsonRejection>;
 
-fn require_json<T: DeserializeOwned>(body: JsonObject) -> Result<T, ApiError> {
-    let invalid = || {
-        (
+fn invalid_json() -> ApiError {
+    (
+        StatusCode::BAD_REQUEST,
+        Json(ErrorBody {
+            message: "Invalid JSON request.",
+        }),
+    )
+}
+
+fn parse_object<T: DeserializeOwned>(object: Map<String, Value>) -> Result<T, ApiError> {
+    serde_json::from_value(Value::Object(object)).map_err(|_| invalid_json())
+}
+
+fn write_error(error: WriteError) -> ApiError {
+    let (status, message) = match error {
+        WriteError::MissingIds => (
             StatusCode::BAD_REQUEST,
-            Json(ErrorBody {
-                message: "Invalid JSON request.",
-            }),
-        )
+            "Provide expectedRunId and requestId together.",
+        ),
+        WriteError::StaleRun => (StatusCode::CONFLICT, "This experiment is no longer active."),
+        WriteError::ReusedId => (
+            StatusCode::CONFLICT,
+            "Request ID already used for a different operation.",
+        ),
+        WriteError::Halted => (
+            StatusCode::CONFLICT,
+            "Experiment halted after a prediction mismatch. Reset to continue.",
+        ),
     };
-    let Json(object) = body.map_err(|_| invalid())?;
-    serde_json::from_value(Value::Object(object)).map_err(|_| invalid())
+    (status, Json(ErrorBody { message }))
+}
+
+fn require_write<T: DeserializeOwned>(
+    body: JsonObject,
+) -> Result<(T, Option<RequestIds>), ApiError> {
+    let Json(mut data) = body.map_err(|_| invalid_json())?;
+    let ids = match (data.remove("expectedRunId"), data.remove("requestId")) {
+        (None, None) => None,
+        (Some(Value::String(expected_run_id)), Some(Value::String(request_id)))
+            if !expected_run_id.trim().is_empty() && !request_id.trim().is_empty() =>
+        {
+            Some(RequestIds {
+                expected_run_id,
+                request_id,
+            })
+        }
+        _ => return Err(write_error(WriteError::MissingIds)),
+    };
+    Ok((parse_object(data)?, ids))
 }
 
 pub fn router(clock: impl Fn() -> u64 + Send + Sync + 'static) -> Router {
@@ -108,24 +152,35 @@ async fn apply_event(
     State(app): State<AppState>,
     body: JsonObject,
 ) -> Result<Json<HomeState>, ApiError> {
-    let request: EventRequest = require_json(body)?;
-    Ok(Json(app.lock()?.apply_event(request.event, (app.clock)())))
+    let (request, ids) = require_write::<EventRequest>(body)?;
+    let mut simulator = app.lock()?;
+    simulator
+        .apply_event(request.event, (app.clock)(), ids)
+        .map(Json)
+        .map_err(write_error)
 }
 
 async fn reset(State(app): State<AppState>, body: JsonObject) -> Result<Json<Reset>, ApiError> {
-    require_json::<ResetRequest>(body)?;
-    Ok(Json(app.lock()?.reset((app.clock)())))
+    let Json(data) = body.map_err(|_| invalid_json())?;
+    let request: ResetRequest = parse_object(data)?;
+    Ok(Json(
+        app.lock()?
+            .reset((app.clock)(), request.require_request_ids),
+    ))
 }
 
 async fn submit_command(
     State(app): State<AppState>,
     body: JsonObject,
 ) -> Result<(StatusCode, Json<CommandEntry>), ApiError> {
-    let request: CommandRequest = require_json(body)?;
+    let (request, ids) = require_write::<CommandRequest>(body)?;
     let entry = app
         .lock()?
-        .submit_command(request.command, (app.clock)(), app.decide.as_ref());
-    let status = if matches!(entry.decision, Decision::Invalid { .. }) {
+        .submit_command(request.command, (app.clock)(), ids, app.decide.as_ref())
+        .map_err(write_error)?;
+    let status = if matches!(entry.decision, Decision::Invalid { .. })
+        || entry.execution == Execution::PredictionMismatch
+    {
         StatusCode::INTERNAL_SERVER_ERROR
     } else {
         StatusCode::OK
