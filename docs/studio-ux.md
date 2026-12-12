@@ -42,11 +42,11 @@ pnpm --filter @safeflow/web test:e2e
 
 เมื่อเปิดเว็บโดยชี้ไปที่ Rust API ให้เข้า **Experiments** แล้วกด **Start new run** กดเปิดหรือปิดหน้าต่างตามต้องการ แล้วใช้ **View history** เปิดรอบที่เพิ่งทดลอง หากต้องการหลายรอบให้เก็บลิงก์ของแต่ละรอบก่อนเริ่มรอบใหม่
 
-Rust pilot ใช้รอบที่กำลังทำงานร่วมกันทั้งเซิร์ฟเวอร์ ให้ทดลองทีละคนต่อเซิร์ฟเวอร์ หน้าเว็บอ่านประวัติกลับเพื่อยืนยันว่าเหตุการณ์อยู่ในรอบที่เลือก หากอีกเครื่องเริ่มรอบใหม่พร้อมกัน API อาจบันทึกเหตุการณ์เข้ารอบใหม่ และหน้าเดิมจะแจ้งว่ายืนยันไม่ได้
+ใช้ [Rust API ที่รองรับรหัสคำขอ](https://github.com/PavaritPramual/safeflow-studio/blob/63473cc/docs/rust-api.md) ในการทดลอง เซิร์ฟเวอร์มีรอบปัจจุบันหนึ่งรอบ หน้า Experiments เริ่มด้วย `requireRequestIds: true` แล้วส่ง `expectedRunId` ของรอบและ `requestId` ใหม่ต่อหนึ่งเหตุการณ์ อ่านประวัติกลับเพื่อตรวจรหัสคำขอ ลำดับ และสถานะที่บันทึก หากอีกเครื่องเริ่มรอบใหม่ API ตอบ 409 ก่อนเขียน หน้าเดิมจะปิดปุ่มเหตุการณ์ ผู้ทดลองยังเปิดประวัติเดิมหรือเริ่มรอบใหม่ได้
 
 ## เปิด Run History
 
-หน้า Run History อ่าน `GET /api/v1/home/runs/{runId}` จาก [Rust pilot](https://github.com/PavaritPramual/safeflow-studio/blob/70d42a4/docs/rust-api.md) ตั้ง `STUDIO_API_TARGET` ให้ชี้ไปที่ Rust API ก่อนเปิดเว็บ
+หน้า Run History อ่าน `GET /api/v1/home/runs/{runId}` จาก [Rust pilot](https://github.com/PavaritPramual/safeflow-studio/blob/63473cc/docs/rust-api.md) ตั้ง `STUDIO_API_TARGET` ให้ชี้ไปที่ Rust API ก่อนเปิดเว็บ
 
 เมื่อเริ่มรอบใหม่ด้วย `POST /api/v1/home/reset` ให้เก็บ `runId` จากผลตอบกลับแล้ววางใน Run History สามารถใช้ลิงก์ `/run-history?runId=...` เปิดรอบเดิมและกด Refresh history เพื่ออ่านเหตุการณ์ล่าสุด API เก็บประวัติในหน่วยความจำของเซิร์ฟเวอร์
 
