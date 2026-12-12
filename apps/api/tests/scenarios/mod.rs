@@ -355,7 +355,9 @@ pub async fn evaluate(target: Target, mode: &str) -> Value {
         for step in plan[case.steps.len()..].iter().filter(|s| s.measured) {
             missing.push(json!({"caseId":id, "expected":step, "reason":"prerequisite failed"}));
         }
-        println!("{id} {} {:?}", case.status, case.errors);
+        if !case.errors.is_empty() {
+            eprintln!("{id} {} {:?}", case.status, case.errors);
+        }
         cases.push(case);
     }
     let status = if failed > 0 {
@@ -389,6 +391,9 @@ pub fn save(report: &Value) {
             .create_new(true)
             .open(path)
             .unwrap();
-        serde_json::to_writer_pretty(file, report).unwrap();
+        use std::io::Write;
+        let mut writer = std::io::BufWriter::new(file);
+        serde_json::to_writer_pretty(&mut writer, report).unwrap();
+        writer.flush().unwrap();
     }
 }
