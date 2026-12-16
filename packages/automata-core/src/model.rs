@@ -123,13 +123,21 @@ impl Model {
                 return Err((RequiredRuleMissing, "Model lacks a required rule version."));
             }
         }
-        if self.rules.iter().any(|r| {
-            r.forbidden.is_empty()
-                || r.forbidden
+        for rule in &self.rules {
+            if rule.forbidden.is_empty()
+                || rule
+                    .forbidden
                     .keys()
                     .any(|k| !self.initial_state.contains_key(k))
-        }) {
-            return Err((InvalidState, "Rule must reference declared state fields."));
+            {
+                return Err((InvalidState, "Rule must reference declared state fields."));
+            }
+            if rule.reason.trim().is_empty() {
+                return Err((InvalidState, "Rule reason must not be blank."));
+            }
+            if rule.recovery_reason.trim().is_empty() {
+                return Err((InvalidState, "Rule recovery reason must not be blank."));
+            }
         }
         if self.initial_state.is_empty()
             || !unique_names(self.initial_state.keys().map(String::as_str))
