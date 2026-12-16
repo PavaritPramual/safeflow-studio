@@ -2,6 +2,8 @@
 
 ใช้ [เกณฑ์เจ็ดแถวที่ ece7cb4](https://github.com/PavaritPramual/safeflow-studio/blob/ece7cb44147e2fabd3f880292bb4323139a4e6de/docs/experiments/rust-pilot-home-oracle-v1.0.md) ตรวจการทำงานของ API และสถานะบ้านหลังแต่ละคำสั่ง [ข้อมูลทดสอบใน Rust](../../../apps/api/tests/scenarios/cases.rs) ระบุค่าคาดหมายแยกจากตัวตัดสิน ส่วน [ผลรันครั้งแรกที่เก็บเป็นหลักฐาน](20261212T104211356Z-0cef8e88/README.md) ระบุข้อจำกัดของเซิร์ฟเวอร์ที่ทดสอบ
 
+[ผลวันที่ 16 ธันวาคม 2569](20261216T161949175Z-ab971849/README.md) บันทึกการเรียก Core จริงผ่าน HTTP และแบบกำหนดเวลา โดยเก็บผลครั้งแรกที่ Core ยังไม่ได้เชื่อมไว้เทียบย้อนหลัง
+
 ## รันด้วยคำสั่งเดียว
 
 ใช้ PowerShell 7, Git และ Docker ที่รัน Linux containers ได้ จากราก repo บนสาขาที่มีชุดทดสอบนี้
