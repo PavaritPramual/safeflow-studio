@@ -112,12 +112,16 @@ async fn commands_record_decision_and_execute_only_the_allowed_command() {
             assert_eq!(input.time_ms, 30);
             match input.command {
                 HomeCommand::FanOn => Decision::Deny {
+                    reason_code: "SCRIPTED_DENY",
                     reason: "Test denial".into(),
                     rule_id: Some("window-ac".into()),
                     transition_id: Some("switch-fan-on".into()),
                     violated_rule_ids: vec!["window-ac".into()],
                 },
                 HomeCommand::AcOff => Decision::Allow {
+                    reason_code: "SCRIPTED_ALLOW",
+                    violated_rule_ids: vec![],
+                    reset: vec![],
                     reason: "Test approval".into(),
                     rule_id: Some("window-ac".into()),
                     transition_id: "switch-ac-off".into(),
@@ -167,13 +171,27 @@ async fn commands_record_decision_and_execute_only_the_allowed_command() {
     assert_eq!(allowed["observedState"], allowed["predictedState"]);
 }
 
+fn unavailable_core() -> Router {
+    safeflow_api::router_with_core(
+        || 0,
+        |_| safeflow_api::decision::Decision::Invalid {
+            reason_code: "MODEL_NOT_FOUND",
+            reason: "Missing test model".into(),
+            rule_id: None,
+            transition_id: None,
+        },
+    )
+}
+
 #[tokio::test]
 async fn unavailable_core_fails_closed_and_malformed_commands_do_not_enter_history() {
-    let app = safeflow_api::router(|| 0);
+    let app = unavailable_core();
     let (_, run) = request(&app, "POST", "reset", "{}").await;
     let (status, result) = request(&app, "POST", "commands", r#"{"command":"ac.off"}"#).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(result["outcome"], "invalid");
+    assert_eq!(result["reasonCode"], "MODEL_NOT_FOUND");
+    assert!(result.get("nextState").is_none() && result.get("predictedState").is_none());
     assert_eq!(result["execution"], "skipped");
     assert_eq!(result["stateAfter"], run["state"]);
 
@@ -259,7 +277,7 @@ async fn strict_run_rejects_stale_incomplete_or_anonymous_writes_before_deciding
 
 #[tokio::test]
 async fn retries_do_not_reapply_events_or_reuse_ids_for_other_actions() {
-    let app = safeflow_api::router(|| 0);
+    let app = unavailable_core();
     let run = start_experiment(&app).await;
     let open = event_body(&run, "event-1", "window.open");
     let original = request(&app, "POST", "events", &open).await;
@@ -305,6 +323,7 @@ async fn h4_adapter_distinguishes_a_retry_from_two_controlled_denials() {
         move |_| {
             count.fetch_add(1, Ordering::Relaxed);
             Decision::Deny {
+                reason_code: "SCRIPTED_DENY",
                 reason: "Controlled denial".into(),
                 rule_id: Some("window-ac".into()),
                 transition_id: None,
@@ -365,6 +384,9 @@ async fn wrong_prediction_cannot_turn_on_the_fan_and_halts_the_run_until_reset()
     let app = safeflow_api::router_with_core(
         || 0,
         |input| Decision::Allow {
+            reason_code: "SCRIPTED_ALLOW",
+            violated_rule_ids: vec![],
+            reset: vec![],
             reason: "Deliberate mismatch".into(),
             rule_id: None,
             transition_id: "switch-ac-off".into(),
@@ -431,6 +453,9 @@ async fn rest_clock_follows_observed_ac_shutdown_and_resets_with_the_run() {
             if input.state.ac_on {
                 assert_eq!(input.clocks.ac_rest_ms, None);
                 return Decision::Allow {
+                    reason_code: "SCRIPTED_ALLOW",
+                    violated_rule_ids: vec![],
+                    reset: vec![],
                     reason: "Controlled shutdown".into(),
                     rule_id: None,
                     transition_id: "switch-ac-off".into(),
@@ -442,6 +467,7 @@ async fn rest_clock_follows_observed_ac_shutdown_and_resets_with_the_run() {
             }
             assert_eq!(input.clocks.ac_rest_ms, Some(input.time_ms - 50));
             Decision::Deny {
+                reason_code: "SCRIPTED_DENY",
                 reason: "Already off".into(),
                 rule_id: None,
                 transition_id: None,
@@ -480,5 +506,34 @@ async fn rest_clock_follows_observed_ac_shutdown_and_resets_with_the_run() {
     assert_eq!(
         request(&app, "POST", "commands", &next).await.1["execution"],
         "applied"
+    );
+}
+
+#[tokio::test]
+async fn retry_of_real_approval_keeps_the_original_result_and_another_id_rechecks_state() {
+    let app = safeflow_api::router(|| 0);
+    let run = start_experiment(&app).await;
+    let command = command_body(&run, "first", "ac.off");
+    let first = request(&app, "POST", "commands", &command).await;
+    assert_eq!(first.0, StatusCode::OK);
+    assert_eq!(first.1["outcome"], "allow");
+    assert_eq!(first.1["reasonCode"], "TRANSITION_ALLOWED");
+    assert_eq!(first.1["observedState"]["acOn"], false);
+    assert_eq!(request(&app, "POST", "commands", &command).await, first);
+    let (status, second) = request(
+        &app,
+        "POST",
+        "commands",
+        &command_body(&run, "second", "ac.off"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(second["outcome"], "deny");
+    assert_eq!(second["reasonCode"], "NO_ENABLED_TRANSITION");
+    assert_eq!(second["execution"], "skipped");
+    assert_eq!(second["stateAfter"], first.1["stateAfter"]);
+    assert_eq!(
+        history(&app, &run).await["entries"],
+        json!([first.1, second])
     );
 }

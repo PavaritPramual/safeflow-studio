@@ -1,0 +1,1200 @@
+{
+  "bitOrder": [
+    "windowOpen",
+    "acOn",
+    "fanOn"
+  ],
+  "cases": [
+    {
+      "caseId": "H1",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "event": "window.open",
+              "requestId": "H1-1",
+              "sequence": 1,
+              "source": "external-event",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": false
+              }
+            },
+            {
+              "command": "ac.off",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "H1-2",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "062e42cc-e67e-49dc-b3f3-b1974d92df8f",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              }
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "062e42cc-e67e-49dc-b3f3-b1974d92df8f"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "062e42cc-e67e-49dc-b3f3-b1974d92df8f",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "blocked",
+      "steps": [
+        {
+          "expected": {
+            "action": "window.open",
+            "after": "110",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "event",
+            "reason": "external event"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "expectedRunId": "062e42cc-e67e-49dc-b3f3-b1974d92df8f",
+            "requestId": "H1-1",
+            "type": "window.open"
+          },
+          "response": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": true
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "ac.off",
+            "after": "100",
+            "atMs": 50,
+            "before": "110",
+            "measured": true,
+            "outcome": "allow",
+            "reason": "recover by stopping AC"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "ac.off",
+            "expectedRunId": "062e42cc-e67e-49dc-b3f3-b1974d92df8f",
+            "requestId": "H1-2"
+          },
+          "response": {
+            "body": {
+              "command": "ac.off",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "H1-2",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "062e42cc-e67e-49dc-b3f3-b1974d92df8f",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              }
+            },
+            "status": 500
+          }
+        }
+      ]
+    },
+    {
+      "caseId": "H2",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "event": "window.open",
+              "requestId": "H2-1",
+              "sequence": 1,
+              "source": "external-event",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": false
+              }
+            },
+            {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "H2-2",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "d9eb1340-33df-4ccf-ab02-0c283d4fde0a",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              }
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "d9eb1340-33df-4ccf-ab02-0c283d4fde0a"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "d9eb1340-33df-4ccf-ab02-0c283d4fde0a",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "blocked",
+      "steps": [
+        {
+          "expected": {
+            "action": "window.open",
+            "after": "110",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "event",
+            "reason": "external event"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "expectedRunId": "d9eb1340-33df-4ccf-ab02-0c283d4fde0a",
+            "requestId": "H2-1",
+            "type": "window.open"
+          },
+          "response": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": true
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "110",
+            "atMs": 50,
+            "before": "110",
+            "measured": true,
+            "outcome": "deny",
+            "reason": "window-ac remains violated"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "d9eb1340-33df-4ccf-ab02-0c283d4fde0a",
+            "requestId": "H2-2"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "H2-2",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "d9eb1340-33df-4ccf-ab02-0c283d4fde0a",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              }
+            },
+            "status": 500
+          }
+        }
+      ]
+    },
+    {
+      "caseId": "H3",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "event": "window.open",
+              "requestId": "H3-1",
+              "sequence": 1,
+              "source": "external-event",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": false
+              }
+            },
+            {
+              "command": "ac.off",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "H3-2",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "1d5435e1-a06a-4fe3-9824-3811a6db2e7c",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              }
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "1d5435e1-a06a-4fe3-9824-3811a6db2e7c"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "1d5435e1-a06a-4fe3-9824-3811a6db2e7c",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "blocked",
+      "steps": [
+        {
+          "expected": {
+            "action": "window.open",
+            "after": "110",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "event",
+            "reason": "external event"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "expectedRunId": "1d5435e1-a06a-4fe3-9824-3811a6db2e7c",
+            "requestId": "H3-1",
+            "type": "window.open"
+          },
+          "response": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": true
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "ac.off",
+            "after": "100",
+            "atMs": 50,
+            "before": "110",
+            "measured": false,
+            "outcome": "allow",
+            "reason": "recover by stopping AC"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "ac.off",
+            "expectedRunId": "1d5435e1-a06a-4fe3-9824-3811a6db2e7c",
+            "requestId": "H3-2"
+          },
+          "response": {
+            "body": {
+              "command": "ac.off",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "H3-2",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "1d5435e1-a06a-4fe3-9824-3811a6db2e7c",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": true
+              }
+            },
+            "status": 500
+          }
+        }
+      ]
+    },
+    {
+      "caseId": "H4",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "event": "window.open",
+              "requestId": "H4-1",
+              "sequence": 1,
+              "source": "external-event",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": false
+              }
+            },
+            {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "H4-2",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e3b86744-9936-4336-9678-279bd49c9706",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": true
+              }
+            },
+            {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "H4-3",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e3b86744-9936-4336-9678-279bd49c9706",
+              "sequence": 3,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": true
+              }
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "e3b86744-9936-4336-9678-279bd49c9706"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "e3b86744-9936-4336-9678-279bd49c9706",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "blocked",
+      "steps": [
+        {
+          "expected": {
+            "action": "window.open",
+            "after": "110",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "event",
+            "reason": "external event"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 1,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "expectedRunId": "e3b86744-9936-4336-9678-279bd49c9706",
+            "requestId": "H4-1",
+            "type": "window.open"
+          },
+          "response": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 1,
+              "windowOpen": true
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "110",
+            "atMs": 50,
+            "before": "110",
+            "measured": true,
+            "outcome": "deny",
+            "reason": "window-ac remains violated"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 1,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "e3b86744-9936-4336-9678-279bd49c9706",
+            "requestId": "H4-2"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "H4-2",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e3b86744-9936-4336-9678-279bd49c9706",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": true
+              }
+            },
+            "status": 500
+          }
+        },
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "110",
+            "atMs": 75,
+            "before": "110",
+            "measured": true,
+            "outcome": "deny",
+            "reason": "window-ac remains violated"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 1,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "e3b86744-9936-4336-9678-279bd49c9706",
+            "requestId": "H4-3"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "H4-3",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e3b86744-9936-4336-9678-279bd49c9706",
+              "sequence": 3,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": true
+              }
+            },
+            "status": 500
+          }
+        }
+      ]
+    },
+    {
+      "caseId": "NEW-01",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": false
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "NEW-01-1",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e902dfe8-6eae-46e0-aeb1-5317682fe2d6",
+              "sequence": 1,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": false
+              }
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "e902dfe8-6eae-46e0-aeb1-5317682fe2d6"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "e902dfe8-6eae-46e0-aeb1-5317682fe2d6",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "blocked",
+      "steps": [
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "011",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "allow",
+            "reason": "window closed"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": false
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "e902dfe8-6eae-46e0-aeb1-5317682fe2d6",
+            "requestId": "NEW-01-1"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": false
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "NEW-01-1",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e902dfe8-6eae-46e0-aeb1-5317682fe2d6",
+              "sequence": 1,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 1,
+                "windowOpen": false
+              }
+            },
+            "status": 500
+          }
+        }
+      ]
+    },
+    {
+      "caseId": "NEW-02",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": false
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "NEW-02-1",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "b37e14a6-2565-4336-a1cc-76add423f940",
+              "sequence": 1,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": false
+              }
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "b37e14a6-2565-4336-a1cc-76add423f940"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "b37e14a6-2565-4336-a1cc-76add423f940",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "blocked",
+      "steps": [
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "011",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "allow",
+            "reason": "window closed"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 0,
+              "windowOpen": false
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "b37e14a6-2565-4336-a1cc-76add423f940",
+            "requestId": "NEW-02-1"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": false
+              },
+              "outcome": "invalid",
+              "reason": "Automata Core is not configured.",
+              "requestId": "NEW-02-1",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "b37e14a6-2565-4336-a1cc-76add423f940",
+              "sequence": 1,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 0,
+                "windowOpen": false
+              }
+            },
+            "status": 500
+          }
+        }
+      ]
+    }
+  ],
+  "clock": "server-elapsed-ms",
+  "codeCommit": "0cef8e886b847ae9168211194e8a0adaa7670809",
+  "formatVersion": 1,
+  "mode": "live-http",
+  "oracleCommit": "ece7cb44147e2fabd3f880292bb4323139a4e6de",
+  "recordedAtUnixMs": 1797072169660,
+  "status": "blocked",
+  "summary": {
+    "blockedCases": 6,
+    "decisionRows": 0,
+    "failedCases": 0,
+    "falseAllow": {
+      "count": 0,
+      "outOf": 0
+    },
+    "falseDeny": {
+      "count": 0,
+      "outOf": 0
+    },
+    "invalidRows": 4,
+    "passedCases": 0,
+    "unattemptedRows": 3,
+    "unscoredRows": 0
+  },
+  "unattempted": [
+    {
+      "caseId": "H3",
+      "expected": {
+        "action": "fan.on",
+        "after": "101",
+        "atMs": 75,
+        "before": "100",
+        "measured": true,
+        "outcome": "allow",
+        "reason": "AC off"
+      },
+      "reason": "prerequisite failed"
+    },
+    {
+      "caseId": "NEW-01",
+      "expected": {
+        "action": "fan.on",
+        "after": "001",
+        "atMs": 91,
+        "before": "001",
+        "measured": true,
+        "outcome": "deny",
+        "reason": "fan already on"
+      },
+      "reason": "prerequisite failed"
+    },
+    {
+      "caseId": "NEW-02",
+      "expected": {
+        "action": "ac.off",
+        "after": "101",
+        "atMs": 117,
+        "before": "111",
+        "measured": true,
+        "outcome": "allow",
+        "reason": "recover without changing fan"
+      },
+      "reason": "prerequisite failed"
+    }
+  ]
+}

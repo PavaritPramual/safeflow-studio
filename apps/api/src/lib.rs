@@ -1,3 +1,4 @@
+mod core_adapter;
 pub mod decision;
 mod home;
 
@@ -121,9 +122,7 @@ fn require_write<T: DeserializeOwned>(
 }
 
 pub fn router(clock: impl Fn() -> u64 + Send + Sync + 'static) -> Router {
-    router_with_core(clock, |_| Decision::Invalid {
-        reason: "Automata Core is not configured.".into(),
-    })
+    router_with_core(clock, core_adapter::evaluate)
 }
 
 pub fn router_with_core(

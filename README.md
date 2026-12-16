@@ -7,7 +7,11 @@ SafeFlow Studio เป็นโครงงานศึกษาการกำ�
 - [Automata Framework](docs/automata-framework.md)
 - [แผนพัฒนา](docs/implementation-plan.md) และ [แผนทดสอบ](docs/test-plan.md)
 
-## ลองบ้านจำลอง
+## ทดสอบ Rust API กับ Automata Core
+
+สาขานี้เรียก `automata_core::decide` ในเซิร์ฟเวอร์จริง รัน `pwsh -NoProfile -File ./scripts/test-home-scenarios.ps1` เพื่อทดสอบ H1–H4 และ NEW-01/02 บน Docker แล้วอ่าน [วิธีตรวจหลักฐาน](docs/experiments/home-scenarios/README.md) หากต้องการทดลองด้วยตนเองให้เปิด [Rust API](docs/rust-api.md)
+
+## ลองบ้านจำลอง TypeScript
 
 ใช้ Node.js 24 และ pnpm 11.25.0 การทดลองนี้ใช้เพียงไฟล์ใน repo
 
@@ -44,7 +48,7 @@ docker compose up --build
 
 ## พัฒนาร่วมกัน
 
-ฝั่ง Studio ทำเว็บ ตัวจำลอง และการเชื่อม AI ฝั่ง Core ทำตัวตัดสิน UPPAAL และกรณีจองห้องประชุม เริ่มงานจาก `dev` ด้วย branch ชื่อ `feat/<ชื่องาน>` แล้วเปิด pull request กลับเข้า `dev` เมื่อพร้อมส่งรุ่น ให้เปิด pull request จาก `dev` เข้า `main` เมื่อเชื่อม Core ให้ใช้ตัวอย่างจากสัญญาข้อมูลเป็นเกณฑ์เทียบผลจริง เมื่อถึงช่วงเชื่อม KKU IntelSphere ให้เจ้าของบัญชีป้อนคีย์ในเครื่องตนเอง
+ฝั่ง Studio ทำเว็บ ตัวจำลอง และการเชื่อม AI ฝั่ง Core ทำตัวตัดสิน UPPAAL และกรณีจองห้องประชุม เริ่มงานจาก `dev` ด้วย branch ชื่อ `feat/<ชื่องาน>` แล้วเปิด pull request กลับเข้า `dev` เมื่อพร้อมส่งรุ่น ให้เปิด pull request จาก `dev` เข้า `main` สาขา Rust ให้เปิด PR เข้า `feat/rust-pilot` และเทียบผลกับ [เกณฑ์เจ็ดแถว](docs/experiments/rust-pilot-home-oracle-v1.0.md) เมื่อถึงช่วงเชื่อม KKU IntelSphere ให้เจ้าของบัญชีป้อนคีย์ในเครื่องตนเอง
 
 - [เปิดและทดสอบ Rust API](docs/rust-api.md)
-- [นโยบายบ้านและเกณฑ์ที่รอเพื่อนทบทวน](docs/experiments/rust-pilot-home-policy.md)
+- [นโยบายบ้าน](docs/experiments/rust-pilot-home-policy.md)

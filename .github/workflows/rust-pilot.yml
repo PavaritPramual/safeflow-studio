@@ -7,6 +7,7 @@ on:
       - 'packages/automata-core/**'
       - 'compose.rust.yaml'
       - 'scripts/test-home-simulator-http.ps1'
+      - 'scripts/test-home-scenarios.ps1'
       - '.github/workflows/rust-pilot.yml'
   push:
     branches: [feat/rust-pilot]
@@ -35,6 +36,9 @@ jobs:
       - name: Verify the simulator over HTTP
         shell: pwsh
         run: ./scripts/test-home-simulator-http.ps1
+      - name: Replay the seven reviewed decisions against the API binary
+        shell: pwsh
+        run: ./scripts/test-home-scenarios.ps1
       - if: failure()
         run: docker compose -f compose.rust.yaml logs
       - if: always()
