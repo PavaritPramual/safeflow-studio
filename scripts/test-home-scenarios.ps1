@@ -9,7 +9,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $commit = git -C $repo rev-parse --verify HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Cannot identify the checkout.' }
-$changed = git -C $repo status --porcelain -- Cargo.toml Cargo.lock apps/api scripts/test-home-scenarios.ps1
+$changed = git -C $repo status --porcelain -- Cargo.toml Cargo.lock apps/api packages/automata-core scripts/test-home-scenarios.ps1
 if ($LASTEXITCODE -ne 0 -or $changed) {
     throw 'Commit or restore the scenario runner and API files before collecting versioned evidence.'
 }
@@ -42,7 +42,7 @@ docker run --rm --network none --env "SAFEFLOW_COMMIT=$commit" --env SAFEFLOW_EV
     $imageId sh -ec $commands
 $code = $LASTEXITCODE
 
-$files = @('controlled-adapter.json', 'live-http.json')
+$files = @('controlled-adapter.json', 'controlled-core.json', 'live-http.json')
 $hashes = [ordered]@{}
 foreach ($name in $files) {
     $file = Join-Path $directory $name
@@ -53,12 +53,13 @@ foreach ($name in $files) {
         throw "Unexpected revision or mode in $name."
     }
     Write-Host "$($report.mode) $($report.status) — $($report.summary.decisionRows) decisions, $($report.summary.invalidRows) invalid, $($report.summary.unattemptedRows) not attempted."
-    if ($report.mode -eq 'controlled-adapter' -and $report.status -ne 'passed') { exit 1 }
+    if ($report.mode -ne 'live-http' -and $report.status -ne 'passed') { exit 1 }
 }
 [ordered]@{
     startedUtc = $started.ToString('o', [Globalization.CultureInfo]::InvariantCulture)
     codeCommit = $commit
     oracleCommit = $report.oracleCommit
+    coreTree = (git -C $repo rev-parse "$($commit):packages/automata-core")
     dockerServer = $engine
     rust = (Get-Content -Raw -LiteralPath (Join-Path $directory 'rust-version.txt')).Trim()
     imageId = $imageId

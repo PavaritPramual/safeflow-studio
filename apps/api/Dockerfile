@@ -1,6 +1,7 @@
 FROM rust:1.96-bookworm AS build
 WORKDIR /studio
 COPY Cargo.toml Cargo.lock ./
+COPY packages/automata-core ./packages/automata-core
 COPY apps/api ./apps/api
 RUN cargo build --release --locked --package safeflow-api
 

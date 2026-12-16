@@ -57,13 +57,17 @@ pub struct DecisionRequest {
 )]
 pub enum Decision {
     Allow {
+        reason_code: &'static str,
         reason: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         rule_id: Option<String>,
         transition_id: String,
         next_state: DeviceState,
+        violated_rule_ids: Vec<String>,
+        reset: Vec<String>,
     },
     Deny {
+        reason_code: &'static str,
         reason: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         rule_id: Option<String>,
@@ -72,6 +76,11 @@ pub enum Decision {
         violated_rule_ids: Vec<String>,
     },
     Invalid {
+        reason_code: &'static str,
         reason: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        rule_id: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        transition_id: Option<String>,
     },
 }

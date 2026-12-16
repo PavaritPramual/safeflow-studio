@@ -86,7 +86,7 @@ pub struct CommandEntry {
 #[serde(untagged)]
 enum Entry {
     Event(EventEntry),
-    Command(CommandEntry),
+    Command(Box<CommandEntry>),
 }
 
 #[derive(Clone, Serialize)]
@@ -271,7 +271,7 @@ impl Simulator {
         let run = &mut self.current;
         if let Some(entry) = run.previous(ids.as_ref())? {
             return match entry {
-                Entry::Command(old) if old.command == command => Ok(old.clone()),
+                Entry::Command(old) if old.command == command => Ok(old.as_ref().clone()),
                 _ => Err(WriteError::ReusedId),
             };
         }
@@ -317,7 +317,7 @@ impl Simulator {
             state_after: run.state,
             decision,
         };
-        run.record(Entry::Command(entry.clone()));
+        run.record(Entry::Command(Box::new(entry.clone())));
         Ok(entry)
     }
 }

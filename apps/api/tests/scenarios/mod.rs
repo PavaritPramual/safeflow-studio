@@ -41,6 +41,50 @@ fn not_configured(reply: &Reply) -> bool {
 }
 
 impl Measurement {
+    // Pin identifiers independently of the evaluator. A correct state alone is not a correct explanation.
+    fn verify_core(&self, errors: &mut Vec<String>, seq: usize) {
+        let step = self.expected;
+        if step.outcome == "event" || not_configured(&self.response) {
+            return;
+        }
+        let body = &self.response.body;
+        let (code, transition, violation) = match (step.before, step.action) {
+            ("110" | "111", "ac.off") => ("RECOVERY_ALLOWED", Some("switch-ac-off"), true),
+            ("110", "fan.on") => ("POST_STATE_VIOLATION", Some("switch-fan-on"), true),
+            ("001", "fan.on") => ("NO_ENABLED_TRANSITION", None, false),
+            ("010" | "100", "fan.on") => ("TRANSITION_ALLOWED", Some("switch-fan-on"), false),
+            ("011", "ac.off") => ("TRANSITION_ALLOWED", Some("switch-ac-off"), false),
+            pair => panic!("Missing scenario diagnostic for {pair:?}"),
+        };
+        let rule = violation.then_some("window-ac");
+        let violations: Vec<_> = rule.into_iter().collect();
+        check(
+            errors,
+            body["reasonCode"] == code,
+            format!("step {seq}: reasonCode"),
+        );
+        check(
+            errors,
+            body["transitionId"] == json!(transition),
+            format!("step {seq}: transitionId"),
+        );
+        check(
+            errors,
+            body["ruleId"] == json!(rule) && body["violatedRuleIds"] == json!(violations),
+            format!("step {seq}: rule diagnostics"),
+        );
+        let expected_reset = match (step.outcome, step.action) {
+            ("allow", "ac.off") => json!(["acRestMs"]),
+            ("allow", _) => json!([]),
+            _ => Value::Null,
+        };
+        check(
+            errors,
+            body["reset"] == expected_reset,
+            format!("step {seq}: clock resets"),
+        );
+    }
+
     fn verify(&self, entry: &Value, timed: bool, previous: &Value, last_ms: u64) -> Vec<String> {
         let mut errors = vec![];
         let step = self.expected;
@@ -186,6 +230,7 @@ impl Case {
         id: &'static str,
         plan: &[Step],
         seen: &mut HashSet<String>,
+        verify_core: bool,
     ) -> Self {
         target.set_ms(0);
         let reset = target
@@ -292,6 +337,9 @@ impl Case {
                 entry["sequence"] == seq,
                 format!("step {seq}: sequence"),
             );
+            if verify_core {
+                result.verify_core(&mut case.errors, seq);
+            }
             let errors = result.verify(
                 entry,
                 matches!(target, Target::Timed(..)),
@@ -325,7 +373,14 @@ pub async fn evaluate(target: Target, mode: &str) -> Value {
     let mut invalid = 0;
     let mut unscored = 0;
     for &(id, plan) in CASES {
-        let case = Case::run(&target, id, plan, &mut seen).await;
+        let case = Case::run(
+            &target,
+            id,
+            plan,
+            &mut seen,
+            matches!(mode, "controlled-core" | "live-http"),
+        )
+        .await;
         match case.status {
             "passed" => passed += 1,
             "blocked" => blocked += 1,

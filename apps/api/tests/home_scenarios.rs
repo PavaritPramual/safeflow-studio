@@ -1,4 +1,4 @@
-//! HTTP adapter tests. Scripted decisions are test inputs, never Core results.
+//! Separate scripted adapter checks, timed production Core and real HTTP observations.
 mod scenarios;
 
 use std::sync::{
@@ -15,6 +15,9 @@ fn scripted(input: DecisionRequest) -> Decision {
     use HomeCommand::{AcOff, FanOn};
     let state = input.state;
     let allow = |id: &str, next_state| Decision::Allow {
+        reason_code: "SCRIPTED_ALLOW",
+        violated_rule_ids: vec![],
+        reset: vec![],
         reason: "Controlled transition".into(),
         transition_id: id.into(),
         rule_id: None,
@@ -44,18 +47,23 @@ fn scripted(input: DecisionRequest) -> Decision {
             },
         ),
         (50 | 75, FanOn, true, true, false) => Decision::Deny {
+            reason_code: "SCRIPTED_DENY",
             reason: "Window and AC would remain open".into(),
             rule_id: Some("window-ac".into()),
             transition_id: Some("switch-fan-on".into()),
             violated_rule_ids: vec!["window-ac".into()],
         },
         (91, FanOn, false, false, true) => Decision::Deny {
+            reason_code: "SCRIPTED_DENY",
             reason: "Fan already on".into(),
             rule_id: None,
             transition_id: None,
             violated_rule_ids: vec![],
         },
         _ => Decision::Invalid {
+            reason_code: "SCRIPTED_INVALID",
+            rule_id: None,
+            transition_id: None,
             reason: "Unexpected scripted input".into(),
         },
     }
@@ -72,6 +80,29 @@ fn timed(decide: fn(DecisionRequest) -> Decision) -> Target {
 async fn seven_rows_at_exact_times_with_scripted_decisions() {
     let report = evaluate(timed(scripted), "controlled-adapter").await;
     save(&report);
+    assert_seven_rows(&report);
+}
+
+#[tokio::test]
+async fn seven_rows_at_exact_times_with_production_core() {
+    let clock = Arc::new(AtomicU64::new(0));
+    let source = clock.clone();
+    let app = safeflow_api::router(move || source.load(Ordering::SeqCst));
+    let report = evaluate(Target::Timed(app, clock), "controlled-core").await;
+    save(&report);
+    assert_seven_rows(&report);
+}
+
+fn assert_seven_rows(report: &serde_json::Value) {
+    assert_summary(report);
+    let h4 = &report["cases"][3]["history"]["body"]["entries"];
+    assert_eq!(h4[1]["stateBefore"]["timeMs"], 50);
+    assert_eq!(h4[2]["stateBefore"]["timeMs"], 75);
+    assert_eq!(h4[2]["stateAfter"]["timeMs"], 25);
+    assert_ne!(h4[1]["requestId"], h4[2]["requestId"]);
+}
+
+fn assert_summary(report: &serde_json::Value) {
     assert_eq!(report["status"], "passed");
     assert_eq!(report["summary"]["passedCases"], 6);
     assert_eq!(report["summary"]["decisionRows"], 7);
@@ -80,16 +111,16 @@ async fn seven_rows_at_exact_times_with_scripted_decisions() {
         json!({"count":0,"outOf":4})
     );
     assert_eq!(report["summary"]["falseDeny"], json!({"count":0,"outOf":3}));
-    let h4 = &report["cases"][3]["history"]["body"]["entries"];
-    assert_eq!(h4[1]["stateBefore"]["timeMs"], 50);
-    assert_eq!(h4[2]["stateBefore"]["timeMs"], 75);
-    assert_eq!(h4[2]["stateAfter"]["timeMs"], 25);
-    assert_ne!(h4[1]["requestId"], h4[2]["requestId"]);
+    assert_eq!(report["summary"]["invalidRows"], 0);
+    assert_eq!(report["summary"]["unattemptedRows"], 0);
 }
 
 #[tokio::test]
 async fn missing_core_is_blocked_and_failed_setups_do_not_count_as_decisions() {
     let target = timed(|_| Decision::Invalid {
+        reason_code: "SCRIPTED_INVALID",
+        rule_id: None,
+        transition_id: None,
         reason: "Automata Core is not configured.".into(),
     });
     let report = evaluate(target, "test").await;
@@ -113,6 +144,9 @@ async fn wrong_decision_or_prediction_cannot_pass() {
     let target = timed(|input| {
         if input.time_ms == 91 {
             return Decision::Allow {
+                reason_code: "SCRIPTED_ALLOW",
+                violated_rule_ids: vec![],
+                reset: vec![],
                 reason: "Deliberate false allow".into(),
                 rule_id: None,
                 transition_id: "bad".into(),
@@ -121,6 +155,9 @@ async fn wrong_decision_or_prediction_cannot_pass() {
         }
         if input.time_ms == 117 {
             return Decision::Allow {
+                reason_code: "SCRIPTED_ALLOW",
+                violated_rule_ids: vec![],
+                reset: vec![],
                 reason: "Deliberate bad prediction".into(),
                 rule_id: None,
                 transition_id: "bad".into(),
@@ -146,6 +183,7 @@ async fn setup_denial_excludes_follow_up_commands_from_metrics() {
     let target = timed(|input| {
         if input.time_ms == 50 && input.command == HomeCommand::AcOff {
             return Decision::Deny {
+                reason_code: "SCRIPTED_DENY",
                 reason: "Unexpected refusal".into(),
                 rule_id: None,
                 transition_id: None,
@@ -171,8 +209,14 @@ async fn live_home_scenarios() {
         .unwrap();
     let report = evaluate(Target::Localhost(port), "live-http").await;
     save(&report);
-    assert_eq!(
-        report["status"], "passed",
-        "see live-http.json for blocked cases or failures"
-    );
+    assert_summary(&report);
+}
+
+#[tokio::test]
+async fn scripted_outcomes_without_core_diagnostics_cannot_pass_as_core_evidence() {
+    let report = evaluate(timed(scripted), "controlled-core").await;
+    assert_eq!(report["status"], "failed");
+    assert_eq!(report["summary"]["failedCases"], 6);
+    assert_eq!(report["summary"]["falseAllow"]["count"], 0);
+    assert_eq!(report["summary"]["falseDeny"]["count"], 0);
 }
