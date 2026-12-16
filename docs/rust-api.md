@@ -56,6 +56,6 @@ Invoke-RestMethod "$base/runs/$($run.runId)"
 
 เปลี่ยน `-BaseUrl` ให้ชี้ไปยัง TypeScript ที่เปิดจาก commit `5414cda` เพื่อทดสอบสัญญาบ้านจำลองชุดเดียวกัน สคริปต์ตรวจสถานะจากการอ่านกลับ เวลาของเหตุการณ์ ลำดับ ประวัติรอบเดิม การส่งซ้ำ และ HTTP 400/404/409 แล้วคืน JSON เก็บเป็นหลักฐานได้ ให้ผู้รันบันทึก commit ของบริการ รุ่น Rust หรือ Node.js และรุ่น Docker คู่กับไฟล์ผลรัน
 
-หลังทีมบันทึกผลคาดหมายอิสระและเชื่อม Core แล้ว ให้ใช้สคริปต์ H1–H4 ฉบับเดียวกันจากฐาน TypeScript เรียกทั้งสอง API ผ่าน `-BaseUrl` เก็บผลโดยระบุเครื่องที่รันและ commit ของบริการ [สคริปต์ H1–H4 ที่ commit 5414cda](https://github.com/PavaritPramual/safeflow-studio/blob/5414cdad2cd4259f5ddb0178904b8bf9f5436c4d/scripts/test-home-http.ps1)
+ใช้ [ชุดสถานการณ์ H1–H4 และ NEW-01/02](experiments/home-scenarios/README.md) ด้วย `pwsh -NoProfile -File ./scripts/test-home-scenarios.ps1` เพื่อเก็บหลักฐานจากทั้งตัวเชื่อมที่ควบคุมเวลาและไบนารี Rust จริง สคริปต์ในฐาน TypeScript เดิมครอบคลุมเฉพาะ H1–H4
 
 เมื่อ push ไปที่ `feat/rust-pilot` GitHub Actions จะตรวจ format, Cargo tests และ Clippy จาก lockfile จากนั้นเปิด Docker Compose แล้วรันสคริปต์ตรวจบ้านจำลอง ดู JSON ของรอบได้จาก log ขั้น Verify the simulator over HTTP ผล CI ใช้ยืนยันการรันบนเครื่องใหม่ ส่วนผลจากเครื่องผู้วิจัยทั้งสองคนให้บันทึกตามแผนทดลอง
