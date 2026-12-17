@@ -1,4 +1,4 @@
-# Studio · แผน v1.4
+# Studio · แผน v1.5
 
 เว็บรอบ 0.3.0 ใช้ English console สี่หน้า ธีมสว่างเริ่มต้นและ Dark รองรับคีย์บอร์ดและจอเล็ก ใช้ไอคอนร่วมกับข้อความ UI ที่ไม่มีข้อมูลแสดงสถานะจริง ไม่แสดงเมนูว่าง
 
@@ -7,11 +7,11 @@
 - Experiments เริ่มรอบโดยผู้ใช้ ส่งเหตุการณ์ภายนอกและคำสั่งควบคุมพร้อม expectedRunId และ requestId ตรวจผลจริงและประวัติก่อนแสดงผลสำเร็จ
 - Run History แสดงลำดับ เวลา เหตุผล สถานะเดิม ผลทำนายและสถานะที่อ่านกลับ รองรับลิงก์ runId และ Export JSON
 
-Add device และ Create device type อยู่ในบ้านทดลองระยะ 0.4.0 การเชื่อมร่างกับ Core อยู่ระยะ 0.5.0 ดู [แผนส่งมอบ](implementation-plan.md)
+Add device และ Create device type เลื่อนไปหลังเส้นทางวิจัยหลัก การเชื่อมร่างกับ Core อยู่ระยะ 0.5.0 ดู [แผนส่งมอบ](implementation-plan.md)
 
 ## เปิดและทดสอบ
 
-เปิด backend ด้วย `pnpm start` และเปิดเว็บด้วย `pnpm dev:web` หน้าเว็บจะเรียก API เดียวกันผ่าน Vite proxy ที่ชี้ไปยังพอร์ต 3000 หากเลือกใช้ Rust pilot แทน ให้เปิด Rust API และตั้งตัวแปร `STUDIO_API_TARGET` เป็น `http://127.0.0.1:3001` ก่อนเริ่มเว็บ เมื่อ deploy ไฟล์จาก `vite build` ให้ตั้ง reverse proxy สำหรับ `/api` และตั้งเว็บเซิร์ฟเวอร์ให้ส่ง `index.html` สำหรับเส้นทางหน้า Studio
+เปิด backend ด้วย `pnpm start` และเปิดเว็บด้วย `pnpm dev:web` หน้าเว็บจะเรียก API เดียวกันผ่าน Vite proxy ที่ชี้ไปยังพอร์ต 3000 หากใช้พอร์ตเดิมของ compose.rust.yaml ให้เปิด Rust API และตั้งตัวแปร `STUDIO_API_TARGET` เป็น `http://127.0.0.1:3001` ก่อนเริ่มเว็บ เมื่อ deploy ไฟล์จาก `vite build` ให้ตั้ง reverse proxy สำหรับ `/api` และตั้งเว็บเซิร์ฟเวอร์ให้ส่ง `index.html` สำหรับเส้นทางหน้า Studio
 
 เปิด Dashboard แล้วตรวจค่าที่อ่านจาก API กด Refresh และเทียบกับ `GET /api/v1/home/state` เมื่อการเชื่อมต่อขาด ให้ตรวจว่าหน้าเว็บแสดงข้อความและลองใหม่ได้ หลังสลับไป Rule Editor ควรเพิ่มสถานะ กำหนดสถานะเริ่มต้น และเปิดกลับมาจากฉบับร่างที่บันทึกในเบราว์เซอร์ได้
 
@@ -22,7 +22,7 @@ pnpm --filter @safeflow/web exec playwright install chromium
 pnpm --filter @safeflow/web test:e2e
 ```
 
-ชุดทดสอบเปิด TypeScript API ให้โดยปริยาย หากตั้ง `STUDIO_API_TARGET` ให้เปิดตัวจำลองที่ URL นั้นก่อนรันเทสต์
+คำสั่งสองบรรทัดนี้ทดสอบฐาน TypeScript เดิมเท่านั้นเมื่อไม่ตั้งตัวแปรและพอร์ต 3000 ว่าง สำหรับ Rust ให้ใช้ [ชุดเต็ม](test-plan.md#rust-checks) หากตั้ง `STUDIO_API_TARGET` ให้เปิดตัวจำลองที่ URL นั้นก่อนรันเทสต์
 
 ## เริ่มรอบและเปิดประวัติ
 
@@ -38,7 +38,7 @@ pnpm --filter @safeflow/web test:e2e
 
 ## วิธีทดสอบบนเว็บ
 
-ใช้ API จาก checkout แยกที่ 28f14cc เปิดด้วย docker compose -f compose.rust.yaml up --build -d กำหนด STUDIO_API_TARGET ก่อนเปิดเว็บ ทั้ง server และ preview ต้องใช้ปลายทางเดียวกัน
+หากต้องการทำซ้ำการทดสอบเดิมที่ 28f14cc ด้วยพอร์ต 3001 ให้ เปิดด้วย docker compose -f compose.rust.yaml up --build -d กำหนด STUDIO_API_TARGET ก่อนเปิดเว็บ ทั้ง server และ preview ต้องใช้ปลายทางเดียวกัน
 
 ```powershell
 $env:STUDIO_API_TARGET = 'http://127.0.0.1:3001'
@@ -46,9 +46,9 @@ $env:RUN_HISTORY_E2E = '1'
 pnpm --filter @safeflow/web test:e2e
 ```
 
-## ทดลองบนเว็บกับ Rust ที่ 28f14cc
+## ทดลองบนเว็บกับ Rust ใน dev
 
-1. เปิด Docker Compose ของ Rust ใน checkout แยกจากเว็บ ตั้ง STUDIO_API_TARGET ตามตัวอย่างด้านบนก่อนรัน pnpm dev:web ที่รากของ repo เว็บ หากใช้ TypeScript เดิมให้ทดสอบเฉพาะสถานะบ้านและตัววาด
+1. ใช้ docker compose up --build -d ที่พอร์ต 3000 และ pnpm dev:web ใน repo เดียวกัน ล้าง STUDIO_API_TARGET หากค้างจากงานก่อน หากใช้ TypeScript เดิมให้ทดสอบเฉพาะสถานะบ้านและตัววาด
 2. ที่ Experiments เลือก Start new run แล้ว Open window ส่ง fan.on จะเห็น Denied และ Skipped จากนั้นส่ง ac.off จะเห็น Allowed และ Applied แยกรอบใหม่เพื่อวัด H1 กับ H2 อิสระจากกัน
 3. เปิด View history เลือกแถวเพื่อตรวจเหตุผลและสถานะ ก่อนกด Export JSON หากรีสตาร์ตเซิร์ฟเวอร์ ข้อมูลรอบในหน่วยความจำจะหาย
 4. ที่ Dashboard เปิด Edit layout เพื่อย้ายอุปกรณ์ เลือก Save layout หรือ Cancel จอแคบมีตำแหน่งเริ่มต้นแยกจากจอกว้าง เก็บตำแหน่งไว้ในเบราว์เซอร์ การเปิดหน้าไม่สร้างรอบ

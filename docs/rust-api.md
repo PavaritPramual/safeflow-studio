@@ -65,4 +65,4 @@ Invoke-RestMethod "$base/runs/$($run.runId)"
 
 ใช้ [ชุดสถานการณ์ H1–H4 และ NEW-01/02](experiments/home-scenarios/README.md) ด้วย `pwsh -NoProfile -File ./scripts/test-home-scenarios.ps1` เพื่อเก็บหลักฐานจากชุดควบคุม ตัวกำกับจริงที่กำหนดเวลาคงที่ และไบนารี Rust ผ่าน HTTP สคริปต์ในฐาน TypeScript เดิมครอบคลุมเฉพาะ H1–H4
 
-เมื่อ push ไปที่ `feat/rust-pilot` GitHub Actions จะตรวจ format, Cargo tests และ Clippy จาก lockfile จากนั้นเปิด Docker Compose แล้วรันสคริปต์ตรวจบ้านจำลอง ดู JSON ของรอบได้จาก log ขั้น Verify the simulator over HTTP ผล CI ใช้ยืนยันการรันบนเครื่องใหม่ ส่วนผลจากเครื่องผู้วิจัยทั้งสองคนให้บันทึกตามแผนทดลอง
+เมื่อ push ไปที่ `dev` หรือ `main` GitHub Actions จะตรวจ format, Cargo tests และ Clippy จาก lockfile จากนั้นเปิด Docker Compose แล้วรันสคริปต์ตรวจบ้านจำลอง ดู JSON ของรอบได้จาก log ขั้น Verify the simulator over HTTP ผล CI ใช้ยืนยันการรันบนเครื่องใหม่ ส่วนผลจากเครื่องผู้วิจัยทั้งสองคนให้บันทึกตามแผนทดลอง
