@@ -88,6 +88,12 @@ test('Experiments starts runs explicitly and records window events in the correc
   await page.getByRole('button', { name: 'Close window' }).click()
   await expect(page.getByRole('button', { name: 'Open window' })).toBeEnabled()
 
+  const { entries } = await (await request.get('/api/v1/home/runs/' + runA)).json()
+  expect(entries).toHaveLength(2)
+  expect(entries[0].requestId).toEqual(expect.any(String))
+  expect(entries[1].requestId).toEqual(expect.any(String))
+  expect(entries[1].requestId).not.toBe(entries[0].requestId)
+
   const runB = await startRun()
   expect(runB).not.toBe(runA)
   await page.getByRole('button', { name: 'Open window' }).click()
@@ -107,7 +113,7 @@ test('Experiments starts runs explicitly and records window events in the correc
   expect(mutations.map((url) => url.split('/').at(-1))).toEqual(['reset', 'events', 'events', 'reset', 'events'])
 })
 
-test('Experiments does not confirm an event for a run replaced by another client', async ({ page, request }) => {
+test('Experiments cannot write to a run started by another client', async ({ page, request }) => {
   await page.goto('/experiments')
   await page.getByRole('button', { name: 'Start new run' }).click()
   const link = page.getByRole('link', { name: 'View history' })
@@ -116,8 +122,13 @@ test('Experiments does not confirm an event for a run replaced by another client
   const reset = await request.post('/api/v1/home/reset', { data: {} })
   expect(reset.ok()).toBe(true)
 
+  const next = await reset.json()
+  const reply = page.waitForResponse((res) => res.url().endsWith('/home/events'))
   await page.getByRole('button', { name: 'Open window' }).click()
-  await expect(page.getByRole('alert')).toContainText('Could not confirm the event in this run')
+  expect((await reply).status()).toBe(409)
+  await expect(page.getByRole('alert')).toContainText('This run no longer accepts events')
+  expect(await (await request.get('/api/v1/home/state')).json()).toEqual(next.state)
+  expect((await (await request.get('/api/v1/home/runs/' + next.runId)).json()).entries).toEqual([])
   await expect(page.getByRole('button', { name: 'Open window' })).toBeDisabled()
   await expect(link).toHaveAttribute('href', previousLink!)
   await link.click()
@@ -133,4 +144,26 @@ test('Experiments reports a failed reset and can try again', async ({ page }) =>
   await expect(page.getByRole('link', { name: 'View history' })).toHaveCount(0)
   await start.click()
   await expect(page.getByRole('button', { name: 'Open window' })).toBeEnabled()
+})
+
+test('Experiments requires IDs and accepts a retry only once', async ({ page, request }) => {
+  await page.goto('/experiments')
+  await page.getByRole('button', { name: 'Start new run' }).click()
+  const open = page.getByRole('button', { name: 'Open window' })
+  await expect(open).toBeEnabled()
+  const unguarded = await request.post('/api/v1/home/events', { data: { type: 'window.open' } })
+  expect(unguarded.status()).toBe(400)
+
+  const event = page.waitForResponse((res) => res.url().endsWith('/home/events'))
+  await open.click()
+  const response = await event
+  await expect(page.getByRole('button', { name: 'Close window' })).toBeEnabled()
+  const payload = response.request().postDataJSON()
+  const retry = await request.post('/api/v1/home/events', { data: payload })
+  expect(retry.ok()).toBe(true)
+  expect(await retry.json()).toEqual(await response.json())
+  const history = await request.get('/api/v1/home/runs/' + payload.expectedRunId)
+  expect((await history.json()).entries).toEqual([
+    expect.objectContaining({ requestId: payload.requestId, sequence: 1, event: 'window.open' }),
+  ])
 })

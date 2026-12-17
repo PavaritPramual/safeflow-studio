@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
 
 test('dashboard reads the current simulator state without sending any mutations', async ({ page, request }) => {
+  if (process.env.RUN_HISTORY_E2E) {
+    const reset = await request.post('/api/v1/home/reset', { data: {} })
+    expect(reset.ok()).toBe(true)
+  }
   const setClosed = await request.post('/api/v1/home/events', { data: { type: 'window.close' } })
   expect(setClosed.ok()).toBe(true)
 

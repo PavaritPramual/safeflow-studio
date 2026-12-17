@@ -4,6 +4,7 @@ import { isHomeState } from './home-state'
 
 type DeviceEntry = {
   sequence: number
+  requestId?: string
   stateBefore: HomeState
   stateAfter: HomeState
 }
@@ -18,6 +19,7 @@ type Result = { run: Run } | { error: string }
 
 function isEntry(value: unknown): value is RunEntry {
   if (typeof value !== 'object' || value === null ||
+    ('requestId' in value && typeof value.requestId !== 'string') ||
     !('sequence' in value && typeof value.sequence === 'number' && Number.isSafeInteger(value.sequence) && value.sequence > 0) ||
     !('stateBefore' in value && isHomeState(value.stateBefore)) ||
     !('stateAfter' in value && isHomeState(value.stateAfter)) || !('source' in value)) return false

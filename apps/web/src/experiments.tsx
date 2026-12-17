@@ -9,6 +9,8 @@ const api = '/api/v1/home'
 type Experiment = { runId: string; home: HomeState; entries: number }
 type Action = 'reset' | 'window.open' | 'window.close'
 
+class RunConflict extends Error {}
+
 async function post(path: string, body: object, signal: AbortSignal): Promise<unknown> {
   const response = await fetch(api + path, {
     method: 'POST',
@@ -16,6 +18,7 @@ async function post(path: string, body: object, signal: AbortSignal): Promise<un
     body: JSON.stringify(body),
     signal,
   })
+  if (response.status === 409) throw new RunConflict()
   if (!response.ok) throw new Error('Simulator request failed')
   return response.json()
 }
@@ -37,26 +40,33 @@ export function Experiments() {
     setError(undefined)
     try {
       if (action === 'reset') {
-        const result = await post('/reset', {}, signal)
+        const result = await post('/reset', { requireRequestIds: true }, signal)
         if (typeof result !== 'object' || result === null ||
           !('runId' in result && typeof result.runId === 'string' && result.runId.trim()) ||
           !('state' in result && isHomeState(result.state))) throw new Error('Invalid reset response')
         if (!controller.signal.aborted) setRun({ runId: result.runId, home: result.state, entries: 0 })
       } else if (run) {
-        const home = await post('/events', { type: action }, signal)
+        const requestId = crypto.randomUUID()
+        const home = await post('/events', { type: action, expectedRunId: run.runId, requestId }, signal)
         if (!isHomeState(home)) throw new Error('Invalid event response')
         const history = await readRun(run.runId, signal)
         const entry = history?.entries[run.entries]
         if (history?.entries.length !== run.entries + 1 ||
-          entry?.sequence !== run.entries + 1 || entry.source !== 'external-event' || entry.event !== action ||
+          entry?.sequence !== run.entries + 1 || entry.requestId !== requestId ||
+          entry.source !== 'external-event' || entry.event !== action ||
           entry.stateAfter.windowOpen !== home.windowOpen || entry.stateAfter.acOn !== home.acOn ||
           entry.stateAfter.fanOn !== home.fanOn || entry.stateAfter.timeMs !== home.timeMs) {
           throw new Error('Event not confirmed in this run')
         }
         if (!controller.signal.aborted) setRun({ ...run, home, entries: run.entries + 1 })
       }
-    } catch {
-      if (!controller.signal.aborted) setError(action === 'reset'
+    } catch (cause) {
+      if (controller.signal.aborted) return
+      if (cause instanceof RunConflict) {
+        setError('This run no longer accepts events. View its history or start a new run.')
+        return
+      }
+      setError(action === 'reset'
         ? 'Could not confirm a new run. Check that the Rust API is running and try again.'
         : 'Could not confirm the event in this run. View its history or start a new run.')
     } finally {
