@@ -1,33 +1,13 @@
-# การออกแบบหน้า Studio
+# Studio · แผน v1.4
 
-## หน้าที่ของแต่ละหน้า (12 ธันวาคม 2569)
+เป้าหมาย 0.3.0 ใช้ English console สี่หน้า ธีมสว่างเริ่มต้นและ Dark รองรับคีย์บอร์ดและจอเล็ก ใช้ไอคอนร่วมกับข้อความ UI ที่ไม่มีข้อมูลแสดงสถานะจริง ไม่แสดงเมนูว่าง
 
-| หน้า | ใช้ทำอะไร | สถานะบน dev หลัง PR #14 |
-| --- | --- | --- |
-| Home Dashboard | ดูสถานะปัจจุบันของหน้าต่าง แอร์ และพัดลมจาก `GET /api/v1/home/state` เปิดได้โดยไม่ต้องมีรหัสรอบ | อ่านค่า รีเฟรช และลองใหม่ได้ |
-| Experiments | เริ่มรอบ สร้างเหตุการณ์ภายนอก และเปิดประวัติของรอบนั้น | เปิดได้ที่ `/experiments` เมื่อใช้ Rust API |
-| Run History | ดูสถานะต้นรอบ ลำดับเหตุการณ์ เวลา และสถานะก่อน–หลังจาก Rust API ตามรหัสรอบ | เปิดได้ที่ `/run-history?runId=...` |
-| Rule Editor | วาดออโตมาตาและเก็บฉบับร่างในเบราว์เซอร์ | เปิดได้ที่ `/rules` |
-| Devices และ AI Log | จัดการอุปกรณ์และดูบันทึก AI ในอนาคต | มีเมนู พื้นที่เนื้อหายังว่าง |
+- Dashboard อ่านบ้านโดยไม่เริ่มรอบ รีเฟรชเมื่อมองเห็นทุก 3 วินาที ระบุเวลาล่าสุดและสถานะการเชื่อมต่อ บันทึกตำแหน่งแยกจากโมเดล ข้อความละเมิดใช้ผลที่ Core ยืนยันเท่านั้น
+- Rule Editor เก็บร่างในเบราว์เซอร์ สำรอง v1 ก่อนย้ายข้อมูล วาดตำแหน่งเริ่มต้น ลูกศร และแยกแผง Properties
+- Experiments เริ่มรอบโดยผู้ใช้ ส่งเหตุการณ์ภายนอกและคำสั่งควบคุมพร้อม expectedRunId และ requestId ตรวจผลจริงและประวัติก่อนแสดงผลสำเร็จ
+- Run History แสดงลำดับ เวลา เหตุผล สถานะเดิม ผลทำนายและสถานะที่อ่านกลับ รองรับลิงก์ runId และ Export JSON
 
-Dashboard ตอบว่า “ตอนนี้บ้านเป็นอย่างไร” ส่วน Run History ตอบว่า “ในรอบที่เลือกเกิดอะไรขึ้น” หากอ่านสถานะบ้านไม่ได้ ให้แสดงข้อผิดพลาดและ Retry การรีเฟรชต้องอ่านค่าอย่างเดียว ดู [ลำดับงาน Experiments](implementation-plan.md#studio-experiments)
-
-| สิ่งที่ศึกษา | การใช้ใน Studio |
-| --- | --- |
-| การ์ดอุปกรณ์ของ Home Assistant แสดงชื่อและสถานะ พร้อมคำสั่งที่อุปกรณ์รองรับ | ให้หนึ่งการ์ดต่อหน้าต่าง แอร์ และพัดลม ใช้ข้อความ Open, Closed, On และ Off โดยใช้สถานะที่ API ส่งกลับ |
-| UPPAAL มีพื้นที่วาดออโตมาตาและพื้นที่ทดลองแยกกัน และใช้วงกลมสองชั้นกับ initial location | ใช้เมนูแยก Dashboard กับ Rule Editor และวาดวงกลมสองชั้นโดยรักษาข้อมูลฉบับร่างเดิม |
-| WCAG 4.1.3 แนะนำให้เทคโนโลยีช่วยการเข้าถึงรับรู้ข้อความที่เปลี่ยนโดยไม่ต้องย้ายโฟกัส | ประกาศการโหลด การอ่านสถานะสำเร็จ และข้อผิดพลาดจาก API ผ่าน live region และให้กด Retry ได้ด้วยแป้นพิมพ์ |
-
-- [Home Assistant Tile Card](https://contributors.home-assistant.io/design/dashboards/tile-card/)
-- [UPPAAL Simulation Control](https://docs.uppaal.org/gui-reference/concrete-simulator/simulation-control/)
-- [UPPAAL Locations](https://docs.uppaal.org/language-reference/system-description/templates/locations/)
-- [W3C Status Messages](https://www.w3.org/WAI/WCAG21/Understanding/status-messages)
-
-## งานที่ต้องเพิ่มตามแผน v1.3
-
-- Experiments จะส่งรหัสรอบที่คาดไว้ให้ API ตรวจก่อนเขียน เมื่อรอบเปลี่ยนให้แจ้งผู้ทดลองและเปิดดูประวัติรอบเดิมได้ ปุ่มคำสั่งควบคุมจะแสดงเมื่อเชื่อม Core จริง
-- Rule Editor จะให้เลือกข้อมูลเหตุการณ์ guard นาฬิกา และ reset บนลูกศร แสดงฉบับที่กำลังแก้ ผลตรวจรายข้อ และฉบับที่ใช้งาน แยกการจัดวางออกจากความหมาย
-- Run History จะเทียบสถานะที่ Core ทำนายกับผลที่ตัวจำลองอ่านกลับ และแสดงเหตุผลพร้อมรหัสกฎ ดู [สัญญาข้อมูล](core-contract.md)
+Add device และ Create device type อยู่ในบ้านทดลองระยะ 0.4.0 การเชื่อมร่างกับ Core อยู่ระยะ 0.5.0 ดู [แผนส่งมอบ](implementation-plan.md)
 
 ## เปิดและทดสอบ
 
@@ -52,11 +32,13 @@ Rust pilot ใช้รอบที่กำลังทำงานร่วม
 
 ## เปิด Run History
 
-หน้า Run History อ่าน `GET /api/v1/home/runs/{runId}` จาก [Rust pilot](https://github.com/PavaritPramual/safeflow-studio/blob/70d42a4/docs/rust-api.md) ตั้ง `STUDIO_API_TARGET` ให้ชี้ไปที่ Rust API ก่อนเปิดเว็บ
+หน้า Run History อ่าน `GET /api/v1/home/runs/{runId}` จาก [Rust pilot](https://github.com/PavaritPramual/safeflow-studio/blob/28f14cc/docs/rust-api.md) ตั้ง `STUDIO_API_TARGET` ให้ชี้ไปที่ Rust API ก่อนเปิดเว็บ
 
 เมื่อเริ่มรอบใหม่ด้วย `POST /api/v1/home/reset` ให้เก็บ `runId` จากผลตอบกลับแล้ววางใน Run History สามารถใช้ลิงก์ `/run-history?runId=...` เปิดรอบเดิมและกด Refresh history เพื่ออ่านเหตุการณ์ล่าสุด API เก็บประวัติในหน่วยความจำของเซิร์ฟเวอร์
 
-เทสต์เว็บชุดปัจจุบันมีกรณีที่คาดว่า Core ยังไม่พร้อมและ API จะตอบ invalid ให้ใช้ Rust pilot ที่ 70d42a4 สำหรับกรณีนี้ เมื่อรวม Core จริง ให้ทดสอบกรณีดังกล่าวบนเซิร์ฟเวอร์ที่ตั้งค่าให้ขาด Core แยกจากชุดตัดสินจริง
+## วิธีทดสอบบนเว็บ
+
+ใช้ API จาก checkout แยกที่ 28f14cc เปิดด้วย docker compose -f compose.rust.yaml up --build -d กำหนด STUDIO_API_TARGET ก่อนเปิดเว็บ ทั้ง server และ preview ต้องใช้ปลายทางเดียวกัน
 
 ```powershell
 $env:STUDIO_API_TARGET = 'http://127.0.0.1:3001'

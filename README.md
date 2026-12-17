@@ -1,6 +1,6 @@
 # SafeFlow Studio
 
-SafeFlow Studio เป็นโครงงานศึกษาการกำกับคำสั่ง AI ด้วย Automata โดยใช้บ้านอัจฉริยะจำลองเป็นกรณีศึกษาหลัก แผน v1.3 ให้ทีมสาธิตกฎหนึ่งชุดตั้งแต่การแก้บนเว็บ การทวนสอบด้วย UPPAAL ไปจนถึงการอ่านสถานะจริงหลังคำสั่ง
+SafeFlow Studio เป็นโครงงานศึกษาการกำกับคำสั่ง AI ด้วย Automata โดยใช้บ้านอัจฉริยะจำลองเป็นกรณีศึกษาหลัก แผน v1.4 ให้ทีมสาธิตกฎหนึ่งชุดตั้งแต่การแก้บนเว็บ การทวนสอบด้วย UPPAAL ไปจนถึงการอ่านสถานะจริงหลังคำสั่ง
 
 - [แผนส่งมอบ 0.2.0–1.0.0](docs/implementation-plan.md#milestones) · [เริ่มงานฝั่ง Core](docs/implementation-plan.md#core-handoff) · [เกณฑ์รับงาน](docs/test-plan.md#matrix)
 - [สถานะโครงงานและเจ้าของงาน](docs/project-state.md)
@@ -10,7 +10,7 @@ SafeFlow Studio เป็นโครงงานศึกษาการกำ�
 
 ## ลองบ้านจำลองบน dev
 
-คำสั่งด้านล่างเปิด TypeScript API ที่อ่านสถานะและรับเหตุการณ์หน้าต่าง หากต้องการเริ่มรอบและดูประวัติ ให้เปิด [Rust API จากสาขาทดลอง](https://github.com/PavaritPramual/safeflow-studio/blob/70d42a4/docs/rust-api.md) แยกจากเว็บและกำหนด STUDIO_API_TARGET ตามคู่มือ
+คำสั่งด้านล่างเปิด TypeScript API ที่อ่านสถานะและรับเหตุการณ์หน้าต่าง หากต้องการเริ่มรอบและดูประวัติ ให้เปิด [Rust API จากสาขาทดลอง](https://github.com/PavaritPramual/safeflow-studio/blob/28f14cc/docs/rust-api.md) แยกจากเว็บและกำหนด STUDIO_API_TARGET ตามคู่มือ
 
 ใช้ Node.js 24 และ pnpm 11.25.0 การทดลองนี้ใช้เพียงไฟล์ใน repo
 
