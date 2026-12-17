@@ -1,0 +1,62 @@
+name: Rust and Studio
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'compose.yaml'
+      - 'Cargo.*'
+      - 'apps/api/**'
+      - 'packages/automata-core/**'
+      - 'compose.rust.yaml'
+      - 'scripts/test-home-simulator-http.ps1'
+      - 'scripts/test-home-scenarios.ps1'
+      - '.github/workflows/rust-pilot.yml'
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the locked Rust workspace
+        run: |
+          docker run --rm --mount "type=bind,source=$PWD,target=/work" --workdir /work \
+            --env CARGO_TARGET_DIR=/tmp/safeflow-target rust:1.96-bookworm sh -ec '
+              rustup component add rustfmt clippy
+              cargo fmt --all -- --check
+              cargo test --workspace --locked
+              cargo clippy --workspace --all-targets --locked -- -D warnings
+            '
+      - name: Start the Rust simulator
+        run: |
+          docker compose up --build -d
+          curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:3000/api/v1/home/state
+      - name: Verify the simulator over HTTP
+        shell: pwsh
+        run: ./scripts/test-home-simulator-http.ps1 -BaseUrl http://127.0.0.1:3000
+      - name: Replay the seven reviewed decisions against the API binary
+        shell: pwsh
+        run: ./scripts/test-home-scenarios.ps1
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test the Studio against the integrated API
+        env:
+          STUDIO_API_TARGET: http://127.0.0.1:3000
+          RUN_HISTORY_E2E: '1'
+        run: |
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile
+          pnpm --filter @safeflow/web exec playwright install --with-deps chromium
+          pnpm --filter @safeflow/web test:e2e
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down
