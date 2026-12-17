@@ -37,6 +37,7 @@ test('dashboard shows API failure and recovers with Retry at mobile width', asyn
   await expect(page.getByRole('status')).toContainText('Simulator connected')
   await expect(page.getByRole('article')).toHaveCount(3)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  if (page.viewportSize()!.width <= 760) await page.getByRole('button', { name: 'Toggle navigation' }).click()
   await page.getByRole('link', { name: 'Rule Editor' }).click()
   await expect(page.locator('.react-flow__pane')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
@@ -44,6 +45,7 @@ test('dashboard shows API failure and recovers with Retry at mobile width', asyn
 
 test('rule draft keeps the initial state and transition after navigating and reloading', async ({ page }) => {
   await page.goto('/dashboard')
+  if (page.viewportSize()!.width <= 760) await page.getByRole('button', { name: 'Toggle navigation' }).click()
   await page.getByRole('link', { name: 'Rule Editor' }).click()
   const pane = page.locator('.react-flow__pane')
   const names = ['Idle', 'Running']
@@ -63,8 +65,14 @@ test('rule draft keeps the initial state and transition after navigating and rel
   await expect(page.getByRole('status')).toContainText('Choose the target state')
   await page.getByText('Running', { exact: true }).click()
   await page.getByRole('textbox', { name: 'Transition label' }).fill('start?')
+  await page.getByRole('button',{name:'Undo'}).click()
+  await expect(page.getByText('start?',{exact:true})).toHaveCount(0)
+  await page.getByRole('button',{name:'Redo'}).click()
+  await expect(page.getByText('start?',{exact:true})).toBeVisible()
+  if(process.env.STUDIO_EVIDENCE) await page.screenshot({path:process.env.STUDIO_EVIDENCE+'/rules.png'})
 
-  await page.getByRole('link', { name: 'Home Dashboard' }).click()
+  if (page.viewportSize()!.width <= 760) await page.getByRole('button', { name: 'Toggle navigation' }).click()
+  await page.getByRole('link', { name: 'Dashboard' }).click()
   await page.goBack()
   await page.reload()
   await expect(page.getByRole('link', { name: 'Rule Editor' })).toHaveAttribute('aria-current', 'page')

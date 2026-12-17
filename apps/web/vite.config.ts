@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
 const apiProxy = {
@@ -5,6 +6,7 @@ const apiProxy = {
 }
 
 export default defineConfig({
+  plugins: [tailwindcss()],
   server: { proxy: apiProxy },
   preview: { proxy: apiProxy },
 })

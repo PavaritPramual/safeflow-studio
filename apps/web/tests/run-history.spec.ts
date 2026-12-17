@@ -9,6 +9,7 @@ test('opens an actual run and refreshes its ordered events and device changes', 
   const { runId } = await reset.json()
 
   await page.goto('/dashboard')
+  if (page.viewportSize()!.width <= 760) await page.getByRole('button', { name: 'Toggle navigation' }).click()
   await page.getByRole('link', { name: 'Run History' }).click()
   await page.getByRole('textbox', { name: 'Run ID' }).fill(runId)
   await page.getByRole('button', { name: 'View run' }).click()
@@ -37,22 +38,22 @@ test('opens an actual run and refreshes its ordered events and device changes', 
   await expect(entries).toHaveCount(2)
 })
 
-test('shows a real unavailable Core decision and an unknown run', async ({ page, request }) => {
+test('shows a real Core decision and an unknown run', async ({ page, request }) => {
   const reset = await request.post('/api/v1/home/reset', { data: {} })
   expect(reset.ok()).toBe(true)
   const { runId } = await reset.json()
   const command = await request.post('/api/v1/home/commands', { data: { command: 'ac.off' } })
-  expect(command.status()).toBe(500)
+  expect(command.status()).toBe(200)
   const decision = await command.json()
-  expect(decision.outcome).toBe('invalid')
+  expect(decision.outcome).toBe('allow')
 
   await page.goto('/run-history?runId=' + runId)
   const entry = page.getByRole('listitem')
   await expect(entry).toContainText('Controlled command')
   await expect(entry).toContainText('ac.off')
-  await expect(entry).toContainText('Invalid')
+  await expect(entry).toContainText('Allowed')
   await expect(entry).toContainText(decision.reason)
-  await expect(entry).toContainText('On → On')
+  await expect(entry).toContainText('On → Off')
 
   await page.goto('/run-history?runId=00000000-0000-0000-0000-000000000000')
   await expect(page.getByRole('alert')).toContainText('Run not found')
@@ -65,6 +66,7 @@ test('Experiments starts runs explicitly and records window events in the correc
     if (req.method() === 'POST' && req.url().includes('/api/v1/home/')) mutations.push(req.url())
   })
   await page.goto('/dashboard')
+  if (page.viewportSize()!.width <= 760) await page.getByRole('button', { name: 'Toggle navigation' }).click()
   await page.getByRole('link', { name: 'Experiments' }).click()
   await page.reload()
   const start = page.getByRole('button', { name: 'Start new run' })
@@ -103,7 +105,8 @@ test('Experiments starts runs explicitly and records window events in the correc
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await expect(page.getByRole('listitem')).toContainText('Closed → Open')
 
-  await page.getByRole('link', { name: 'Home Dashboard' }).click()
+  if (page.viewportSize()!.width <= 760) await page.getByRole('button', { name: 'Toggle navigation' }).click()
+  await page.getByRole('link', { name: 'Dashboard' }).click()
   await page.getByRole('button', { name: 'Refresh' }).click()
   await expect(page.getByRole('article', { name: 'Window' })).toContainText('Open')
   await page.goto('/run-history?runId=' + runA)

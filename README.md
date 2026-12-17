@@ -45,7 +45,7 @@ docker compose up --build
 
 รัน `pnpm install` แล้วรัน `pnpm dev:web` เปิด URL ที่แสดงในเทอร์มินัล กระดานเก็บฉบับร่างไว้ในเบราว์เซอร์ที่ใช้วาด
 
-เปิด `/dashboard` เพื่อดูสถานะบ้านปัจจุบัน ใช้ `/rules` วาดกฎ และใช้ `/run-history` ดูประวัติเมื่อเชื่อม Rust API ใช้ `/experiments` เริ่มรอบและสร้างเหตุการณ์หน้าต่างเมื่อเชื่อม Rust API ดูการตั้งค่า API และวิธีรันเทสต์ใน [คู่มือ Studio](docs/studio-ux.md)
+เปิด `/dashboard` เพื่อดูสถานะบ้านปัจจุบัน ใช้ `/rules` วาดกฎ และใช้ `/run-history` ดูประวัติเมื่อเชื่อม Rust API ใช้ `/experiments` เริ่มรอบ สร้างเหตุการณ์หน้าต่าง ส่ง ac.off และ fan.on เมื่อเชื่อม Rust API ที่ 28f14cc เลือกแถวใน Run History เพื่อตรวจและส่งออก JSON ดูการตั้งค่า API และวิธีรันเทสต์ใน [คู่มือ Studio](docs/studio-ux.md)
 
 ## พัฒนาร่วมกัน
 

@@ -1,60 +1,151 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactFlowProvider } from '@xyflow/react'
+import { FlaskConical, History, House, LayoutGrid, Moon, PanelLeft, Sun, Workflow, X } from 'lucide-react'
 import { RuleEditor } from './rule-editor'
 import { HomeDashboard } from './home-dashboard'
 import { Experiments } from './experiments'
 import { RunHistoryPage } from './run-history'
+import { useHome, preference, remember } from './simulator'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
 import '@xyflow/react/dist/style.css'
 import './studio.css'
 
 const pages = [
-  { path: '/dashboard', label: 'Home Dashboard' },
-  { path: '/devices', label: 'Devices' },
-  { path: '/rules', label: 'Rule Editor' },
-  { path: '/experiments', label: 'Experiments' },
-  { path: '/run-history', label: 'Run History' },
-  { path: '/ai-log', label: 'AI Log' },
+  { path: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
+  { path: '/rules', label: 'Rule Editor', icon: Workflow },
+  { path: '/experiments', label: 'Experiments', icon: FlaskConical },
+  { path: '/run-history', label: 'Run History', icon: History },
 ]
+const client = new QueryClient()
 
 function Studio() {
-  const [path, setPath] = useState(location.pathname)
-  const page = pages.find((item) => item.path === path) ?? pages[0]
+  const [url, setUrl] = useState(location.href)
+  const [dark, setDark] = useState(() => preference('theme') === 'dark')
+  const [compact, setCompact] = useState(() => preference('nav') === 'compact')
+  const drawer = useRef<HTMLDialogElement>(null)
+  const page = pages.find((item) => item.path === new URL(url).pathname) ?? pages[0]
+  const home = useHome()
+  const status = home.isError ? 'API offline' : home.data ? 'API connected' : 'Connecting…'
 
   useEffect(() => {
-    if (location.pathname === '/') history.replaceState(null, '', '/dashboard')
-    const onNavigation = () => setPath(location.pathname)
-    window.addEventListener('popstate', onNavigation)
-    return () => window.removeEventListener('popstate', onNavigation)
+    if (!pages.some((item) => item.path === location.pathname)) history.replaceState(null, '', '/dashboard')
+    const changed = () => {
+      setUrl(location.href)
+      drawer.current?.close()
+    }
+    window.addEventListener('popstate', changed)
+    return () => window.removeEventListener('popstate', changed)
   }, [])
-
+  useEffect(() => {
+    document.title = page.label + ' · SafeFlow Studio'
+    document.querySelector('main')?.scrollTo(0, 0)
+  }, [url, page])
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    remember('theme', dark ? 'dark' : 'light')
+  }, [dark])
+  const nav = (
+    <>
+      <div className="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <path d="M11 6 5 17M13 6l6 11M7 19h10" />
+          <circle cx="12" cy="5" r="2.7" />
+          <circle cx="4" cy="19" r="2.7" />
+          <circle cx="20" cy="19" r="2.7" />
+        </svg>
+        <span>SafeFlow Studio</span>
+      </div>
+      <nav aria-label="Studio">
+        {pages.map(({ label, icon: Icon, path }) => (
+          <a
+            href={path}
+            key={path}
+            title={label}
+            aria-label={label}
+            aria-current={page.path === path ? 'page' : undefined}
+            onClick={(event) => {
+              if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return
+              event.preventDefault()
+              drawer.current?.close()
+              if (location.pathname + location.search !== path) history.pushState(null, '', path)
+              setUrl(location.href)
+            }}
+          >
+            <Icon />
+            <span>{label}</span>
+          </a>
+        ))}
+      </nav>
+      <div className="connection" title={status} aria-label={status}>
+        <i data-ok={!!home.data && !home.isError} />
+        <span>{status}</span>
+      </div>
+    </>
+  )
   return (
-    <div className="studio">
-      <aside className="sidebar">
-        <div className="brand">SafeFlow Studio</div>
-        <nav aria-label="Studio">
-          {pages.map((item) => (
-            <a key={item.path} href={item.path}
-              aria-current={item === page ? 'page' : undefined}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                if (location.pathname !== item.path) history.pushState(null, '', item.path)
-                setPath(item.path)
-              }}>
-              {item.label}
-            </a>
-          ))}
-        </nav>
-      </aside>
-      <main aria-label={page.label}>
-        {page.path === '/dashboard' && <HomeDashboard />}
-        {page.path === '/experiments' && <Experiments />}
-        {page.path === '/run-history' && <RunHistoryPage />}
-        {page.path === '/rules' && <ReactFlowProvider><RuleEditor /></ReactFlowProvider>}
-      </main>
+    <div className="studio" data-compact={compact}>
+      <aside className="sidebar desktop">{nav}</aside>
+      <dialog
+        ref={drawer}
+        className="mobile-nav"
+        aria-label="Menu"
+        onClick={(e) => {
+          if (e.target === drawer.current) drawer.current.close()
+        }}
+      >
+        <div className="sidebar">
+          {nav}
+          <button className="drawer-close" aria-label="Close menu" onClick={() => drawer.current?.close()}>
+            <X />
+          </button>
+        </div>
+      </dialog>
+      <div className="work">
+        <header className="topbar">
+          <button
+            className="plain"
+            aria-label="Toggle navigation"
+            onClick={() => {
+              if (matchMedia('(max-width: 760px)').matches) drawer.current?.showModal()
+              else {
+                remember('nav', compact ? 'full' : 'compact')
+                setCompact(!compact)
+              }
+            }}
+          >
+            <PanelLeft />
+          </button>
+          <span className="home-name">
+            <House /> Standard Home
+          </span>
+          <button
+            className="plain ml-auto"
+            aria-label={dark ? 'Light mode' : 'Dark mode'}
+            onClick={() => setDark(!dark)}
+          >
+            {dark ? <Moon /> : <Sun />}
+          </button>
+        </header>
+        <main aria-label={page.label}>
+          {page.path === '/dashboard' && <HomeDashboard />}
+          {page.path === '/experiments' && <Experiments />}
+          {page.path === '/run-history' && <RunHistoryPage />}
+          {page.path === '/rules' && (
+            <ReactFlowProvider>
+              <RuleEditor />
+            </ReactFlowProvider>
+          )}
+        </main>
+      </div>
     </div>
   )
 }
 
-createRoot(document.getElementById('root')!).render(<Studio />)
+createRoot(document.getElementById('root')!).render(
+  <QueryClientProvider client={client}>
+    <Studio />
+  </QueryClientProvider>,
+)
