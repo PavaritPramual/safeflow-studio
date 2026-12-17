@@ -8,9 +8,9 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:5181' },
   webServer: [
     ...(process.env.STUDIO_API_TARGET ? [] : [{
-      command: 'pnpm -w start',
+      command: 'pnpm -w start:legacy',
       url: simulator + '/api/v1/home/state',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
     }]),
     {
       command: 'pnpm build && pnpm exec vite preview --host 127.0.0.1 --port 5181 --strictPort',

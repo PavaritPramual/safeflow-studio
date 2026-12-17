@@ -1,6 +1,6 @@
 # SafeFlow Studio
 
-SafeFlow Studio เป็นโครงงานศึกษาการกำกับคำสั่ง AI ด้วย Automata โดยใช้บ้านอัจฉริยะจำลองเป็นกรณีศึกษาหลัก แผน v1.4 ให้ทีมสาธิตกฎหนึ่งชุดตั้งแต่การแก้บนเว็บ การทวนสอบด้วย UPPAAL ไปจนถึงการอ่านสถานะจริงหลังคำสั่ง
+SafeFlow Studio เป็นโครงงานศึกษาการกำกับคำสั่ง AI ด้วย Automata โดยใช้บ้านอัจฉริยะจำลองเป็นกรณีศึกษาหลัก แผน v1.5 ให้ทีมสาธิตกฎหนึ่งชุดตั้งแต่การแก้บนเว็บ การทวนสอบด้วย UPPAAL ไปจนถึงการอ่านสถานะจริงหลังคำสั่ง
 
 - [แผนส่งมอบ 0.2.0–1.0.0](docs/implementation-plan.md#milestones) · [เริ่มงานฝั่ง Core](docs/implementation-plan.md#core-handoff) · [เกณฑ์รับงาน](docs/test-plan.md#matrix)
 - [สถานะโครงงานและเจ้าของงาน](docs/project-state.md)
@@ -8,45 +8,30 @@ SafeFlow Studio เป็นโครงงานศึกษาการกำ�
 - [Automata Framework](docs/automata-framework.md)
 - [คู่มือ Studio และวิธีใช้ Rust API](docs/studio-ux.md)
 
-## ลองบ้านจำลองบน dev
+## เปิด Studio พร้อม Rust API
 
-คำสั่งด้านล่างเปิด TypeScript API ที่อ่านสถานะและรับเหตุการณ์หน้าต่าง หากต้องการเริ่มรอบและดูประวัติ ให้เปิด [Rust API จากสาขาทดลอง](https://github.com/PavaritPramual/safeflow-studio/blob/28f14cc/docs/rust-api.md) แยกจากเว็บและกำหนด STUDIO_API_TARGET ตามคู่มือ
-
-ใช้ Node.js 24 และ pnpm 11.25.0 การทดลองนี้ใช้เพียงไฟล์ใน repo
+ใช้ Docker Engine แบบ Linux, Node.js 24 และ pnpm 11.25.0 รันจากราก repo บน dev หลังรวมรุ่น 0.2.0
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm test
-pnpm start
+docker compose up --build -d
+pnpm dev:web
 ```
 
-เปิด PowerShell อีกหน้าต่างแล้วเรียก API
+เปิด URL ที่ Vite แสดง เว็บใช้ API ที่ http://127.0.0.1:3000 โดยปริยาย หากยังตั้ง STUDIO_API_TARGET จากรอบทดลอง ให้ล้างตัวแปรหรือชี้ไปที่พอร์ต 3000 ปิดบริการด้วย `docker compose down` เมื่อเลิกใช้ ประวัติอยู่ในหน่วยความจำและจะหายเมื่อบริการหยุด
+
+ที่ Experiments เลือก Start new run แล้ว Open window ส่ง `ac.off` จะเห็น Allowed และแอร์ปิด เริ่มรอบใหม่ เปิดหน้าต่างอีกครั้งแล้วส่ง `fan.on` จะเห็น Denied และพัดลมยังปิด ไปที่ View history เพื่อดูผลและ Export JSON
+
+## ตรวจระบบ
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:3000/api/v1/home/state
-Invoke-RestMethod http://127.0.0.1:3000/api/v1/home/events -Method Post -ContentType 'application/json' -Body '{"type":"window.open"}'
-Invoke-RestMethod http://127.0.0.1:3000/api/v1/home/state
+pnpm typecheck
+pnpm test
+pwsh -NoProfile -File ./scripts/test-home-scenarios.ps1
 ```
 
-สถานะเริ่มต้นคือหน้าต่างปิด แอร์เปิด และพัดลมปิด หลังส่งเหตุการณ์จะได้ `windowOpen: true` และ `acOn: true` ค่า `timeMs` คือเวลาที่บันทึกเมื่อเกิดเหตุการณ์ ใช้ `window.close` เพื่อปิดหน้าต่าง ส่งชนิดเหตุการณ์อื่นจะได้ HTTP 400 การเริ่มเซิร์ฟเวอร์ใหม่จะโหลดสถานะตั้งต้น
+`pnpm test` คงเทสต์ฐาน TypeScript เดิม ชุดสถานการณ์ใช้ Docker แยกทดสอบ API และ Core จริง ดู [วิธีตรวจ Rust และเว็บครบชุด](docs/test-plan.md#rust-checks) และ [ผลตรวจข้ามเครื่อง](docs/acceptance-0.2.0.md) สำหรับการรันแบบ native ใช้ Rust 1.96 และ `cargo run --locked -p safeflow-api` แทน Compose
 
-## เปิดด้วย Docker Compose
-
-ใช้ Docker Engine ที่รัน Linux containers แล้วสั่งจากโฟลเดอร์ repo
-
-```sh
-docker compose up --build
-```
-
-เมื่อ backend พร้อม ให้ลองคำขอ API ด้านบนที่ `http://127.0.0.1:3000` ได้เลย ใช้ `docker compose down` เพื่อหยุดบริการ ตัวจำลองเก็บข้อมูลในหน่วยความจำ ดังนั้นเมื่อสร้าง container ใหม่ บ้านจะกลับสู่สถานะตั้งต้น
-
-## เปิด Studio
-
-รัน `pnpm install` แล้วรัน `pnpm dev:web` เปิด URL ที่แสดงในเทอร์มินัล กระดานเก็บฉบับร่างไว้ในเบราว์เซอร์ที่ใช้วาด
-
-เปิด `/dashboard` เพื่อดูสถานะบ้านปัจจุบัน ใช้ `/rules` วาดกฎ และใช้ `/run-history` ดูประวัติเมื่อเชื่อม Rust API ใช้ `/experiments` เริ่มรอบ สร้างเหตุการณ์หน้าต่าง ส่ง ac.off และ fan.on เมื่อเชื่อม Rust API ที่ 28f14cc เลือกแถวใน Run History เพื่อตรวจและส่งออก JSON ดูการตั้งค่า API และวิธีรันเทสต์ใน [คู่มือ Studio](docs/studio-ux.md)
-
-## พัฒนาร่วมกัน
-
-งานเว็บและเอกสารเริ่มจาก dev แล้วส่ง PR เข้า dev งาน Rust ระหว่างทดลองให้ยึด [ฐานและวิธีส่งงาน Core](docs/implementation-plan.md#core-handoff) และส่ง PR เข้า feat/rust-pilot ก่อนรวมกับเว็บ ทีมทบทวนผลทั้งสองเครื่องแล้วเลือกฐานเดียวก่อนส่งรุ่นจาก dev เข้า main เก็บคีย์ผู้ให้บริการ AI ในเครื่องของเจ้าของบัญชี
+- [สัญญา HTTP](docs/rust-api.md) · [วิธีตรวจหลักฐาน](docs/experiments/home-scenarios/README.md)
+- โมเดลบ้านรองรับคำสั่งควบคุม `ac.off` และ `fan.on` การเปิดแอร์หลังพักยังอยู่ในชุดทดสอบ กฎบนกระดานยังเป็นร่างในเบราว์เซอร์ ไม่มีผล UPPAAL หรือการทดลอง LLM ในรุ่นนี้
+- `compose.rust.yaml` คงพอร์ตเดิม 3001 สำหรับตรวจย้อนหลัง ส่วน `compose.legacy.yaml` และ `pnpm start:legacy` ใช้ทวนฐาน TypeScript ที่พอร์ต 3000 เมื่อปิดบริการหลักแล้วเท่านั้น

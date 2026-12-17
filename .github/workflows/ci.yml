@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, dev]
 permissions:
   contents: read
 jobs:
@@ -20,6 +20,8 @@ jobs:
       - run: pnpm test
 
   compose:
+    env:
+      COMPOSE_FILE: compose.legacy.yaml
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

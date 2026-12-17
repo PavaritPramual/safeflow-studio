@@ -1,0 +1,15 @@
+{
+  "startedUtc": "2026-12-16T16:19:49.1751305Z",
+  "codeCommit": "ab971849782c378a505be1f6cd563bc544e0cd52",
+  "oracleCommit": "ece7cb44147e2fabd3f880292bb4323139a4e6de",
+  "coreTree": "7970fd6670b8dc1783e7bb799f9c19948b9bf72c",
+  "dockerServer": "29.6.2",
+  "rust": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+  "imageId": "sha256:3f648b21c7c833dc41a3c9e5fa0b15161dba8aa62ec418799309c78beb89c81e",
+  "sha256": {
+    "controlled-adapter.json": "640808a7bd5ed90f8ea723335127c1f11b48322da7093babc87b0e41d434a702",
+    "controlled-core.json": "7810f20f136a9e2638b283142c5bbcc62d4a1ce582f22899a0d0cfa42ef28719",
+    "live-http.json": "a5ff0908d6e25eb32642263160a46a9a1a3f205ddf9826c41ecb091d4faa048a"
+  },
+  "liveStatus": "passed"
+}
