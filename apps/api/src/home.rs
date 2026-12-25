@@ -3,6 +3,10 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+mod reset;
+pub(crate) use reset::{ResetError, ResetRequest, Snapshot};
+use reset::{ResetRecord, RunBinding};
+
 use crate::decision::{
     Clocks, Decision, DecisionRequest, DeviceState, HOME_MODEL, HOME_RULES, HomeCommand, Reference,
 };
@@ -93,6 +97,8 @@ enum Entry {
 #[serde(rename_all = "camelCase")]
 pub struct RunHistory {
     run_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    binding: Option<RunBinding>,
     initial_state: HomeState,
     entries: Vec<Entry>,
     halted: bool,
@@ -103,6 +109,7 @@ pub enum WriteError {
     Halted,
     MissingIds,
     StaleRun,
+    StaleTrackedRun,
     ReusedId,
 }
 
@@ -124,7 +131,11 @@ impl Run {
     fn previous(&self, ids: Option<&RequestIds>) -> Result<Option<&Entry>, WriteError> {
         if let Some(ids) = ids {
             if ids.expected_run_id != self.history.run_id {
-                return Err(WriteError::StaleRun);
+                return Err(if self.history.binding.is_some() {
+                    WriteError::StaleTrackedRun
+                } else {
+                    WriteError::StaleRun
+                });
             }
             // A retry can recover the original response even if it halted this run.
             if let Some(index) = self.request_index.get(&ids.request_id) {
@@ -182,6 +193,7 @@ impl Run {
             state: HomeState::INITIAL,
             history: RunHistory {
                 run_id: Uuid::new_v4().to_string(),
+                binding: None,
                 initial_state: HomeState::INITIAL,
                 entries: Vec::new(),
                 halted: false,
@@ -190,16 +202,10 @@ impl Run {
     }
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Reset {
-    run_id: String,
-    state: HomeState,
-}
-
 pub struct Simulator {
     current: Run,
     completed: HashMap<String, RunHistory>,
+    resets: HashMap<String, ResetRecord>,
 }
 
 impl Simulator {
@@ -207,21 +213,12 @@ impl Simulator {
         Self {
             current: Run::new(now_ms, false),
             completed: HashMap::new(),
+            resets: HashMap::new(),
         }
     }
 
     pub fn state(&self) -> HomeState {
         self.current.state
-    }
-
-    pub fn reset(&mut self, now_ms: u64, require_request_ids: bool) -> Reset {
-        let previous =
-            std::mem::replace(&mut self.current, Run::new(now_ms, require_request_ids)).history;
-        self.completed.insert(previous.run_id.clone(), previous);
-        Reset {
-            run_id: self.current.history.run_id.clone(),
-            state: self.current.state,
-        }
     }
 
     pub fn history(&self, run_id: &str) -> Option<RunHistory> {

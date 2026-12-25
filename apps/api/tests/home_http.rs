@@ -24,6 +24,242 @@ async fn request(app: &Router, method: &str, suffix: &str, body: &str) -> (Statu
     (status, serde_json::from_slice(&bytes).unwrap())
 }
 
+async fn snapshot(app: &Router) -> Value {
+    let (status, body) = request(app, "GET", "snapshot", "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body.as_object().unwrap().len(), 2);
+    body
+}
+
+fn reset_body(run: &str, token: &str) -> String {
+    json!({"expectedRunId":run, "resetToken":token, "requireRequestIds":true}).to_string()
+}
+
+#[tokio::test]
+async fn ce29_recover_lost_reset_without_replacing_a_newer_run() {
+    let time = Arc::new(AtomicU64::new(100));
+    let clock = time.clone();
+    let app = safeflow_api::router(move || clock.load(Ordering::Relaxed));
+    let first = snapshot(&app).await;
+    let initial = json!({"windowOpen":false,"acOn":true,"fanOn":false,"timeMs":0});
+    assert_eq!(first["state"], initial);
+    let r0 = first["currentRunId"].as_str().unwrap();
+    time.store(125, Ordering::Relaxed);
+    let event = event_body(r0, "E1", "window.open");
+    assert_eq!(
+        request(&app, "POST", "events", &event).await.0,
+        StatusCode::OK
+    );
+    let old = history(&app, r0).await;
+    let z1 = reset_body(r0, "Z1");
+    let (status, created) = request(&app, "POST", "reset", &z1).await;
+    assert_eq!(status, StatusCode::OK);
+    let r1 = created["createdRunId"].as_str().unwrap();
+    assert_ne!(r0, r1);
+    assert_eq!(
+        created,
+        json!({"createdRunId":r1,"currentRunId":r1,"replayed":false,"isCurrent":true,"state":initial})
+    );
+    // The client lost this reply. Recover with the same token and no second creation.
+    let mut recovered = created.clone();
+    recovered["replayed"] = json!(true);
+    assert_eq!(
+        request(&app, "POST", "reset", &z1).await,
+        (StatusCode::OK, recovered)
+    );
+    let changed = z1.replace("true", "false");
+    for (body, code) in [
+        (changed, "RESET_TOKEN_CONFLICT"),
+        (reset_body(r1, "Z1"), "RESET_TOKEN_CONFLICT"),
+        (reset_body(r0, "Z3"), "STALE_RUN"),
+    ] {
+        assert_eq!(
+            request(&app, "POST", "reset", &body).await,
+            (StatusCode::CONFLICT, json!({"code":code}))
+        );
+    }
+    assert_eq!(history(&app, r1).await["entries"], json!([]));
+    let (status, second) = request(&app, "POST", "reset", &reset_body(r1, "Z2")).await;
+    assert_eq!(status, StatusCode::OK);
+    let r2 = second["createdRunId"].as_str().unwrap();
+    assert_ne!(r2, r1);
+    time.store(134, Ordering::Relaxed);
+    let open = event_body(r2, "E2", "window.open");
+    assert_eq!(
+        request(&app, "POST", "events", &open).await.0,
+        StatusCode::OK
+    );
+    assert_eq!(
+        request(&app, "POST", "reset", &z1).await,
+        (
+            StatusCode::OK,
+            json!({"createdRunId":r1,"currentRunId":r2,"replayed":true,"isCurrent":false,"state":initial})
+        )
+    );
+    for legacy in ["{}", r#"{"requireRequestIds":true}"#] {
+        assert_eq!(
+            request(&app, "POST", "reset", legacy).await,
+            (StatusCode::CONFLICT, json!({"code":"RESET_TOKEN_REQUIRED"}))
+        );
+    }
+    assert_eq!(
+        request(&app, "POST", "commands", &command_body(r1, "K1", "ac.off")).await,
+        (StatusCode::CONFLICT, json!({"code":"STALE_RUN"}))
+    );
+    let now = json!({"windowOpen":true,"acOn":true,"fanOn":false,"timeMs":9});
+    assert_eq!(
+        request(&app, "GET", "state", "").await,
+        (StatusCode::OK, now.clone())
+    );
+    assert_eq!(snapshot(&app).await, json!({"currentRunId":r2,"state":now}));
+    assert_eq!(history(&app, r0).await, old);
+    assert_eq!(history(&app, r1).await["entries"], json!([]));
+    assert_eq!(
+        history(&app, r2).await["entries"].as_array().unwrap().len(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn malformed_reset_never_falls_back_to_legacy_or_reserves_a_token() {
+    let app = safeflow_api::router(|| 0);
+    let before = snapshot(&app).await;
+    let run = &before["currentRunId"];
+    for bad in [
+        json!({"resetToken":"Z"}),
+        json!({"expectedRunId":run}),
+        json!({"expectedRunId":run,"resetToken":null,"requireRequestIds":true}),
+        json!({"expectedRunId":" ","resetToken":"Z","requireRequestIds":true}),
+        json!({"expectedRunId":run,"resetToken":" ","requireRequestIds":true}),
+        json!({"expectedRunId":run,"resetToken":"Z"}),
+        json!({"expectedRunId":run,"resetToken":"Z","requireRequestIds":false}),
+        json!({"expectedRunId":run,"resetToken":"Z","requireRequestIds":true,"active":true}),
+    ] {
+        assert_eq!(
+            request(&app, "POST", "reset", &bad.to_string()).await.0,
+            StatusCode::BAD_REQUEST,
+            "{bad}"
+        );
+        assert_eq!(snapshot(&app).await, before);
+    }
+    let z = reset_body(run.as_str().unwrap(), "Z");
+    assert_eq!(request(&app, "POST", "reset", &z).await.0, StatusCode::OK);
+    assert_eq!(
+        request(&app, "POST", "events", r#"{"type":"window.open"}"#)
+            .await
+            .0,
+        StatusCode::BAD_REQUEST
+    );
+    let restarted = safeflow_api::router(|| 0);
+    assert_eq!(
+        request(&restarted, "POST", "reset", &z).await.0,
+        StatusCode::CONFLICT
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_resets_have_one_winner_and_one_recoverable_result() {
+    let app = safeflow_api::router(|| 0);
+    let current = snapshot(&app).await;
+    let id = current["currentRunId"].as_str().unwrap();
+    let start = Arc::new(tokio::sync::Barrier::new(2));
+    let send = |token| {
+        let app = app.clone();
+        let body = reset_body(id, token);
+        let start = start.clone();
+        tokio::spawn(async move {
+            start.wait().await;
+            let reply = request(&app, "POST", "reset", &body).await;
+            (body, reply)
+        })
+    };
+    let (a, b) = tokio::join!(send("A"), send("B"));
+    let mut replies = [a.unwrap(), b.unwrap()];
+    replies.sort_by_key(|(_, (status, _))| *status);
+    let [(body, (ok, created)), (_, (conflict, error))] = replies;
+    assert_eq!(ok, StatusCode::OK);
+    assert_eq!(conflict, StatusCode::CONFLICT);
+    assert_eq!(error["code"], "STALE_RUN");
+    let (_, recovered) = request(&app, "POST", "reset", &body).await;
+    assert_eq!(recovered["replayed"], true);
+    assert_eq!(recovered["createdRunId"], created["createdRunId"]);
+    assert_eq!(
+        snapshot(&app).await["currentRunId"],
+        created["createdRunId"]
+    );
+}
+
+#[tokio::test]
+async fn tracked_event_and_command_retries_do_not_rewind_or_add_entries() {
+    let time = Arc::new(AtomicU64::new(0));
+    let clock = time.clone();
+    let app = safeflow_api::router(move || clock.load(Ordering::Relaxed));
+    let initial = snapshot(&app).await;
+    let start = reset_body(initial["currentRunId"].as_str().unwrap(), "Z1");
+    let (_, run) = request(&app, "POST", "reset", &start).await;
+    let id = run["createdRunId"].as_str().unwrap();
+    let open = event_body(id, "K1", "window.open");
+    time.store(10, Ordering::Relaxed);
+    let opened = request(&app, "POST", "events", &open).await;
+    time.store(20, Ordering::Relaxed);
+    let closed = request(
+        &app,
+        "POST",
+        "events",
+        &event_body(id, "K2", "window.close"),
+    )
+    .await;
+    time.store(25, Ordering::Relaxed);
+    assert_eq!(opened.1["windowOpen"], true);
+    assert_eq!(closed.1["windowOpen"], false);
+    assert_eq!(request(&app, "POST", "events", &open).await, opened);
+    assert_eq!(snapshot(&app).await["state"], closed.1);
+    assert_eq!(
+        request(&app, "POST", "commands", &command_body(id, "K1", "fan.on"))
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
+    let old = history(&app, id).await;
+    assert_eq!(old["entries"].as_array().unwrap().len(), 2);
+    assert_eq!(old["entries"][1]["sequence"], 2);
+
+    let (_, next) = request(&app, "POST", "reset", &reset_body(id, "Z2")).await;
+    let new_id = next["createdRunId"].as_str().unwrap();
+    request(
+        &app,
+        "POST",
+        "events",
+        &event_body(new_id, "E1", "window.open"),
+    )
+    .await;
+    let cmd = command_body(new_id, "K1", "ac.off");
+    time.store(75, Ordering::Relaxed);
+    let first = request(&app, "POST", "commands", &cmd).await;
+    assert_eq!(first.1["reasonCode"], "RECOVERY_ALLOWED");
+    time.store(100, Ordering::Relaxed);
+    assert_eq!(request(&app, "POST", "commands", &cmd).await, first);
+    // Check the old run before looking up the reused K1 in the new one.
+    assert_eq!(
+        request(&app, "POST", "events", &open).await.1["code"],
+        "STALE_RUN"
+    );
+    let (_, second) = request(
+        &app,
+        "POST",
+        "commands",
+        &command_body(new_id, "K2", "ac.off"),
+    )
+    .await;
+    assert_eq!(second["outcome"], "deny");
+    assert_eq!(second["execution"], "skipped");
+    let current = history(&app, new_id).await;
+    assert_eq!(current["entries"].as_array().unwrap().len(), 3);
+    assert_eq!(current["entries"][1], first.1);
+    assert_eq!(current["entries"][2], second);
+    assert_eq!(history(&app, id).await, old);
+}
+
 #[tokio::test]
 async fn reset_restarts_time_and_preserves_old_run_history() {
     let time = Arc::new(AtomicU64::new(100));

@@ -33,6 +33,46 @@ Invoke-RestMethod "$base/runs/$($run.runId)"
 
 ใช้ `docker compose -f compose.rust.yaml down` เมื่อจบการทดลอง
 
+## P2 · ทดลองอ่านรอบและกู้คำตอบ reset
+
+สาขา `feat/p2-studio-0.3.0` เป็นงานแยกสำหรับตรวจ [C05 และ R14](core-contract.md#reset-gate) ตาม [เกณฑ์ S4](test-plan.md#reset) อิง [ตัวอย่าง CE29 ที่ 9977bec](https://github.com/PavaritPramual/safeflow-studio/blob/9977becf329e28a46a02c81de9e687805a1aab17/docs/experiments/0.3.0/studio/ce29-reset.json) รูปข้อมูลยังรอเทียบกับ T1 ก่อนรวมเข้า dev
+
+ใช้บริการทดสอบแยกเมื่อเริ่มรอบแบบมี token เพราะหลังเริ่มสำเร็จคำขอ reset รุ่นเดิมจากเว็บ 0.2.0 จะได้ 409 จนกว่าจะเริ่ม process ใหม่ เก็บประวัติที่ต้องการก่อนหยุดบริการ รุ่นนี้เก็บรอบและ token ในหน่วยความจำของ Simulator เดียว
+
+### อ่านและเริ่มรอบ
+
+`GET /api/v1/home/state` คงรูปเดิม ส่วน `GET /api/v1/home/snapshot` อ่าน currentRunId กับ state จาก lock เดียว timeMs ใน state เป็นเวลาของสถานะที่เก็บไว้ ไม่ใช่เวลาที่ client อ่าน ใช้รหัสรอบจาก snapshot เพื่อเริ่มรอบใหม่ ตัวอย่าง PowerShell สำหรับบริการทดสอบบนพอร์ต 3000
+
+```powershell
+$base = 'http://127.0.0.1:3000/api/v1/home'
+$before = Invoke-RestMethod "$base/snapshot"
+$payload = @{
+    expectedRunId = $before.currentRunId
+    resetToken = [guid]::NewGuid().ToString()
+    requireRequestIds = $true
+} | ConvertTo-Json
+$created = Invoke-RestMethod "$base/reset" -Method Post -ContentType application/json -Body $payload
+$replay = Invoke-RestMethod "$base/reset" -Method Post -ContentType application/json -Body $payload
+$created, $replay | Select-Object createdRunId,currentRunId,replayed,isCurrent
+Invoke-RestMethod "$base/runs/$($before.currentRunId)"
+```
+
+ส่งครั้งที่สองเพื่อทดสอบกู้คำตอบที่หาย คาดว่า createdRunId เหมือนเดิมและ replayed เปลี่ยนเป็น true หากมีรอบใหม่แทรก isCurrent จะเป็น false และ currentRunId ชี้รอบล่าสุด ค่า state ในผล reset เป็นภาพเริ่มต้นของรอบที่สร้าง ห้ามนำผลเก่าทับหน้าจอ อ่าน snapshot ใหม่เมื่อจะใช้สถานะปัจจุบัน
+
+| คำขอ | ผล |
+| --- | --- |
+| Legacy `{}` หรือ `{"requireRequestIds":true}` ในรอบเดิมที่ไม่มี token | คงผล `runId` และ `state` เดิม ตัวเลือก requireRequestIds ของ v1 ใช้บังคับ ID ตอนเขียนเท่านั้น |
+| reset แบบติดตาม | ส่ง expectedRunId กับ resetToken ที่ไม่ว่างพร้อม requireRequestIds=true เริ่มรอบ 010 เวลา 0 และประวัติใหม่ว่าง ตรวจชื่อฟิลด์และชนิดก่อนใช้งาน ข้อมูลผิดรูปได้ 400 |
+| token ที่ใช้แล้ว | ค้นข้ามรอบก่อนตรวจรอบปัจจุบัน คืนผลเดิมเมื่อเนื้อหาตรงกัน เปลี่ยน expectedRunId หรือเปลี่ยน requireRequestIds เป็น false ได้ 409 RESET_TOKEN_CONFLICT |
+| token ใหม่อ้างรอบเก่า | 409 STALE_RUN คำขอพร้อมกันคนละ token ที่อ้างรอบเดียวกันมีผู้ชนะรายเดียว |
+| reset แบบเก่าระหว่างรอบติดตาม | 409 RESET_TOKEN_REQUIRED คงสถานะและประวัติเดิม |
+| เงื่อนไขเริ่มรอบไม่ผ่าน | 409 RUN_NOT_AUTHORIZED ไม่สร้างรอบและไม่จอง token |
+| events และ commands | ตรวจรอบก่อนค้น requestId ภายในรอบนั้น ID เดิมกับคำขอเดิมคืนผลเดิมแม้รอบหยุด ไม่เขียนประวัติซ้ำ ID ชนหรือข้ามรอบได้ 409 |
+
+Backend ใช้โมเดลบ้านที่มากับโปรแกรม ตรวจ validation และสถานะตั้งต้นก่อนเริ่มรอบติดตาม ข้อมูล binding ในประวัติรอบนี้ระบุโมเดลและรุ่น โดย governed=false และ buildId=null เพราะยังไม่มีหลักฐานเปิดใช้งาน AI การตรวจ Active กับ build ที่ถูกหรือผิดใช้ fixture ภายในเทสต์ R14 เท่านั้น ผู้ส่ง HTTP กำหนดสิทธิ์ โมเดล หรือ build เองไม่ได้
+
+รัน `cargo test --locked -p safeflow-api --test home_http` เพื่อตรวจ CE28, CE29 และการคืนผลเหตุการณ์เก่าใน R11 แล้วรัน `cargo test --locked -p safeflow-api --lib r14` เพื่อตรวจลำดับการตรวจสิทธิ์และการรักษาประวัติ หากต้องย้อนงานให้เก็บแฟ้มรอบก่อนหยุด process แล้วกลับไปใช้ client และ API รุ่นเดิมพร้อมกัน
+
 ## การทดลองหลายรอบ
 
 - ให้ Experiments เริ่มด้วย `POST /api/v1/home/reset` และ `{"requireRequestIds":true}` จากนั้นทุกคำขอไปยัง `events` และ `commands` ต้องมี `expectedRunId` จากผล reset และ `requestId` ใหม่ต่อการกดหนึ่งครั้ง ตัวอย่างคำสั่ง `{"expectedRunId":"<runId>","requestId":"h4-1","command":"fan.on"}`
