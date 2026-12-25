@@ -2,7 +2,7 @@
 
 SafeFlow Studio เป็นโครงงานศึกษาการกำกับคำสั่ง AI ด้วย Automata โดยใช้บ้านอัจฉริยะจำลองเป็นกรณีศึกษาหลัก ทีมรับรองแผน v1.6 จาก RC4 แล้ว และกำลังเตรียมตัวอย่างข้อมูลร่วมสำหรับ 0.3.0 เป้าหมายคือให้ทีมสาธิตกฎหนึ่งชุดตั้งแต่การแก้บนเว็บ การทวนสอบด้วย UPPAAL ไปจนถึงการอ่านสถานะจริงหลังคำสั่ง
 
-**งานปัจจุบัน · 0.3.0** เปิด [แผนลงมือทำของ Studio และ Core](docs/superpowers/plans/2026-12-25-safeflow-0.3.0-implementation.md) เพื่อเริ่ม P1 และ T1 ควบคู่กับการยืนยันที่มาของผลคาดหมาย ดู [สถานะการตรวจ](docs/project-state.md) และ [บันทึกรับรอง v1.6](docs/project-state.md#v16)
+**งานปัจจุบัน · 0.3.0** เปิด [รายละเอียด J2](docs/experiments/0.3.0/j2-studio.md) และ [ตัวอย่าง Studio](docs/experiments/0.3.0/studio/README.md) ดู [แผนลงมือทำ](docs/superpowers/plans/2026-12-25-safeflow-0.3.0-implementation.md) และ [สถานะการตรวจ](docs/project-state.md)
 
 - [แผนส่งมอบ 0.2.0–1.0.0](docs/implementation-plan.md#milestones) · [เริ่มงานฝั่ง Core](docs/implementation-plan.md#core-handoff) · [เกณฑ์รับงาน](docs/test-plan.md#matrix)
 - [สถานะโครงงานและเจ้าของงาน](docs/project-state.md)

@@ -1,6 +1,6 @@
 {
   "caseId": "CE28",
-  "contract": "0.3.0-studio-draft.1",
+  "contract": "0.3.0-studio-draft.2",
   "setup": {
     "currentRunId": "R-CE28",
     "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
@@ -154,7 +154,7 @@
           "outcome": "deny",
           "reasonCode": "NO_ENABLED_TRANSITION",
           "relatedRuleIds": [],
-          "failedGuardIds": [],
+          "failedGuardIds": null,
           "evaluatedTransitionId": null,
           "candidateViolations": null,
           "predictedState": null,
@@ -187,7 +187,7 @@
   ],
   "expectedHistory": {
     "R-CE28": {
-      "schema": "home-history-p1-draft.1",
+      "schema": "home-history-p1-draft.2",
       "caseId": "CE28",
       "runId": "R-CE28",
       "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
@@ -334,7 +334,7 @@
           "outcome": "deny",
           "reasonCode": "NO_ENABLED_TRANSITION",
           "relatedRuleIds": [],
-          "failedGuardIds": [],
+          "failedGuardIds": null,
           "evaluatedTransitionId": null,
           "candidateViolations": null,
           "predictedState": null,

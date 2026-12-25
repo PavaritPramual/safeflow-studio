@@ -10,8 +10,8 @@ const api = '/api/v1/home/'
 const resetClock = ['acRestMs']
 
 function checkEnvelope(data) {
-  assert.equal(data.contract, '0.3.0-studio-draft.1')
-  for (const {input} of data.exchanges) {
+  assert.equal(data.contract, '0.3.0-studio-draft.2')
+  for (const {id, input} of data.exchanges) {
     // Synthetic clocks, faults and model selection belong outside the HTTP body.
     const endpoint = input.path.slice(api.length)
     const fields = {
@@ -19,13 +19,20 @@ function checkEnvelope(data) {
       commands: ['command', 'expectedRunId', 'requestId'],
       reset: ['expectedRunId', 'requireRequestIds', 'resetToken'],
       state: [],
+      snapshot: [],
     }
+    if (endpoint === 'reset' && data.caseId === 'CE29' && id === 'legacy-reset') {
+      assert.equal(input.method, 'POST')
+      assert.deepEqual(input.body, {requireRequestIds:true})
+      continue
+    }
+    assert.ok(Object.hasOwn(fields, endpoint))
     assert.equal(input.path, api + endpoint)
-    assert.equal(input.method, endpoint === 'state' ? 'GET' : 'POST')
+    assert.equal(input.method, fields[endpoint]?.length === 0 ? 'GET' : 'POST')
     assert.deepEqual(Object.keys(input.body ?? {}).sort(), fields[endpoint])
   }
   for (const [id, run] of Object.entries(data.expectedHistory)) {
-    assert.equal(run.schema, 'home-history-p1-draft.1')
+    assert.equal(run.schema, 'home-history-p1-draft.2')
     assert.equal(run.caseId, data.caseId)
     assert.equal(run.runId, id)
     assert.equal(run.reference.caseId, data.caseId)
@@ -60,6 +67,8 @@ test('v1 H1 matches the archived controlled-core HTTP bodies after run ID normal
     assert.equal(example.fixtureTimeMs, recorded.expected.atMs)
   }
   assert.deepEqual(state.expectedResponse, h1.steps[1].readBack)
+  assert.deepEqual(state.input, {method:'GET', path:api+'state'})
+  assert.equal('currentRunId' in state.expectedResponse.body, false)
   assert.deepEqual(expectedHistory.R0, h1.history.body)
   // Source-derived negative example, not part of the saved H1 run.
   assert.deepEqual(unsupported.input, read('ce29-reset.json').exchanges.find(x => x.id === 'lost').input)
@@ -70,10 +79,30 @@ function checkReset({exchanges, expectedHistory, expectedCreatedRuns, expectedCu
   const byId = Object.fromEntries(exchanges.map(x => [x.id, x]))
   assert.equal(Object.keys(byId).length, exchanges.length)
   const response = id => byId[id].expectedResponse
-  assert.deepEqual(exchanges.map(x => x.expectedResponse.status),
-    [200, 200, 200, 200, 200, 409, 409, 200, 200, 200, 409, 200])
-  assert.equal(response('snapshot').body.currentRunId, 'R0')
-  assert.equal(bits(response('snapshot').body), '110')
+  assert.deepEqual(exchanges.map(x => x.id), [
+    'read-initial', 'open', 'snapshot', 'lost', 'recover', 'changed', 'stale',
+    'next', 'distinguish-current', 'old-token', 'stale-command', 'legacy-reset',
+    'legacy-state', 'current',
+  ])
+  const conflicts = ['changed','stale','stale-command','legacy-reset']
+  for (const id of Object.keys(byId)) {
+    assert.equal(response(id).status, conflicts.includes(id) ? 409 : 200, id)
+  }
+  for (const [id, currentRunId, state] of [
+    ['read-initial', 'R0', expectedHistory.R0.initialState],
+    ['snapshot', 'R0', response('open').body],
+    ['current', 'R2', response('distinguish-current').body],
+  ]) {
+    assert.deepEqual(byId[id].input, {method:'GET', path:api+'snapshot'})
+    assert.deepEqual(response(id).body, {currentRunId, state})
+  }
+  assert.equal(bits(response('snapshot').body.state), '110')
+  assert.deepEqual(byId['legacy-reset'].input, {
+    method:'POST', path:api+'reset', body:{requireRequestIds:true},
+  })
+  assert.deepEqual(response('legacy-reset'), {status:409, body:{code:'RESET_TOKEN_REQUIRED'}})
+  assert.deepEqual(byId['legacy-state'].input, {method:'GET', path:api+'state'})
+  assert.deepEqual(response('legacy-state').body, response('current').body.state)
   assert.equal(byId.lost.delivery, 'lost-after-commit')
   assert.deepEqual(byId.lost.input, {
     method: 'POST', path: api+'reset', body: {expectedRunId:'R0', resetToken:'Z1', requireRequestIds:true},
@@ -105,8 +134,7 @@ function checkReset({exchanges, expectedHistory, expectedCreatedRuns, expectedCu
     assert.equal(e.requestId, byId[id].input.body.requestId)
     assert.deepEqual(e.stateAfter, response(id).body)
   }
-  assert.deepEqual(response('current').body, {...expectedHistory.R2.entries[0].stateAfter, currentRunId:'R2'})
-  assert.equal(bits(response('current').body), '110')
+  assert.equal(bits(response('current').body.state), '110')
 }
 
 test('CE29 preserves R0 and R2 and distinguishes a lost reply from a new reset', () => {
@@ -188,6 +216,9 @@ function checkCommands({caseId, setup, exchanges, expectedHistory}) {
     assert.equal(run.entries[1].reasonCode, 'RECOVERY_ALLOWED')
     assert.equal(last.outcome, 'deny')
     assert.equal(last.reasonCode, 'NO_ENABLED_TRANSITION')
+    assert.equal(last.failedGuardIds, null)
+    assert.equal(last.candidateViolations, null)
+    assert.deepEqual(run.entries[1].candidateViolations, [])
     assert.equal(before, '100')
     assert.deepEqual(last.clockAfter, last.clockBefore)
     return
@@ -228,6 +259,15 @@ for (const file of ['ce28-retry', 'm6-before', 'm6-after', 'ce31-duplicate']) {
     checkCommands(data)
   })
 }
+
+test('negative controls: reject a legacy reset or a changed v1 response during evidence collection', () => {
+  const legacy = read('ce29-reset.json')
+  legacy.exchanges.find(x => x.id === 'legacy-reset').expectedResponse.status = 200
+  assert.throws(() => checkReset(legacy), assert.AssertionError)
+  const readBack = read('ce29-reset.json')
+  readBack.exchanges.find(x => x.id === 'legacy-state').expectedResponse.body.currentRunId = 'R2'
+  assert.throws(() => checkReset(readBack), assert.AssertionError)
+})
 
 test('negative controls: reject stale reset results, invented observations and hidden duplicate calls', () => {
   const reset = read('ce29-reset.json')

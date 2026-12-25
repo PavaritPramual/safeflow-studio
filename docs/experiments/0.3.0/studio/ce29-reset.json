@@ -1,6 +1,6 @@
 {
   "caseId": "CE29",
-  "contract": "0.3.0-studio-draft.1",
+  "contract": "0.3.0-studio-draft.2",
   "setup": {
     "currentRunId": "R0",
     "scope": "same-process",
@@ -11,16 +11,13 @@
       "id": "read-initial",
       "input": {
         "method": "GET",
-        "path": "/api/v1/home/state"
+        "path": "/api/v1/home/snapshot"
       },
       "expectedResponse": {
         "status": 200,
         "body": {
-          "windowOpen": false,
-          "acOn": true,
-          "fanOn": false,
-          "timeMs": 0,
-          "currentRunId": "R0"
+          "currentRunId": "R0",
+          "state": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0}
         }
       }
     },
@@ -45,16 +42,13 @@
       "id": "snapshot",
       "input": {
         "method": "GET",
-        "path": "/api/v1/home/state"
+        "path": "/api/v1/home/snapshot"
       },
       "expectedResponse": {
         "status": 200,
         "body": {
-          "windowOpen": true,
-          "acOn": true,
-          "fanOn": false,
-          "timeMs": 25,
-          "currentRunId": "R0"
+          "currentRunId": "R0",
+          "state": {"windowOpen": true, "acOn": true, "fanOn": false, "timeMs": 25}
         }
       }
     },
@@ -220,19 +214,36 @@
       }
     },
     {
+      "id": "legacy-reset",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/reset",
+        "body": {"requireRequestIds": true}
+      },
+      "expectedResponse": {
+        "status": 409,
+        "body": {"code": "RESET_TOKEN_REQUIRED"}
+      }
+    },
+    {
+      "id": "legacy-state",
+      "input": {"method": "GET", "path": "/api/v1/home/state"},
+      "expectedResponse": {
+        "status": 200,
+        "body": {"windowOpen": true, "acOn": true, "fanOn": false, "timeMs": 9}
+      }
+    },
+    {
       "id": "current",
       "input": {
         "method": "GET",
-        "path": "/api/v1/home/state"
+        "path": "/api/v1/home/snapshot"
       },
       "expectedResponse": {
         "status": 200,
         "body": {
-          "windowOpen": true,
-          "acOn": true,
-          "fanOn": false,
-          "timeMs": 9,
-          "currentRunId": "R2"
+          "currentRunId": "R2",
+          "state": {"windowOpen": true, "acOn": true, "fanOn": false, "timeMs": 9}
         }
       }
     }
@@ -244,7 +255,7 @@
   "expectedCurrentRunId": "R2",
   "expectedHistory": {
     "R0": {
-      "schema": "home-history-p1-draft.1",
+      "schema": "home-history-p1-draft.2",
       "caseId": "CE29",
       "runId": "R0",
       "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
@@ -319,7 +330,7 @@
       }
     },
     "R1": {
-      "schema": "home-history-p1-draft.1",
+      "schema": "home-history-p1-draft.2",
       "caseId": "CE29",
       "runId": "R1",
       "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
@@ -357,7 +368,7 @@
       }
     },
     "R2": {
-      "schema": "home-history-p1-draft.1",
+      "schema": "home-history-p1-draft.2",
       "caseId": "CE29",
       "runId": "R2",
       "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
