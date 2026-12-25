@@ -80,6 +80,22 @@ fn parse_object<T: DeserializeOwned>(object: Map<String, Value>) -> Result<T, Ap
 
 fn write_error(error: WriteError) -> ApiError {
     let (status, message) = match error {
+        WriteError::ResetDivergence => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(ErrorBody::Conflict {
+                    code: "RESET_DIVERGENCE",
+                }),
+            );
+        }
+        WriteError::TimeRegression => {
+            return (
+                StatusCode::CONFLICT,
+                Json(ErrorBody::Conflict {
+                    code: "TIME_REGRESSION",
+                }),
+            );
+        }
         WriteError::MissingIds => (
             StatusCode::BAD_REQUEST,
             "Provide expectedRunId and requestId together.",
@@ -97,7 +113,7 @@ fn write_error(error: WriteError) -> ApiError {
         ),
         WriteError::Halted => (
             StatusCode::CONFLICT,
-            "Experiment halted after a prediction mismatch. Reset to continue.",
+            "Experiment halted. Reset to continue.",
         ),
     };
     (status, Json(ErrorBody::Message { message }))
@@ -158,9 +174,10 @@ async fn apply_event(
     body: JsonObject,
 ) -> Result<Json<HomeState>, ApiError> {
     let (request, ids) = require_write::<EventRequest>(body)?;
+    let received = (app.clock)();
     let mut simulator = app.lock()?;
     simulator
-        .apply_event(request.event, (app.clock)(), ids)
+        .apply_event(request.event, (received, (app.clock)()), ids)
         .map(Json)
         .map_err(write_error)
 }
@@ -192,12 +209,20 @@ async fn submit_command(
     body: JsonObject,
 ) -> Result<(StatusCode, Json<CommandEntry>), ApiError> {
     let (request, ids) = require_write::<CommandRequest>(body)?;
-    let entry = app
-        .lock()?
-        .submit_command(request.command, (app.clock)(), ids, app.decide.as_ref())
+    let received = (app.clock)();
+    let mut simulator = app.lock()?;
+    let entry = simulator
+        .submit_command(
+            request.command,
+            (received, (app.clock)()),
+            ids,
+            app.decide.as_ref(),
+        )
         .map_err(write_error)?;
     let status = if matches!(entry.decision, Decision::Invalid { .. })
         || entry.execution == Execution::PredictionMismatch
+        || (entry.execution == Execution::Skipped
+            && matches!(entry.decision, Decision::Allow { .. }))
     {
         StatusCode::INTERNAL_SERVER_ERROR
     } else {

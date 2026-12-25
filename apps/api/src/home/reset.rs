@@ -209,6 +209,35 @@ mod tests {
     }
 
     #[test]
+    fn conflicting_clock_histories_halt_without_repair_or_dispatch() {
+        for (observed, model) in [(None, Some(50)), (Some(50), None), (Some(50), Some(51))] {
+            let mut sim = Simulator::new(0);
+            let r0 = sim.snapshot().current_run_id;
+            sim.reset(tracked(&r0, "Z1"), || 0).unwrap();
+            sim.current.ac_off_at_ms = observed;
+            sim.current.model_reset_at_ms = model;
+            let result = sim.submit_command(
+                crate::decision::HomeCommand::AcOff,
+                (60, 60),
+                Some(super::super::RequestIds {
+                    expected_run_id: sim.snapshot().current_run_id,
+                    request_id: "K1".into(),
+                }),
+                &|_| panic!("unexpected Core call"),
+            );
+            assert!(matches!(
+                result,
+                Err(super::super::WriteError::ResetDivergence)
+            ));
+            assert!(sim.current.history.halted);
+            assert!(sim.current.history.entries.is_empty());
+            assert_eq!(sim.current.ac_off_at_ms, observed);
+            assert_eq!(sim.current.model_reset_at_ms, model);
+            assert_eq!(sim.state(), HomeState::INITIAL);
+        }
+    }
+
+    #[test]
     fn r14_rejects_unapproved_build_without_consuming_token_or_losing_state() {
         let mut sim = Simulator::new(0);
         let r0 = sim.snapshot().current_run_id;
@@ -217,7 +246,7 @@ mod tests {
         assert!(!sim.current.history.binding.as_ref().unwrap().governed);
         sim.submit_command(
             crate::decision::HomeCommand::AcOff,
-            60,
+            (60, 60),
             Some(super::super::RequestIds {
                 expected_run_id: r1.clone(),
                 request_id: "K1".into(),

@@ -261,6 +261,196 @@ async fn tracked_event_and_command_retries_do_not_rewind_or_add_entries() {
 }
 
 #[tokio::test]
+async fn missing_reset_is_stopped_before_dispatch_and_retry_recovers_the_failure() {
+    use safeflow_api::decision::{Decision, DeviceState};
+    let time = Arc::new(AtomicU64::new(0));
+    let clock = time.clone();
+    let app = safeflow_api::router_with_core(
+        move || clock.fetch_add(1, Ordering::Relaxed),
+        |input| Decision::Allow {
+            reason_code: "SCRIPTED_ALLOW",
+            reason: "Injected missing reset".into(),
+            rule_id: None,
+            transition_id: "switch-ac-off".into(),
+            violated_rule_ids: vec![],
+            reset: vec![],
+            next_state: DeviceState {
+                ac_on: false,
+                ..input.state
+            },
+        },
+    );
+    let initial = snapshot(&app).await;
+    let (_, run) = request(
+        &app,
+        "POST",
+        "reset",
+        &reset_body(initial["currentRunId"].as_str().unwrap(), "start"),
+    )
+    .await;
+    let id = run["createdRunId"].as_str().unwrap();
+    let cmd = command_body(id, "K1", "ac.off");
+    let reply = request(&app, "POST", "commands", &cmd).await;
+    let row = &reply.1;
+    assert_eq!(reply.0, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(row["receivedAt"].as_u64().unwrap() + 1, row["evaluatedAt"]);
+    assert_eq!(row["outcome"], "allow");
+    assert_eq!(row["execution"], "skipped");
+    assert_eq!(row["attemptCount"], 0);
+    assert_eq!(row["attempts"], json!([]));
+    assert_eq!(row["resetConsistency"], false);
+    assert_eq!(row["failureReason"], "RESET_DIVERGENCE");
+    assert_eq!(row["runStatus"], "halted");
+    assert_eq!(row["stateAfter"]["acOn"], true);
+    assert_eq!(row["clockBefore"], row["clockAfter"]);
+    assert_eq!(request(&app, "POST", "commands", &cmd).await, reply);
+    assert_eq!(
+        request(&app, "POST", "commands", &command_body(id, "K2", "ac.off"))
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(history(&app, id).await["entries"], json!([row]));
+}
+
+async fn tracked_clock() -> (Router, Arc<AtomicU64>, String) {
+    let time = Arc::new(AtomicU64::new(100));
+    let clock = time.clone();
+    let app = safeflow_api::router(move || clock.load(Ordering::Relaxed));
+    let first = snapshot(&app).await;
+    let start = reset_body(first["currentRunId"].as_str().unwrap(), "start");
+    let (_, created) = request(&app, "POST", "reset", &start).await;
+    (
+        app,
+        time,
+        created["createdRunId"].as_str().unwrap().to_owned(),
+    )
+}
+
+#[tokio::test]
+async fn ce13_a_rejects_backward_time_even_after_denial_but_allows_recovery_of_old_reply() {
+    let (app, time, id) = tracked_clock().await;
+    let open = event_body(&id, "E1", "window.open");
+    time.store(99, Ordering::Relaxed);
+    assert_eq!(
+        request(&app, "POST", "events", &open).await.0,
+        StatusCode::CONFLICT
+    );
+    time.store(165, Ordering::Relaxed);
+    let first = request(&app, "POST", "events", &open).await;
+    time.store(265, Ordering::Relaxed);
+    let fan = command_body(&id, "K1", "fan.on");
+    let denied = request(&app, "POST", "commands", &fan).await;
+    assert_eq!(denied.1["outcome"], "deny");
+    let before = history(&app, &id).await;
+    let home = snapshot(&app).await;
+    time.store(220, Ordering::Relaxed);
+    let off = command_body(&id, "K2", "ac.off");
+    for (route, body) in [
+        ("commands", off.clone()),
+        ("events", event_body(&id, "E2", "window.close")),
+    ] {
+        assert_eq!(
+            request(&app, "POST", route, &body).await,
+            (StatusCode::CONFLICT, json!({"code":"TIME_REGRESSION"}))
+        );
+    }
+    assert_eq!(request(&app, "POST", "events", &open).await, first);
+    assert_eq!(request(&app, "POST", "commands", &fan).await, denied);
+    assert_eq!(history(&app, &id).await, before);
+    assert_eq!(snapshot(&app).await, home);
+    assert_eq!(denied.1["lastProcessedAt"], 165);
+    assert_eq!(denied.1["lastStateWriteAt"], 65);
+    assert_eq!(denied.1["lastChangeAt"], 65);
+    assert_eq!(denied.1["attemptCount"], 0);
+    assert_eq!(denied.1["readStatus"], "notRead");
+    assert_eq!(denied.1["observedState"], Value::Null);
+    time.store(265, Ordering::Relaxed);
+    let accepted = request(&app, "POST", "commands", &off).await;
+    assert_eq!(accepted.1["sequence"], 3);
+    assert_eq!(accepted.1["attemptCount"], 1);
+}
+
+#[tokio::test]
+async fn tracked_live_keeps_lock_order_and_same_tick_repeat_does_not_reset_again() {
+    let (app, time, id) = tracked_clock().await;
+    time.store(150, Ordering::Relaxed);
+    let first = request(&app, "POST", "commands", &command_body(&id, "K1", "ac.off")).await;
+    let second = request(&app, "POST", "commands", &command_body(&id, "K2", "ac.off")).await;
+    assert_eq!(first.1["confirmedReset"], json!(["acRestMs"]));
+    assert_eq!(second.1["outcome"], "deny");
+    assert_eq!(second.1["confirmedReset"], json!([]));
+    assert_eq!(second.1["attempts"], json!([]));
+    assert_eq!(second.1["clockBefore"], first.1["clockAfter"]);
+    assert_eq!(second.1["clockAfter"], first.1["clockAfter"]);
+    let window = event_body(&id, "E1", "window.open");
+    assert_eq!(
+        request(&app, "POST", "events", &window).await.0,
+        StatusCode::OK
+    );
+    let trace = history(&app, &id).await;
+    let rows = trace["entries"].as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    for (i, row) in rows.iter().enumerate() {
+        assert_eq!(row["sequence"], i + 1);
+        assert_eq!(row["evaluatedAt"], 50);
+    }
+    assert_eq!(rows[0], first.1);
+    assert_eq!(rows[1], second.1);
+    assert_eq!(rows[2]["event"], "window.open");
+}
+
+#[tokio::test]
+async fn ce14_no_change_updates_write_time_without_moving_change_or_rest_time() {
+    let (app, time, id) = tracked_clock().await;
+    time.store(150, Ordering::Relaxed);
+    let cmd = command_body(&id, "K1", "ac.off");
+    let off = request(&app, "POST", "commands", &cmd).await;
+    assert_eq!(off.1["attemptCount"], 1);
+    assert_eq!(off.1["attempts"][0]["target"], "ac");
+    assert_eq!(off.1["clockAfter"]["lastOffObservedMs"], 50);
+    assert_eq!(off.1["clockAfter"]["modelResetAtMs"], 50);
+    assert_eq!(off.1["confirmedReset"], json!(["acRestMs"]));
+    for (ms, key) in [(170, "E1"), (180, "E2")] {
+        time.store(ms, Ordering::Relaxed);
+        let open = event_body(&id, key, "window.open");
+        assert_eq!(
+            request(&app, "POST", "events", &open).await.0,
+            StatusCode::OK
+        );
+    }
+    let trace = history(&app, &id).await;
+    let last = &trace["entries"][2];
+    assert_eq!(last["lastProcessedAt"], 80);
+    assert_eq!(last["lastStateWriteAt"], 80);
+    assert_eq!(last["lastChangeAt"], 70);
+    assert_eq!(last["changedAt"], Value::Null);
+    assert_eq!(last["clockAfter"], off.1["clockAfter"]);
+    assert_eq!(last["attemptCount"], 0);
+    assert_eq!(
+        last["stateAfter"],
+        json!({"windowOpen":true,"acOn":false,"fanOn":false,"timeMs":80})
+    );
+    let (_, next) = request(&app, "POST", "reset", &reset_body(&id, "fresh")).await;
+    let next_id = next["createdRunId"].as_str().unwrap();
+    // CE11: a late reply from the prior run cannot write to its successor.
+    let late = command_body(&id, "late", "fan.on");
+    assert_eq!(
+        request(&app, "POST", "commands", &late).await,
+        (StatusCode::CONFLICT, json!({"code":"STALE_RUN"}))
+    );
+    assert_eq!(history(&app, next_id).await["entries"], json!([]));
+    let event = event_body(next_id, "E1", "window.close");
+    request(&app, "POST", "events", &event).await;
+    let fresh = history(&app, next_id).await;
+    assert_eq!(
+        fresh["entries"][0]["clockAfter"],
+        json!({"hasObservedOffHistory":false,"lastOffObservedMs":null,"hasModelReset":false,"modelResetAtMs":null})
+    );
+    assert_eq!(history(&app, &id).await, trace);
+}
+
+#[tokio::test]
 async fn reset_restarts_time_and_preserves_old_run_history() {
     let time = Arc::new(AtomicU64::new(100));
     let clock = time.clone();
