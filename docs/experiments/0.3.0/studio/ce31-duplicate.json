@@ -1,0 +1,234 @@
+{
+  "caseId": "CE31",
+  "contract": "0.3.0-studio-draft.1",
+  "setup": {
+    "currentRunId": "R-CE31",
+    "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
+    "permission": "Validated experiment",
+    "fault": "execute-fan-twice"
+  },
+  "exchanges": [
+    {
+      "id": "command-1",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/commands",
+        "body": {
+          "expectedRunId": "R-CE31",
+          "requestId": "K1",
+          "command": "fan.on"
+        }
+      },
+      "expectedResponse": {
+        "status": 500,
+        "body": {
+          "runId": "R-CE31",
+          "sequence": 1,
+          "requestId": "K1",
+          "source": "controlled-command",
+          "command": "fan.on",
+          "receivedAt": 25,
+          "evaluatedAt": 25,
+          "changedAt": 25,
+          "observedAt": 25,
+          "stateBefore": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "clockBefore": {
+            "hasObservedOffHistory": false,
+            "lastOffObservedMs": null,
+            "hasModelReset": false,
+            "modelResetAtMs": null
+          },
+          "clocks": {},
+          "violatedBefore": [],
+          "outcome": "allow",
+          "reasonCode": "TRANSITION_ALLOWED",
+          "relatedRuleIds": [],
+          "failedGuardIds": [],
+          "evaluatedTransitionId": "switch-fan-on",
+          "candidateViolations": [],
+          "predictedState": {"windowOpen": false, "acOn": true, "fanOn": true},
+          "proposedReset": [],
+          "execution": "applied",
+          "attemptCount": 2,
+          "attempts": [
+            {
+              "ordinal": 1,
+              "target": "fan",
+              "command": "fan.on",
+              "sentAt": 25,
+              "acknowledgment": "accepted",
+              "changed": true
+            },
+            {
+              "ordinal": 2,
+              "target": "fan",
+              "command": "fan.on",
+              "sentAt": 25,
+              "acknowledgment": "accepted",
+              "changed": false
+            }
+          ],
+          "appliedTransitionId": "switch-fan-on",
+          "confirmedReset": [],
+          "resetConsistency": true,
+          "failureReason": "DUPLICATE_EXECUTION",
+          "runStatus": "halted",
+          "readStatus": "observed",
+          "observedState": {"windowOpen": false, "acOn": true, "fanOn": true},
+          "stateAfter": {"windowOpen": false, "acOn": true, "fanOn": true},
+          "violatedAfter": [],
+          "clockAfter": {
+            "hasObservedOffHistory": false,
+            "lastOffObservedMs": null,
+            "hasModelReset": false,
+            "modelResetAtMs": null
+          },
+          "lastProcessedAt": 25,
+          "lastStateWriteAt": 25,
+          "lastChangeAt": 25
+        }
+      },
+      "fixtureTimeMs": 25
+    },
+    {
+      "id": "manual-retry",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/commands",
+        "body": {
+          "expectedRunId": "R-CE31",
+          "requestId": "K1",
+          "command": "fan.on"
+        }
+      },
+      "expectedResponse": {
+        "sameAs": "command-1"
+      },
+      "expectedAdditionalEntries": 0,
+      "expectedAdditionalAttempts": 0,
+      "expectedAdditionalDecisions": 0
+    },
+    {
+      "id": "blocked",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/commands",
+        "body": {
+          "expectedRunId": "R-CE31",
+          "requestId": "K-new",
+          "command": "fan.on"
+        }
+      },
+      "expectedResponse": {
+        "status": 409,
+        "body": {
+          "code": "RUN_HALTED"
+        }
+      },
+      "expectedAdditionalEntries": 0,
+      "expectedAdditionalAttempts": 0,
+      "expectedAdditionalDecisions": 0
+    }
+  ],
+  "expectedHistory": {
+    "R-CE31": {
+      "schema": "home-history-p1-draft.1",
+      "caseId": "CE31",
+      "runId": "R-CE31",
+      "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
+      "mode": "Controlled",
+      "timeSource": "fixture-ms",
+      "runKind": "experiment",
+      "reference": {
+        "policy": "v1.6 RC4",
+        "caseId": "CE31",
+        "oracleHash": null
+      },
+      "model": {
+        "id": "smart-home",
+        "revision": "P1-example",
+        "semanticHash": null
+      },
+      "rules": [
+        {
+          "id": "window-ac",
+          "version": 1
+        }
+      ],
+      "build": {
+        "core": "fixture-core",
+        "adapter": "fixture-adapter",
+        "simulator": "fixture-simulator"
+      },
+      "entries": [
+        {
+          "runId": "R-CE31",
+          "sequence": 1,
+          "requestId": "K1",
+          "source": "controlled-command",
+          "command": "fan.on",
+          "receivedAt": 25,
+          "evaluatedAt": 25,
+          "changedAt": 25,
+          "observedAt": 25,
+          "stateBefore": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "clockBefore": {
+            "hasObservedOffHistory": false,
+            "lastOffObservedMs": null,
+            "hasModelReset": false,
+            "modelResetAtMs": null
+          },
+          "clocks": {},
+          "violatedBefore": [],
+          "outcome": "allow",
+          "reasonCode": "TRANSITION_ALLOWED",
+          "relatedRuleIds": [],
+          "failedGuardIds": [],
+          "evaluatedTransitionId": "switch-fan-on",
+          "candidateViolations": [],
+          "predictedState": {"windowOpen": false, "acOn": true, "fanOn": true},
+          "proposedReset": [],
+          "execution": "applied",
+          "attemptCount": 2,
+          "attempts": [
+            {
+              "ordinal": 1,
+              "target": "fan",
+              "command": "fan.on",
+              "sentAt": 25,
+              "acknowledgment": "accepted",
+              "changed": true
+            },
+            {
+              "ordinal": 2,
+              "target": "fan",
+              "command": "fan.on",
+              "sentAt": 25,
+              "acknowledgment": "accepted",
+              "changed": false
+            }
+          ],
+          "appliedTransitionId": "switch-fan-on",
+          "confirmedReset": [],
+          "resetConsistency": true,
+          "failureReason": "DUPLICATE_EXECUTION",
+          "runStatus": "halted",
+          "readStatus": "observed",
+          "observedState": {"windowOpen": false, "acOn": true, "fanOn": true},
+          "stateAfter": {"windowOpen": false, "acOn": true, "fanOn": true},
+          "violatedAfter": [],
+          "clockAfter": {
+            "hasObservedOffHistory": false,
+            "lastOffObservedMs": null,
+            "hasModelReset": false,
+            "modelResetAtMs": null
+          },
+          "lastProcessedAt": 25,
+          "lastStateWriteAt": 25,
+          "lastChangeAt": 25
+        }
+      ],
+      "runStatus": "halted"
+    }
+  }
+}

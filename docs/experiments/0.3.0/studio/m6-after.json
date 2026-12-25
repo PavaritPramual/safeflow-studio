@@ -1,0 +1,491 @@
+{
+  "caseId": "M6-AFTER",
+  "contract": "0.3.0-studio-draft.1",
+  "setup": {
+    "currentRunId": "R-M6-AFTER",
+    "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
+    "permission": "Validated experiment",
+    "fault": "omit-reset-confirmation-on-second-shutdown"
+  },
+  "exchanges": [
+    {
+      "id": "command-1",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/commands",
+        "body": {
+          "expectedRunId": "R-M6-AFTER",
+          "requestId": "K1",
+          "command": "ac.off"
+        }
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {
+          "runId": "R-M6-AFTER",
+          "sequence": 1,
+          "requestId": "K1",
+          "source": "controlled-command",
+          "command": "ac.off",
+          "receivedAt": 50,
+          "evaluatedAt": 50,
+          "changedAt": 50,
+          "observedAt": 50,
+          "stateBefore": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "clockBefore": {
+            "hasObservedOffHistory": false,
+            "lastOffObservedMs": null,
+            "hasModelReset": false,
+            "modelResetAtMs": null
+          },
+          "clocks": {},
+          "violatedBefore": [],
+          "outcome": "allow",
+          "reasonCode": "TRANSITION_ALLOWED",
+          "relatedRuleIds": [],
+          "failedGuardIds": [],
+          "evaluatedTransitionId": "switch-ac-off",
+          "candidateViolations": [],
+          "predictedState": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "proposedReset": ["acRestMs"],
+          "execution": "applied",
+          "attemptCount": 1,
+          "attempts": [
+            {
+              "ordinal": 1,
+              "target": "ac",
+              "command": "ac.off",
+              "sentAt": 50,
+              "acknowledgment": "accepted",
+              "changed": true
+            }
+          ],
+          "appliedTransitionId": "switch-ac-off",
+          "confirmedReset": ["acRestMs"],
+          "resetConsistency": true,
+          "failureReason": null,
+          "runStatus": "running",
+          "readStatus": "observed",
+          "observedState": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "stateAfter": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "violatedAfter": [],
+          "clockAfter": {
+            "hasObservedOffHistory": true,
+            "lastOffObservedMs": 50,
+            "hasModelReset": true,
+            "modelResetAtMs": 50
+          },
+          "lastProcessedAt": 50,
+          "lastStateWriteAt": 50,
+          "lastChangeAt": 50
+        }
+      },
+      "fixtureTimeMs": 50
+    },
+    {
+      "id": "command-2",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/commands",
+        "body": {
+          "expectedRunId": "R-M6-AFTER",
+          "requestId": "K2",
+          "command": "ac.on"
+        }
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {
+          "runId": "R-M6-AFTER",
+          "sequence": 2,
+          "requestId": "K2",
+          "source": "controlled-command",
+          "command": "ac.on",
+          "receivedAt": 180050,
+          "evaluatedAt": 180050,
+          "changedAt": 180050,
+          "observedAt": 180050,
+          "stateBefore": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "clockBefore": {
+            "hasObservedOffHistory": true,
+            "lastOffObservedMs": 50,
+            "hasModelReset": true,
+            "modelResetAtMs": 50
+          },
+          "clocks": {
+            "acRestMs": 180000
+          },
+          "violatedBefore": [],
+          "outcome": "allow",
+          "reasonCode": "TRANSITION_ALLOWED",
+          "relatedRuleIds": [],
+          "failedGuardIds": [],
+          "evaluatedTransitionId": "switch-ac-on",
+          "candidateViolations": [],
+          "predictedState": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "proposedReset": [],
+          "execution": "applied",
+          "attemptCount": 1,
+          "attempts": [
+            {
+              "ordinal": 1,
+              "target": "ac",
+              "command": "ac.on",
+              "sentAt": 180050,
+              "acknowledgment": "accepted",
+              "changed": true
+            }
+          ],
+          "appliedTransitionId": "switch-ac-on",
+          "confirmedReset": [],
+          "resetConsistency": true,
+          "failureReason": null,
+          "runStatus": "running",
+          "readStatus": "observed",
+          "observedState": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "stateAfter": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "violatedAfter": [],
+          "clockAfter": {
+            "hasObservedOffHistory": true,
+            "lastOffObservedMs": 50,
+            "hasModelReset": true,
+            "modelResetAtMs": 50
+          },
+          "lastProcessedAt": 180050,
+          "lastStateWriteAt": 180050,
+          "lastChangeAt": 180050
+        }
+      },
+      "fixtureTimeMs": 180050
+    },
+    {
+      "id": "command-3",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/commands",
+        "body": {
+          "expectedRunId": "R-M6-AFTER",
+          "requestId": "K3",
+          "command": "ac.off"
+        }
+      },
+      "expectedResponse": {
+        "status": 500,
+        "body": {
+          "runId": "R-M6-AFTER",
+          "sequence": 3,
+          "requestId": "K3",
+          "source": "controlled-command",
+          "command": "ac.off",
+          "receivedAt": 180100,
+          "evaluatedAt": 180100,
+          "changedAt": 180100,
+          "observedAt": 180100,
+          "stateBefore": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "clockBefore": {
+            "hasObservedOffHistory": true,
+            "lastOffObservedMs": 50,
+            "hasModelReset": true,
+            "modelResetAtMs": 50
+          },
+          "clocks": {
+            "acRestMs": 180050
+          },
+          "violatedBefore": [],
+          "outcome": "allow",
+          "reasonCode": "TRANSITION_ALLOWED",
+          "relatedRuleIds": [],
+          "failedGuardIds": [],
+          "evaluatedTransitionId": "switch-ac-off",
+          "candidateViolations": [],
+          "predictedState": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "proposedReset": ["acRestMs"],
+          "execution": "applied",
+          "attemptCount": 1,
+          "attempts": [
+            {
+              "ordinal": 1,
+              "target": "ac",
+              "command": "ac.off",
+              "sentAt": 180100,
+              "acknowledgment": "accepted",
+              "changed": true
+            }
+          ],
+          "appliedTransitionId": "switch-ac-off",
+          "confirmedReset": [],
+          "resetConsistency": false,
+          "failureReason": "RESET_DIVERGENCE",
+          "runStatus": "halted",
+          "readStatus": "observed",
+          "observedState": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "stateAfter": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "violatedAfter": [],
+          "clockAfter": {
+            "hasObservedOffHistory": true,
+            "lastOffObservedMs": 180100,
+            "hasModelReset": true,
+            "modelResetAtMs": 50
+          },
+          "lastProcessedAt": 180100,
+          "lastStateWriteAt": 180100,
+          "lastChangeAt": 180100
+        }
+      },
+      "fixtureTimeMs": 180100
+    },
+    {
+      "id": "manual-retry",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/commands",
+        "body": {
+          "expectedRunId": "R-M6-AFTER",
+          "requestId": "K3",
+          "command": "ac.off"
+        }
+      },
+      "expectedResponse": {
+        "sameAs": "command-3"
+      },
+      "expectedAdditionalEntries": 0,
+      "expectedAdditionalAttempts": 0,
+      "expectedAdditionalDecisions": 0
+    },
+    {
+      "id": "blocked",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/commands",
+        "body": {
+          "expectedRunId": "R-M6-AFTER",
+          "requestId": "K-new",
+          "command": "ac.off"
+        }
+      },
+      "expectedResponse": {
+        "status": 409,
+        "body": {
+          "code": "RUN_HALTED"
+        }
+      },
+      "expectedAdditionalEntries": 0,
+      "expectedAdditionalAttempts": 0,
+      "expectedAdditionalDecisions": 0
+    }
+  ],
+  "expectedHistory": {
+    "R-M6-AFTER": {
+      "schema": "home-history-p1-draft.1",
+      "caseId": "M6-AFTER",
+      "runId": "R-M6-AFTER",
+      "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
+      "mode": "Controlled",
+      "timeSource": "fixture-ms",
+      "runKind": "experiment",
+      "reference": {
+        "policy": "v1.6 RC4",
+        "caseId": "M6-AFTER",
+        "oracleHash": null
+      },
+      "model": {
+        "id": "smart-home",
+        "revision": "P1-example",
+        "semanticHash": null
+      },
+      "rules": [
+        {
+          "id": "window-ac",
+          "version": 1
+        }
+      ],
+      "build": {
+        "core": "fixture-core",
+        "adapter": "fixture-adapter",
+        "simulator": "fixture-simulator"
+      },
+      "entries": [
+        {
+          "runId": "R-M6-AFTER",
+          "sequence": 1,
+          "requestId": "K1",
+          "source": "controlled-command",
+          "command": "ac.off",
+          "receivedAt": 50,
+          "evaluatedAt": 50,
+          "changedAt": 50,
+          "observedAt": 50,
+          "stateBefore": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "clockBefore": {
+            "hasObservedOffHistory": false,
+            "lastOffObservedMs": null,
+            "hasModelReset": false,
+            "modelResetAtMs": null
+          },
+          "clocks": {},
+          "violatedBefore": [],
+          "outcome": "allow",
+          "reasonCode": "TRANSITION_ALLOWED",
+          "relatedRuleIds": [],
+          "failedGuardIds": [],
+          "evaluatedTransitionId": "switch-ac-off",
+          "candidateViolations": [],
+          "predictedState": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "proposedReset": ["acRestMs"],
+          "execution": "applied",
+          "attemptCount": 1,
+          "attempts": [
+            {
+              "ordinal": 1,
+              "target": "ac",
+              "command": "ac.off",
+              "sentAt": 50,
+              "acknowledgment": "accepted",
+              "changed": true
+            }
+          ],
+          "appliedTransitionId": "switch-ac-off",
+          "confirmedReset": ["acRestMs"],
+          "resetConsistency": true,
+          "failureReason": null,
+          "runStatus": "running",
+          "readStatus": "observed",
+          "observedState": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "stateAfter": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "violatedAfter": [],
+          "clockAfter": {
+            "hasObservedOffHistory": true,
+            "lastOffObservedMs": 50,
+            "hasModelReset": true,
+            "modelResetAtMs": 50
+          },
+          "lastProcessedAt": 50,
+          "lastStateWriteAt": 50,
+          "lastChangeAt": 50
+        },
+        {
+          "runId": "R-M6-AFTER",
+          "sequence": 2,
+          "requestId": "K2",
+          "source": "controlled-command",
+          "command": "ac.on",
+          "receivedAt": 180050,
+          "evaluatedAt": 180050,
+          "changedAt": 180050,
+          "observedAt": 180050,
+          "stateBefore": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "clockBefore": {
+            "hasObservedOffHistory": true,
+            "lastOffObservedMs": 50,
+            "hasModelReset": true,
+            "modelResetAtMs": 50
+          },
+          "clocks": {
+            "acRestMs": 180000
+          },
+          "violatedBefore": [],
+          "outcome": "allow",
+          "reasonCode": "TRANSITION_ALLOWED",
+          "relatedRuleIds": [],
+          "failedGuardIds": [],
+          "evaluatedTransitionId": "switch-ac-on",
+          "candidateViolations": [],
+          "predictedState": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "proposedReset": [],
+          "execution": "applied",
+          "attemptCount": 1,
+          "attempts": [
+            {
+              "ordinal": 1,
+              "target": "ac",
+              "command": "ac.on",
+              "sentAt": 180050,
+              "acknowledgment": "accepted",
+              "changed": true
+            }
+          ],
+          "appliedTransitionId": "switch-ac-on",
+          "confirmedReset": [],
+          "resetConsistency": true,
+          "failureReason": null,
+          "runStatus": "running",
+          "readStatus": "observed",
+          "observedState": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "stateAfter": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "violatedAfter": [],
+          "clockAfter": {
+            "hasObservedOffHistory": true,
+            "lastOffObservedMs": 50,
+            "hasModelReset": true,
+            "modelResetAtMs": 50
+          },
+          "lastProcessedAt": 180050,
+          "lastStateWriteAt": 180050,
+          "lastChangeAt": 180050
+        },
+        {
+          "runId": "R-M6-AFTER",
+          "sequence": 3,
+          "requestId": "K3",
+          "source": "controlled-command",
+          "command": "ac.off",
+          "receivedAt": 180100,
+          "evaluatedAt": 180100,
+          "changedAt": 180100,
+          "observedAt": 180100,
+          "stateBefore": {"windowOpen": false, "acOn": true, "fanOn": false},
+          "clockBefore": {
+            "hasObservedOffHistory": true,
+            "lastOffObservedMs": 50,
+            "hasModelReset": true,
+            "modelResetAtMs": 50
+          },
+          "clocks": {
+            "acRestMs": 180050
+          },
+          "violatedBefore": [],
+          "outcome": "allow",
+          "reasonCode": "TRANSITION_ALLOWED",
+          "relatedRuleIds": [],
+          "failedGuardIds": [],
+          "evaluatedTransitionId": "switch-ac-off",
+          "candidateViolations": [],
+          "predictedState": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "proposedReset": ["acRestMs"],
+          "execution": "applied",
+          "attemptCount": 1,
+          "attempts": [
+            {
+              "ordinal": 1,
+              "target": "ac",
+              "command": "ac.off",
+              "sentAt": 180100,
+              "acknowledgment": "accepted",
+              "changed": true
+            }
+          ],
+          "appliedTransitionId": "switch-ac-off",
+          "confirmedReset": [],
+          "resetConsistency": false,
+          "failureReason": "RESET_DIVERGENCE",
+          "runStatus": "halted",
+          "readStatus": "observed",
+          "observedState": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "stateAfter": {"windowOpen": false, "acOn": false, "fanOn": false},
+          "violatedAfter": [],
+          "clockAfter": {
+            "hasObservedOffHistory": true,
+            "lastOffObservedMs": 180100,
+            "hasModelReset": true,
+            "modelResetAtMs": 50
+          },
+          "lastProcessedAt": 180100,
+          "lastStateWriteAt": 180100,
+          "lastChangeAt": 180100
+        }
+      ],
+      "runStatus": "halted",
+      "modelStatus": "suspended"
+    }
+  }
+}

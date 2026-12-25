@@ -1,0 +1,425 @@
+{
+  "caseId": "CE29",
+  "contract": "0.3.0-studio-draft.1",
+  "setup": {
+    "currentRunId": "R0",
+    "scope": "same-process",
+    "permission": "Validated experiment"
+  },
+  "exchanges": [
+    {
+      "id": "read-initial",
+      "input": {
+        "method": "GET",
+        "path": "/api/v1/home/state"
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {
+          "windowOpen": false,
+          "acOn": true,
+          "fanOn": false,
+          "timeMs": 0,
+          "currentRunId": "R0"
+        }
+      }
+    },
+    {
+      "id": "open",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/events",
+        "body": {
+          "expectedRunId": "R0",
+          "requestId": "E1",
+          "type": "window.open"
+        }
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {"windowOpen": true, "acOn": true, "fanOn": false, "timeMs": 25}
+      },
+      "fixtureTimeMs": 25
+    },
+    {
+      "id": "snapshot",
+      "input": {
+        "method": "GET",
+        "path": "/api/v1/home/state"
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {
+          "windowOpen": true,
+          "acOn": true,
+          "fanOn": false,
+          "timeMs": 25,
+          "currentRunId": "R0"
+        }
+      }
+    },
+    {
+      "id": "lost",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/reset",
+        "body": {
+          "expectedRunId": "R0",
+          "resetToken": "Z1",
+          "requireRequestIds": true
+        }
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {
+          "createdRunId": "R1",
+          "currentRunId": "R1",
+          "replayed": false,
+          "isCurrent": true,
+          "state": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0}
+        }
+      },
+      "delivery": "lost-after-commit"
+    },
+    {
+      "id": "recover",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/reset",
+        "body": {
+          "expectedRunId": "R0",
+          "resetToken": "Z1",
+          "requireRequestIds": true
+        }
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {
+          "createdRunId": "R1",
+          "currentRunId": "R1",
+          "replayed": true,
+          "isCurrent": true,
+          "state": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0}
+        }
+      }
+    },
+    {
+      "id": "changed",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/reset",
+        "body": {
+          "expectedRunId": "R0",
+          "resetToken": "Z1",
+          "requireRequestIds": false
+        }
+      },
+      "expectedResponse": {
+        "status": 409,
+        "body": {
+          "code": "RESET_TOKEN_CONFLICT"
+        }
+      }
+    },
+    {
+      "id": "stale",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/reset",
+        "body": {
+          "expectedRunId": "R0",
+          "resetToken": "Z3",
+          "requireRequestIds": true
+        }
+      },
+      "expectedResponse": {
+        "status": 409,
+        "body": {
+          "code": "STALE_RUN"
+        }
+      }
+    },
+    {
+      "id": "next",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/reset",
+        "body": {
+          "expectedRunId": "R1",
+          "resetToken": "Z2",
+          "requireRequestIds": true
+        }
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {
+          "createdRunId": "R2",
+          "currentRunId": "R2",
+          "replayed": false,
+          "isCurrent": true,
+          "state": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0}
+        }
+      }
+    },
+    {
+      "id": "distinguish-current",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/events",
+        "body": {
+          "expectedRunId": "R2",
+          "requestId": "E2",
+          "type": "window.open"
+        }
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {"windowOpen": true, "acOn": true, "fanOn": false, "timeMs": 9}
+      },
+      "fixtureTimeMs": 9
+    },
+    {
+      "id": "old-token",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/reset",
+        "body": {
+          "expectedRunId": "R0",
+          "resetToken": "Z1",
+          "requireRequestIds": true
+        }
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {
+          "createdRunId": "R1",
+          "currentRunId": "R2",
+          "replayed": true,
+          "isCurrent": false,
+          "state": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0}
+        }
+      },
+      "fixturePermission": "revoked-for-new-runs"
+    },
+    {
+      "id": "stale-command",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/commands",
+        "body": {
+          "expectedRunId": "R1",
+          "requestId": "K1",
+          "command": "ac.off"
+        }
+      },
+      "expectedResponse": {
+        "status": 409,
+        "body": {
+          "code": "STALE_RUN"
+        }
+      }
+    },
+    {
+      "id": "current",
+      "input": {
+        "method": "GET",
+        "path": "/api/v1/home/state"
+      },
+      "expectedResponse": {
+        "status": 200,
+        "body": {
+          "windowOpen": true,
+          "acOn": true,
+          "fanOn": false,
+          "timeMs": 9,
+          "currentRunId": "R2"
+        }
+      }
+    }
+  ],
+  "expectedCreatedRuns": [
+    "R1",
+    "R2"
+  ],
+  "expectedCurrentRunId": "R2",
+  "expectedHistory": {
+    "R0": {
+      "schema": "home-history-p1-draft.1",
+      "caseId": "CE29",
+      "runId": "R0",
+      "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
+      "mode": "Controlled",
+      "timeSource": "fixture-ms",
+      "runKind": "experiment",
+      "reference": {
+        "policy": "v1.6 RC4",
+        "caseId": "CE29",
+        "oracleHash": null
+      },
+      "model": {
+        "id": "smart-home",
+        "revision": "P1-example",
+        "semanticHash": null
+      },
+      "rules": [
+        {
+          "id": "window-ac",
+          "version": 1
+        }
+      ],
+      "build": {
+        "core": "fixture-core",
+        "adapter": "fixture-adapter",
+        "simulator": "fixture-simulator"
+      },
+      "entries": [
+        {
+          "event": "window.open",
+          "requestId": "E1",
+          "sequence": 1,
+          "source": "external-event",
+          "stateAfter": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 25,
+            "windowOpen": true
+          },
+          "stateBefore": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 25,
+            "windowOpen": false
+          },
+          "runId": "R0",
+          "receivedAt": 25,
+          "evaluatedAt": 25,
+          "changedAt": 25,
+          "observedAt": 25,
+          "violatedBefore": [],
+          "violatedAfter": ["window-ac"],
+          "attemptCount": 0,
+          "attempts": [],
+          "lastProcessedAt": 25,
+          "lastStateWriteAt": 25,
+          "lastChangeAt": 25,
+          "clockAfter": {
+            "hasObservedOffHistory": false,
+            "lastOffObservedMs": null,
+            "hasModelReset": false,
+            "modelResetAtMs": null
+          }
+        }
+      ],
+      "runStatus": "completed",
+      "initialClock": {
+        "hasObservedOffHistory": false,
+        "lastOffObservedMs": null,
+        "hasModelReset": false,
+        "modelResetAtMs": null
+      }
+    },
+    "R1": {
+      "schema": "home-history-p1-draft.1",
+      "caseId": "CE29",
+      "runId": "R1",
+      "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
+      "mode": "Controlled",
+      "timeSource": "fixture-ms",
+      "runKind": "experiment",
+      "reference": {
+        "policy": "v1.6 RC4",
+        "caseId": "CE29",
+        "oracleHash": null
+      },
+      "model": {
+        "id": "smart-home",
+        "revision": "P1-example",
+        "semanticHash": null
+      },
+      "rules": [
+        {
+          "id": "window-ac",
+          "version": 1
+        }
+      ],
+      "build": {
+        "core": "fixture-core",
+        "adapter": "fixture-adapter",
+        "simulator": "fixture-simulator"
+      },
+      "entries": [],
+      "runStatus": "completed",
+      "initialClock": {
+        "hasObservedOffHistory": false,
+        "lastOffObservedMs": null,
+        "hasModelReset": false,
+        "modelResetAtMs": null
+      }
+    },
+    "R2": {
+      "schema": "home-history-p1-draft.1",
+      "caseId": "CE29",
+      "runId": "R2",
+      "initialState": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 0},
+      "mode": "Controlled",
+      "timeSource": "fixture-ms",
+      "runKind": "experiment",
+      "reference": {
+        "policy": "v1.6 RC4",
+        "caseId": "CE29",
+        "oracleHash": null
+      },
+      "model": {
+        "id": "smart-home",
+        "revision": "P1-example",
+        "semanticHash": null
+      },
+      "rules": [
+        {
+          "id": "window-ac",
+          "version": 1
+        }
+      ],
+      "build": {
+        "core": "fixture-core",
+        "adapter": "fixture-adapter",
+        "simulator": "fixture-simulator"
+      },
+      "entries": [
+        {
+          "event": "window.open",
+          "requestId": "E2",
+          "sequence": 1,
+          "source": "external-event",
+          "stateAfter": {"windowOpen": true, "acOn": true, "fanOn": false, "timeMs": 9},
+          "stateBefore": {"windowOpen": false, "acOn": true, "fanOn": false, "timeMs": 9},
+          "runId": "R2",
+          "receivedAt": 9,
+          "evaluatedAt": 9,
+          "changedAt": 9,
+          "observedAt": 9,
+          "violatedBefore": [],
+          "violatedAfter": ["window-ac"],
+          "attemptCount": 0,
+          "attempts": [],
+          "lastProcessedAt": 9,
+          "lastStateWriteAt": 9,
+          "lastChangeAt": 9,
+          "clockAfter": {
+            "hasObservedOffHistory": false,
+            "lastOffObservedMs": null,
+            "hasModelReset": false,
+            "modelResetAtMs": null
+          }
+        }
+      ],
+      "runStatus": "running",
+      "initialClock": {
+        "hasObservedOffHistory": false,
+        "lastOffObservedMs": null,
+        "hasModelReset": false,
+        "modelResetAtMs": null
+      }
+    }
+  }
+}
