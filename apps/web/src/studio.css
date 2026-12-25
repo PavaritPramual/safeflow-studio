@@ -466,6 +466,7 @@ dt {
 .result[data-outcome='allow'] {
   color: var(--green);
 }
+.result[data-outcome='halted'],
 .result[data-outcome='deny'] {
   color: var(--red);
 }
@@ -670,7 +671,7 @@ dt {
 }
 .record-body .run-decision {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px 32px;
 }
 .record-body .run-decision p,
@@ -680,8 +681,17 @@ dt {
 }
 .record-body .run-decision .compare-wrap {
   grid-column: 2;
-  grid-row: 3;
   min-width: 0;
+}
+.experiment-current,
+.home-dashboard > a,
+.run-decision .home-error,
+.experiment-run code {
+  overflow-wrap: anywhere;
+}
+.run-decision .home-error {
+  color: var(--red);
+  font-weight: 500;
 }
 .record-body .run-decision .facts {
   grid-column: 1;

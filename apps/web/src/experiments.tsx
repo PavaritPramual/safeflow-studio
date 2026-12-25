@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import type { HomeState } from '../../../packages/contracts/home'
 import { DeviceMonitor } from './home-dashboard'
 import { isHomeState } from './home-state'
-import { Decision, isEntry, readRun, runHistoryUrl, type RunEntry } from './run-history'
+import { Decision, readRun, runHistoryUrl, type RunEntry } from './run-history'
+import { readSnapshot, sameEvidence } from './simulator'
 
 const api = '/api/v1/home'
 
-type Experiment = { runId: string; home: HomeState; entries: number; last?: RunEntry; halted?: boolean }
+type Experiment = { runId: string; home: HomeState | null; entries: RunEntry[]; halted?: boolean }
 type Command = 'ac.off' | 'fan.on'
 type Action = Command | 'reset' | 'window.open' | 'window.close'
+type Reset = { expectedRunId: string; resetToken: string; requireRequestIds: true }
 
 class RunConflict extends Error {}
 
-async function post(path: string, body: object, signal: AbortSignal): Promise<unknown> {
+async function post(path: string, body: object, signal: AbortSignal) {
   const response = await fetch(api + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -23,24 +25,72 @@ async function post(path: string, body: object, signal: AbortSignal): Promise<un
   if (!response.ok && !(path === '/commands' && response.status === 500))
     throw new Error('Simulator request failed')
   const payload: unknown = await response.json()
-  if (path === '/commands') {
-    if (
-      !isEntry(payload) ||
-      payload.source !== 'controlled-command' ||
-      !payload.execution ||
-      !payload.observedState ||
-      !payload.model ||
-      !payload.rules ||
-      !payload.reasonCode ||
-      (payload.outcome === 'allow' && !payload.predictedState) ||
-      (payload.outcome !== 'allow' && payload.execution !== 'skipped') ||
-      (payload.outcome === 'allow' && payload.execution === 'skipped')
-    )
+  return { payload, status: response.status }
+}
+
+async function start(body: Reset, signal: AbortSignal) {
+  const { payload } = await post('/reset', body, signal)
+  if (!payload || typeof payload !== 'object' ||
+      !('createdRunId' in payload && typeof payload.createdRunId === 'string' && payload.createdRunId.trim()) ||
+      !('currentRunId' in payload && typeof payload.currentRunId === 'string' && payload.currentRunId.trim()) ||
+      !('isCurrent' in payload && payload.isCurrent === (payload.currentRunId === payload.createdRunId)) ||
+      !('replayed' in payload && typeof payload.replayed === 'boolean') ||
+      !('state' in payload && isHomeState(payload.state)) ||
+      payload.createdRunId === body.expectedRunId)
+    throw new Error('Invalid reset response')
+
+  // A recovered reset describes the original creation, never the latest state.
+  const id = payload.createdRunId
+  const history = await readRun(id, signal)
+  const current = await readSnapshot(signal)
+  if (!payload.isCurrent || id !== current.runId) return { previous: id, current }
+  if (!history || !sameEvidence(history.initialState, payload.state))
+    throw new Error('Unconfirmed reset')
+  const last = history.entries.at(-1)
+  if (!sameEvidence(last ? last.stateAfter : history.initialState, current.home))
+    throw new Error('Unconfirmed state')
+  return { run: { ...current, entries: history.entries, halted: history.halted } }
+}
+
+async function apply(run: Experiment, action: Exclude<Action, 'reset'>, signal: AbortSignal) {
+  const requestId = crypto.randomUUID()
+  const command = action === 'fan.on' || action === 'ac.off'
+  const { payload, status } = await post(command ? '/commands' : '/events', {
+    ...(command ? { command: action } : { type: action }),
+    expectedRunId: run.runId, requestId,
+  }, signal)
+  const history = await readRun(run.runId, signal)
+  const entry = history?.entries.at(-1)
+  if (!history || !entry || entry.requestId !== requestId ||
+      !sameEvidence(history.entries.slice(0, -1), run.entries))
+    throw new Error('Unconfirmed history')
+
+  if (command) {
+    if (entry.source !== 'controlled-command' ||
+        !('runId' in entry) || entry.runId !== run.runId || entry.command !== action ||
+        !sameEvidence(entry, payload) || !entry.execution || !entry.reasonCode ||
+        !entry.model || !entry.rules || !('observedState' in entry) ||
+        (entry.outcome === 'allow' ? !entry.predictedState : entry.execution !== 'skipped'))
       throw new Error('Incomplete command')
-    const failure = payload.outcome === 'invalid' || payload.execution === 'predictionMismatch'
-    if (response.status !== (failure ? 500 : 200)) throw new Error('Inconsistent command status')
+    const halted = entry.runStatus === 'halted' || entry.execution === 'predictionMismatch' ||
+      entry.execution === 'unknown' || entry.execution === 'failed'
+    if (halted !== !!history.halted ||
+        (entry.outcome === 'allow' && entry.execution === 'skipped' && !halted) ||
+        (!!entry.failureReason && !halted) ||
+        status !== (halted || entry.outcome === 'invalid' ? 500 : 200))
+      throw new Error('Inconsistent command status')
+  } else if (entry.source !== 'external-event' || entry.event !== action ||
+             !sameEvidence(entry.stateAfter, payload)) {
+    throw new Error('Unconfirmed event')
   }
-  return payload
+
+  // A failed read has no current device state. Keep the failure evidence visible.
+  if (entry.stateAfter) {
+    const current = await readSnapshot(signal)
+    if (current.runId !== run.runId || !sameEvidence(entry.stateAfter, current.home))
+      throw new RunConflict()
+  }
+  return { runId: run.runId, home: entry.stateAfter, entries: history.entries, halted: history.halted }
 }
 
 export function Experiments() {
@@ -48,7 +98,11 @@ export function Experiments() {
   const [run, setRun] = useState<Experiment>()
   const [pending, setPending] = useState<Action>()
   const [error, setError] = useState<string>()
+  const [previous, setPrevious] = useState<string>()
+  const [current, setCurrent] = useState<Awaited<ReturnType<typeof readSnapshot>>>()
+  const reset = useRef<Reset | null>(null)
   const active = useRef<AbortController | null>(null)
+  const last = run?.entries.at(-1)
 
   useEffect(() => () => active.current?.abort(), [])
 
@@ -59,103 +113,42 @@ export function Experiments() {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
     setPending(action)
     setError(undefined)
+    setPrevious(undefined)
+    setCurrent(undefined)
     try {
       if (action === 'reset') {
-        const result = await post('/reset', { requireRequestIds: true }, signal)
-        if (
-          typeof result !== 'object' ||
-          result === null ||
-          !('runId' in result && typeof result.runId === 'string' && result.runId.trim()) ||
-          !('state' in result && isHomeState(result.state))
-        )
-          throw new Error('Invalid reset response')
-        if (!controller.signal.aborted) setRun({ runId: result.runId, home: result.state, entries: 0 })
+        reset.current ??= {
+          expectedRunId: (await readSnapshot(signal)).runId,
+          resetToken: crypto.randomUUID(),
+          requireRequestIds: true,
+        }
+        const result = await start(reset.current, signal)
+        signal.throwIfAborted()
+        reset.current = null
+        setRun(result.run)
+        if (result.current) {
+          setPrevious(result.previous)
+          setCurrent(result.current)
+          setError('Another run is active. The recovered run is read-only.')
+        }
       } else if (run) {
-        const requestId = crypto.randomUUID()
-        if (action === 'fan.on' || action === 'ac.off') {
-          const reply = await post(
-            '/commands',
-            { command: action, expectedRunId: run.runId, requestId },
-            signal,
-          )
-          if (
-            !isEntry(reply) ||
-            reply.source !== 'controlled-command' ||
-            reply.command !== action ||
-            reply.requestId !== requestId ||
-            !('runId' in reply) ||
-            reply.runId !== run.runId ||
-            reply.sequence !== run.entries + 1
-          )
-            throw new Error('Invalid command response')
-          const history = await readRun(run.runId, signal)
-          const entry = history?.entries[run.entries]
-          if (
-            !history ||
-            history.entries.length !== run.entries + 1 ||
-            !entry ||
-            entry.source !== 'controlled-command' ||
-            entry.requestId !== requestId ||
-            entry.command !== reply.command ||
-            entry.outcome !== reply.outcome ||
-            !('runId' in entry) ||
-            entry.runId !== run.runId ||
-            entry.reasonCode !== reply.reasonCode ||
-            entry.reason !== reply.reason ||
-            entry.ruleId !== reply.ruleId ||
-            JSON.stringify(entry.model) !== JSON.stringify(reply.model) ||
-            JSON.stringify(entry.rules) !== JSON.stringify(reply.rules) ||
-            JSON.stringify(entry.predictedState) !== JSON.stringify(reply.predictedState) ||
-            JSON.stringify(entry.observedState) !== JSON.stringify(reply.observedState) ||
-            JSON.stringify(entry.stateBefore) !== JSON.stringify(reply.stateBefore) ||
-            (entry.execution === 'predictionMismatch' && !history.halted) ||
-            entry.execution !== reply.execution ||
-            entry.stateAfter.timeMs !== reply.stateAfter.timeMs ||
-            entry.stateAfter.acOn !== reply.stateAfter.acOn ||
-            entry.stateAfter.fanOn !== reply.stateAfter.fanOn ||
-            entry.stateAfter.windowOpen !== reply.stateAfter.windowOpen
-          )
-            throw new Error('Unconfirmed command')
-          if (!controller.signal.aborted)
-            setRun({
-              runId: run.runId,
-              home: entry.stateAfter,
-              entries: entry.sequence,
-              last: entry,
-              halted: history.halted || entry.execution === 'predictionMismatch',
-            })
-          return
-        }
-        const home = await post('/events', { type: action, expectedRunId: run.runId, requestId }, signal)
-        if (!isHomeState(home)) throw new Error('Invalid event response')
-        const history = await readRun(run.runId, signal)
-        const entry = history?.entries[run.entries]
-        if (
-          history?.entries.length !== run.entries + 1 ||
-          entry?.sequence !== run.entries + 1 ||
-          entry.requestId !== requestId ||
-          entry.source !== 'external-event' ||
-          entry.event !== action ||
-          entry.stateAfter.windowOpen !== home.windowOpen ||
-          entry.stateAfter.acOn !== home.acOn ||
-          entry.stateAfter.fanOn !== home.fanOn ||
-          entry.stateAfter.timeMs !== home.timeMs
-        ) {
-          throw new Error('Event not confirmed in this run')
-        }
-        if (!controller.signal.aborted) setRun({ runId: run.runId, home, entries: run.entries + 1 })
+        const updated = await apply(run, action, signal)
+        signal.throwIfAborted()
+        setRun(updated)
       }
     } catch (cause) {
       if (controller.signal.aborted) return
       if (cause instanceof RunConflict) {
+        reset.current = null
+        const snapshot = await readSnapshot(signal).catch(() => undefined)
+        if (controller.signal.aborted) return
+        setCurrent(snapshot)
         setError('This run no longer accepts events. View its history or start a new run.')
-        return
-      }
-      setError(
-        action === 'reset'
+      } else {
+        setError(action === 'reset'
           ? 'Could not confirm a new run. Check that the Rust API is running and try again.'
-          : 'Could not confirm the operation in this run. View its history or start a new run.',
-      )
+          : 'Could not confirm the operation in this run. View its history or start a new run.')
+      }
     } finally {
       active.current = null
       if (!controller.signal.aborted) setPending(undefined)
@@ -171,7 +164,7 @@ export function Experiments() {
           disabled={!!pending}
           onClick={() => void perform('reset')}
         >
-          Start new run
+          {error && reset.current ? 'Retry reset' : 'Start new run'}
         </button>
       </header>
       {pending && <p role="status">{pending === 'reset' ? 'Starting run…' : 'Confirming operation…'}</p>}
@@ -179,6 +172,13 @@ export function Experiments() {
         <p className="home-error" role="alert">
           {error}
         </p>
+      )}
+      {previous && <a href={runHistoryUrl(previous)}>Recovered run · {previous}</a>}
+      {current && (
+        <section className="experiment-current" aria-label="Current run">
+          <p>Current run · <code>{current.runId}</code> (read-only)</p>
+          <DeviceMonitor home={current.home} />
+        </section>
       )}
       {run && (
         <>
@@ -191,18 +191,18 @@ export function Experiments() {
           {error && <p>Last confirmed state</p>}
           <div className="experiment-grid">
             <div>
-              <DeviceMonitor
+              {run.home ? <DeviceMonitor
                 home={run.home}
                 windowControl={
                   <button
                     className="studio-button window-button"
                     disabled={!!pending || !!error || run.halted}
-                    onClick={() => void perform(run.home.windowOpen ? 'window.close' : 'window.open')}
+                    onClick={() => void perform(run.home?.windowOpen ? 'window.close' : 'window.open')}
                   >
                     {run.home.windowOpen ? 'Close window' : 'Open window'}
                   </button>
                 }
-              />
+              /> : <p role="status">Current device state unknown</p>}
               <div className="send">
                 <label htmlFor="proposal">Controlled command</label>
                 <select
@@ -223,13 +223,13 @@ export function Experiments() {
                 </button>
               </div>
             </div>
-            {run.last?.source === 'controlled-command' && (
+            {last?.source === 'controlled-command' && (
               <section className="home-monitor" aria-label="Latest decision">
                 <div className="monitor-header">
                   <h2>Latest decision</h2>
-                  <code>#{run.last.sequence}</code>
+                  <code>#{last.sequence}</code>
                 </div>
-                <Decision entry={run.last} />
+                <Decision entry={last} />
               </section>
             )}
           </div>

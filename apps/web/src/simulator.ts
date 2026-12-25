@@ -43,3 +43,27 @@ export function useHome() {
     refetchIntervalInBackground: false,
   })
 }
+
+// Compare parsed JSON without discarding extra evidence or reordering arrays.
+export function sameEvidence(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+  if (Array.isArray(a) || Array.isArray(b))
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length &&
+      a.every((value, index) => sameEvidence(value, b[index]))
+  return Object.keys(a).length === Object.keys(b).length &&
+    Object.entries(a).every(([key, value]) =>
+      Object.hasOwn(b, key) && sameEvidence(value, (b as Record<string, unknown>)[key]),
+    )
+}
+
+export async function readSnapshot(signal: AbortSignal) {
+  const response = await fetch('/api/v1/home/snapshot', { signal, cache: 'no-store' })
+  if (!response.ok) throw new Error('Snapshot unavailable')
+  const data: unknown = await response.json()
+  if (!data || typeof data !== 'object' ||
+      !('currentRunId' in data && typeof data.currentRunId === 'string' && data.currentRunId.trim()) ||
+      !('state' in data && isHomeState(data.state)))
+    throw new Error('Invalid snapshot')
+  return { runId: data.currentRunId, home: data.state }
+}
