@@ -1,19 +1,89 @@
+.board-zoom {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.board-zoom button {
+  border: none;
+  border-radius: 0;
+  padding: 0 8px;
+  height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.board-zoom button:first-child {
+  border-right: 1px solid var(--line);
+}
+.board-zoom button:focus-visible {
+  outline-offset: -2px;
+}
+.board .react-flow__viewport-portal {
+  z-index: -1;
+  pointer-events: none;
+}
+.drag-guides,
+.drag-guides > div {
+  pointer-events: none;
+  position: absolute;
+  color: var(--accent);
+}
+.tile-origin {
+  border: 1px dashed currentColor;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  border-radius: 7px;
+}
+.guide-x {
+  top: -10000px;
+  height: 20000px;
+  border-left: 1px dashed currentColor;
+}
+.guide-y {
+  left: -10000px;
+  width: 20000px;
+  border-top: 1px dashed currentColor;
+}
+.nudge {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.nudge output {
+  margin-left: auto;
+  font: 13px 'Geist Mono Variable', monospace;
+}
+
 /* Device board and the shared WAF decoder */
-.board .react-flow {
-  --xy-background-color: var(--panel);
+.theme-toggle {
+  margin-left: auto;
 }
 .board .toolbar {
-  min-height: 54px;
+  min-height: 48px;
+  padding-block: 6px;
+}
+.board .toolbar h2 {
+  font-size: 16px;
+}
+.board .toolbar label {
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+  gap: 8px;
+  cursor: pointer;
+}
+.board .toolbar input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  cursor: pointer;
 }
 .toolbar .state-code {
   margin-left: auto;
 }
 .state-code {
   padding: 5px 9px;
-  border-color: transparent;
-  border-radius: 8px;
-  color: var(--accent);
-  background: var(--tint);
+  border-radius: 6px;
 }
 .state-code code,
 .state-key h2 code {
@@ -26,7 +96,7 @@
   font-size: 11px;
   letter-spacing: 0.06em;
   font-weight: 650;
-  color: var(--accent);
+  color: var(--fg);
 }
 .state-code svg {
   width: 15px;
@@ -38,14 +108,14 @@
   width: min(410px, 92vw);
   padding: 20px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 8px;
   box-shadow: 0 24px 100px #10204533;
 }
 .state-key h2 {
   font-size: 18px;
 }
 .state-key h2 code {
-  color: var(--accent);
+  color: var(--fg);
   padding-inline-start: 6px;
 }
 .state-key p, .state-key small, .monitor-time, .recent-runs p {
@@ -76,18 +146,15 @@
   background: var(--panel);
 }
 .bit-row code[data-active="true"] {
-  background: var(--accent);
+  background: var(--fg);
   color: var(--bg);
 }
 
 /* Experiment setup and links back to confirmed runs */
-.run-guide, .decision-ready {
-  background: linear-gradient(125deg, var(--tint), var(--bg) 75%);
-}
 .guide-icon {
   width: 34px;
   height: 34px;
-  color: var(--accent);
+  color: var(--fg);
   margin-bottom: 12px;
 }
 .run-guide h2, .decision-ready h2 {
@@ -106,7 +173,7 @@
 }
 .run-guide li::marker {
   font-weight: 600;
-  color: var(--accent);
+  color: var(--fg);
 }
 .recent-runs {
   margin-top: 24px;
@@ -171,7 +238,7 @@
 .step-evidence summary {
   cursor: pointer;
   width: fit-content;
-  color: var(--accent);
+  color: var(--fg);
   font-weight: 550;
   padding-block: 6px;
 }
@@ -181,7 +248,7 @@
   gap: 14px 20px;
   margin-top: 6px;
   background: var(--panel);
-  border-radius: 9px;
+  border-radius: 8px;
   padding: 16px;
   overflow-wrap: anywhere;
 }
@@ -197,6 +264,13 @@
   }
   .history-tools select {
     max-width: 38%;
+  }
+  .theme-toggle {
+    margin-left: 0;
+  }
+  .board .toolbar label {
+    padding-left: 8px;
+    gap: 5px;
   }
   .connection {
     gap: 6px;

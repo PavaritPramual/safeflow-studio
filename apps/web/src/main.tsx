@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactFlowProvider } from '@xyflow/react'
-import { FlaskConical, History, House, LayoutGrid, Moon, PanelLeft, Sun, Workflow, X } from 'lucide-react'
+import { FlaskConical, History, House, LayoutGrid, Moon, Menu, Sun, Workflow, X } from 'lucide-react'
 import { RuleEditor } from './rule-editor'
 import { HomeDashboard } from './home-dashboard'
 import { Experiments } from './experiments'
@@ -48,6 +48,12 @@ function Studio() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     remember('theme', dark ? 'dark' : 'light')
   }, [dark])
+  const connection = (
+    <div className="connection" title={status} aria-label={status}>
+      <i data-ok={!!home.data && !home.isError} />
+      <span>{status}</span>
+    </div>
+  )
   const nav = (
     <>
       <div className="brand">
@@ -84,7 +90,10 @@ function Studio() {
   )
   return (
     <div className="studio" data-compact={compact}>
-      <aside className="sidebar desktop">{nav}</aside>
+      <aside className="sidebar desktop">
+        {nav}
+        {connection}
+      </aside>
       <dialog
         ref={drawer}
         className="mobile-nav"
@@ -113,17 +122,14 @@ function Studio() {
               }
             }}
           >
-            <PanelLeft />
+            <Menu />
           </button>
           <span className="home-name">
             <House /> Standard Home
           </span>
-          <div className="connection" title={status}>
-            <i data-ok={!!home.data && !home.isError} />
-            <span>{status}</span>
-          </div>
+          {connection}
           <button
-            className="plain"
+            className="plain theme-toggle"
             aria-label={dark ? 'Light mode' : 'Dark mode'}
             onClick={() => setDark(!dark)}
           >
