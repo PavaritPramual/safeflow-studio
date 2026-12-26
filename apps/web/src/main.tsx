@@ -15,6 +15,7 @@ import '@xyflow/react/dist/style.css'
 import './studio.css'
 import './workspace.css'
 import './experimental-home.css'
+import './rule-editor.css'
 
 const pages = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
@@ -31,7 +32,7 @@ function Studio() {
   const drawer = useRef<HTMLDialogElement>(null)
   const route = new URL(url)
   const page = pages.find((item) => item.path === route.pathname) ?? pages[0]
-  const draft = route.pathname === '/dashboard' && route.searchParams.get('home') === 'experimental'
+  const draft = ['/dashboard', '/rules'].includes(route.pathname) && route.searchParams.get('home') === 'experimental'
   const [edit, setEdit] = useState(false)
   const home = useHome(!draft)
   const status = home.isError ? 'API offline' : home.data ? 'API connected' : 'Connecting…'
@@ -86,11 +87,11 @@ function Studio() {
       </div>
       <nav aria-label="Studio">
         {pages.map(({ label, icon: Icon, path }) => {
-          const target = draft && path === '/dashboard' ? draftPath : path
-          const standard = draft && path !== '/dashboard'
+          const standard = draft && (path === '/experiments' || path === '/run-history')
+          const target = !draft || standard ? path : path === '/dashboard' ? draftPath : '/rules?home=experimental'
           return (
             <div key={path}>
-              {draft && path === '/rules' && <span className="standard-links">Standard Home</span>}
+              {draft && path === '/experiments' && <span className="standard-links">Standard Home</span>}
               <a
                 href={target}
                 title={standard ? label + ' · Standard Home' : label}
@@ -148,8 +149,8 @@ function Studio() {
           >
             <Menu />
           </button>
-          {page.path === '/dashboard' ? (
-            <HomePicker draft={draft} navigate={navigate} />
+          {page.path === '/dashboard' || page.path === '/rules' ? (
+            <HomePicker draft={draft} navigate={(path) => navigate(path.replace('/dashboard', page.path))} />
           ) : (
             <span className="home-name"><House /> Standard Home</span>
           )}
@@ -174,8 +175,8 @@ function Studio() {
           {page.path === '/experiments' && <Experiments />}
           {page.path === '/run-history' && <RunHistoryPage />}
           {page.path === '/rules' && (
-            <ReactFlowProvider>
-              <RuleEditor />
+            <ReactFlowProvider key={String(draft)}>
+              <RuleEditor experimental={draft} />
             </ReactFlowProvider>
           )}
         </main>

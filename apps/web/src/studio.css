@@ -253,7 +253,7 @@ main {
 }
 .board,
 .home-monitor,
-.editor .canvas {
+.rule-workspace {
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
@@ -508,17 +508,6 @@ dt {
   font-weight: 500;
   color: var(--muted);
 }
-.editor .toolbar {
-  padding: 8px 0;
-  border: none;
-  gap: 6px;
-}
-.editor .canvas {
-  min-height: 330px;
-}
-.editor .home-header {
-  margin: 0 0 10px;
-}
 .tool-state .react-flow__pane,
 .tool-transition .react-flow__node {
   cursor: crosshair;
@@ -560,33 +549,6 @@ dt {
 }
 .state-node:hover .react-flow__handle {
   opacity: 1;
-}
-.react-flow__edge-text {
-  fill: var(--fg);
-  font:
-    13px 'Geist Mono Variable',
-    monospace;
-}
-.react-flow__edge-textbg {
-  fill: var(--bg);
-}
-.properties {
-  position: absolute;
-  z-index: 5;
-  right: 12px;
-  top: 12px;
-  padding: 16px;
-  display: grid;
-  gap: 10px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--bg);
-  width: 220px;
-}
-.properties label {
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
 }
 @media (max-width: 1000px) {
   .experiment-grid {
@@ -634,13 +596,6 @@ dt {
   .run-device-states div {
     display: flex;
     justify-content: space-between;
-  }
-  .properties {
-    top: auto;
-    bottom: 6px;
-    right: 6px;
-    max-width: 95%;
-    padding: 9px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

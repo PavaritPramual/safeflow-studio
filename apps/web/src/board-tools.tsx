@@ -4,25 +4,31 @@ import { Maximize, Minus, Plus } from 'lucide-react'
 import type { devices } from './simulator'
 
 export const boardFit = { padding: 0.16, maxZoom: 1.1 }
+export const diagramFit = { padding: 0.28, maxZoom: 1.1 }
 export const minZoom = 0.15
 
-export function BoardZoom() {
-  const { fitView, zoomIn, zoomOut, zoomTo } = useReactFlow()
+export function BoardZoom({ diagram = false }: { diagram?: boolean }) {
+  const { fitView, getNodes, zoomIn, zoomOut, zoomTo } = useReactFlow()
   const { zoom } = useViewport()
   const width = useStore((state) => state.width)
   const height = useStore((state) => state.height)
   const count = useStore((state) => state.nodes.length)
   // The same board can span tablet and phone sizes without remounting.
   useEffect(() => {
-    if (width && height) void fitView(boardFit)
-  }, [width, height, count, fitView])
+    if (!diagram && width && height) void fitView(boardFit)
+  }, [width, height, count, fitView, diagram])
+  // Keep placement stable while drawing. Reframe only when the available width changes.
+  useEffect(() => {
+    if (diagram && width && getNodes().length) void fitView(diagramFit)
+  }, [width, diagram, getNodes, fitView])
 
   return (
-    <Panel position="bottom-left" className="board-zoom" role="group" aria-label="Board zoom">
-      <button title="Fit view" aria-label="Fit view" onClick={() => void fitView(boardFit)}>
+    <Panel position="bottom-left" className="board-zoom" role="group" aria-label={diagram ? 'Diagram zoom' : 'Board zoom'}>
+      <button title="Fit view" aria-label="Fit view" disabled={!count}
+        onClick={() => void fitView(diagram ? diagramFit : boardFit)}>
         <Maximize />
       </button>
-      <button aria-label="Zoom out" disabled={zoom <= minZoom} onClick={() => void zoomOut()}>
+      <button aria-label="Zoom out" disabled={zoom <= (diagram ? 0.2 : minZoom)} onClick={() => void zoomOut()}>
         <Minus />
       </button>
       <button title="Reset zoom" aria-label="Reset zoom" onClick={() => void zoomTo(1)}>
