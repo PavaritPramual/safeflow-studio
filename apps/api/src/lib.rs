@@ -15,8 +15,8 @@ use serde_json::{Map, Value};
 
 use decision::{Decision, DecisionRequest, HomeCommand};
 use home::{
-    CommandEntry, Execution, HomeState, RequestIds, Reset, RunHistory, Simulator, WindowEvent,
-    WriteError,
+    CommandEntry, Execution, HomeState, RequestIds, ResetError, ResetRequest, RunHistory,
+    Simulator, Snapshot, WindowEvent, WriteError,
 };
 
 #[derive(Clone)]
@@ -31,7 +31,7 @@ impl AppState {
         self.simulator.lock().map_err(|_| {
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                Json(ErrorBody {
+                Json(ErrorBody::Message {
                     message: "Home simulator unavailable.",
                 }),
             )
@@ -40,8 +40,10 @@ impl AppState {
 }
 
 #[derive(serde::Serialize)]
-struct ErrorBody {
-    message: &'static str,
+#[serde(untagged)]
+enum ErrorBody {
+    Message { message: &'static str },
+    Conflict { code: &'static str },
 }
 
 type ApiError = (StatusCode, Json<ErrorBody>);
@@ -51,13 +53,6 @@ type ApiError = (StatusCode, Json<ErrorBody>);
 struct EventRequest {
     #[serde(rename = "type")]
     event: WindowEvent,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ResetRequest {
-    #[serde(default, rename = "requireRequestIds")]
-    require_request_ids: bool,
 }
 
 #[derive(Deserialize)]
@@ -73,7 +68,7 @@ type JsonObject = Result<Json<Map<String, Value>>, JsonRejection>;
 fn invalid_json() -> ApiError {
     (
         StatusCode::BAD_REQUEST,
-        Json(ErrorBody {
+        Json(ErrorBody::Message {
             message: "Invalid JSON request.",
         }),
     )
@@ -85,21 +80,43 @@ fn parse_object<T: DeserializeOwned>(object: Map<String, Value>) -> Result<T, Ap
 
 fn write_error(error: WriteError) -> ApiError {
     let (status, message) = match error {
+        WriteError::ResetDivergence => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(ErrorBody::Conflict {
+                    code: "RESET_DIVERGENCE",
+                }),
+            );
+        }
+        WriteError::TimeRegression => {
+            return (
+                StatusCode::CONFLICT,
+                Json(ErrorBody::Conflict {
+                    code: "TIME_REGRESSION",
+                }),
+            );
+        }
         WriteError::MissingIds => (
             StatusCode::BAD_REQUEST,
             "Provide expectedRunId and requestId together.",
         ),
         WriteError::StaleRun => (StatusCode::CONFLICT, "This experiment is no longer active."),
+        WriteError::StaleTrackedRun => {
+            return (
+                StatusCode::CONFLICT,
+                Json(ErrorBody::Conflict { code: "STALE_RUN" }),
+            );
+        }
         WriteError::ReusedId => (
             StatusCode::CONFLICT,
             "Request ID already used for a different operation.",
         ),
         WriteError::Halted => (
             StatusCode::CONFLICT,
-            "Experiment halted after a prediction mismatch. Reset to continue.",
+            "Experiment halted. Reset to continue.",
         ),
     };
-    (status, Json(ErrorBody { message }))
+    (status, Json(ErrorBody::Message { message }))
 }
 
 fn require_write<T: DeserializeOwned>(
@@ -132,6 +149,7 @@ pub fn router_with_core(
     let simulator = Simulator::new(clock());
     Router::new()
         .route("/api/v1/home/state", get(read_state))
+        .route("/api/v1/home/snapshot", get(read_snapshot))
         .route("/api/v1/home/events", post(apply_event))
         .route("/api/v1/home/reset", post(reset))
         .route("/api/v1/home/commands", post(submit_command))
@@ -147,25 +165,43 @@ async fn read_state(State(app): State<AppState>) -> Result<Json<HomeState>, ApiE
     Ok(Json(app.lock()?.state()))
 }
 
+async fn read_snapshot(State(app): State<AppState>) -> Result<Json<Snapshot>, ApiError> {
+    Ok(Json(app.lock()?.snapshot()))
+}
+
 async fn apply_event(
     State(app): State<AppState>,
     body: JsonObject,
 ) -> Result<Json<HomeState>, ApiError> {
     let (request, ids) = require_write::<EventRequest>(body)?;
+    let received = (app.clock)();
     let mut simulator = app.lock()?;
     simulator
-        .apply_event(request.event, (app.clock)(), ids)
+        .apply_event(request.event, (received, (app.clock)()), ids)
         .map(Json)
         .map_err(write_error)
 }
 
-async fn reset(State(app): State<AppState>, body: JsonObject) -> Result<Json<Reset>, ApiError> {
+async fn reset(
+    State(app): State<AppState>,
+    body: JsonObject,
+) -> Result<impl axum::response::IntoResponse, ApiError> {
     let Json(data) = body.map_err(|_| invalid_json())?;
     let request: ResetRequest = parse_object(data)?;
-    Ok(Json(
-        app.lock()?
-            .reset((app.clock)(), request.require_request_ids),
-    ))
+    let mut simulator = app.lock()?;
+    simulator
+        .reset(request, app.clock.as_ref())
+        .map(Json)
+        .map_err(|error| {
+            let code = match error {
+                ResetError::Malformed => return invalid_json(),
+                ResetError::StaleRun => "STALE_RUN",
+                ResetError::TokenConflict => "RESET_TOKEN_CONFLICT",
+                ResetError::TokenRequired => "RESET_TOKEN_REQUIRED",
+                ResetError::NotAuthorized => "RUN_NOT_AUTHORIZED",
+            };
+            (StatusCode::CONFLICT, Json(ErrorBody::Conflict { code }))
+        })
 }
 
 async fn submit_command(
@@ -173,12 +209,20 @@ async fn submit_command(
     body: JsonObject,
 ) -> Result<(StatusCode, Json<CommandEntry>), ApiError> {
     let (request, ids) = require_write::<CommandRequest>(body)?;
-    let entry = app
-        .lock()?
-        .submit_command(request.command, (app.clock)(), ids, app.decide.as_ref())
+    let received = (app.clock)();
+    let mut simulator = app.lock()?;
+    let entry = simulator
+        .submit_command(
+            request.command,
+            (received, (app.clock)()),
+            ids,
+            app.decide.as_ref(),
+        )
         .map_err(write_error)?;
     let status = if matches!(entry.decision, Decision::Invalid { .. })
         || entry.execution == Execution::PredictionMismatch
+        || (entry.execution == Execution::Skipped
+            && matches!(entry.decision, Decision::Allow { .. }))
     {
         StatusCode::INTERNAL_SERVER_ERROR
     } else {
@@ -193,7 +237,7 @@ async fn read_history(
 ) -> Result<Json<RunHistory>, ApiError> {
     app.lock()?.history(&run_id).map(Json).ok_or((
         StatusCode::NOT_FOUND,
-        Json(ErrorBody {
+        Json(ErrorBody::Message {
             message: "Experiment run not found.",
         }),
     ))

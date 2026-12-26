@@ -1,0 +1,172 @@
+{
+  "M6-BEFORE": {
+    "status": 500,
+    "command": "ac.off",
+    "outcome": "allow",
+    "execution": "skipped",
+    "predictedState": "000",
+    "observedState": null,
+    "stateAfter": "010",
+    "attemptCount": 0,
+    "attempts": [],
+    "appliedTransitionId": null,
+    "proposedReset": [],
+    "confirmedReset": [],
+    "readStatus": "notRead",
+    "failureReason": "RESET_DIVERGENCE",
+    "resetConsistency": false,
+    "runStatus": "halted",
+    "clockAfter": {
+      "hasObservedOffHistory": true,
+      "lastOffObservedMs": 50,
+      "hasModelReset": true,
+      "modelResetAtMs": 50
+    }
+  },
+  "M6-AFTER": {
+    "status": 500,
+    "command": "ac.off",
+    "outcome": "allow",
+    "execution": "applied",
+    "predictedState": "000",
+    "observedState": "000",
+    "stateAfter": "000",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "ordinal": 1,
+        "target": "ac",
+        "command": "ac.off",
+        "sentAt": 180100,
+        "acknowledgment": "accepted",
+        "changed": true
+      }
+    ],
+    "appliedTransitionId": "switch-ac-off",
+    "proposedReset": [
+      "acRestMs"
+    ],
+    "confirmedReset": [],
+    "readStatus": "observed",
+    "failureReason": "RESET_DIVERGENCE",
+    "resetConsistency": false,
+    "runStatus": "halted",
+    "clockAfter": {
+      "hasObservedOffHistory": true,
+      "lastOffObservedMs": 180100,
+      "hasModelReset": true,
+      "modelResetAtMs": 50
+    }
+  },
+  "CE31": {
+    "status": 500,
+    "command": "fan.on",
+    "outcome": "allow",
+    "execution": "applied",
+    "predictedState": "011",
+    "observedState": "011",
+    "stateAfter": "011",
+    "attemptCount": 2,
+    "attempts": [
+      {
+        "ordinal": 1,
+        "target": "fan",
+        "command": "fan.on",
+        "sentAt": 25,
+        "acknowledgment": "accepted",
+        "changed": true
+      },
+      {
+        "ordinal": 2,
+        "target": "fan",
+        "command": "fan.on",
+        "sentAt": 25,
+        "acknowledgment": "accepted",
+        "changed": false
+      }
+    ],
+    "appliedTransitionId": "switch-fan-on",
+    "proposedReset": [],
+    "confirmedReset": [],
+    "readStatus": "observed",
+    "failureReason": "DUPLICATE_EXECUTION",
+    "resetConsistency": true,
+    "runStatus": "halted",
+    "clockAfter": {
+      "hasObservedOffHistory": false,
+      "lastOffObservedMs": null,
+      "hasModelReset": false,
+      "modelResetAtMs": null
+    }
+  },
+  "CE24": {
+    "status": 500,
+    "command": "ac.off",
+    "outcome": "allow",
+    "execution": "predictionMismatch",
+    "predictedState": "100",
+    "observedState": "111",
+    "stateAfter": "111",
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "ordinal": 1,
+        "target": "ac",
+        "command": "ac.off",
+        "sentAt": 65,
+        "acknowledgment": "accepted",
+        "changed": true
+      }
+    ],
+    "appliedTransitionId": null,
+    "proposedReset": [
+      "acRestMs"
+    ],
+    "confirmedReset": [],
+    "readStatus": "observed",
+    "failureReason": "PREDICTION_MISMATCH",
+    "resetConsistency": true,
+    "runStatus": "halted",
+    "clockAfter": {
+      "hasObservedOffHistory": false,
+      "lastOffObservedMs": null,
+      "hasModelReset": false,
+      "modelResetAtMs": null
+    }
+  },
+  "CE25": {
+    "status": 500,
+    "command": "ac.off",
+    "outcome": "allow",
+    "execution": "unknown",
+    "predictedState": "100",
+    "observedState": null,
+    "stateAfter": null,
+    "attemptCount": 1,
+    "attempts": [
+      {
+        "ordinal": 1,
+        "target": "ac",
+        "command": "ac.off",
+        "sentAt": 65,
+        "acknowledgment": "accepted",
+        "changed": null
+      }
+    ],
+    "appliedTransitionId": null,
+    "proposedReset": [
+      "acRestMs"
+    ],
+    "confirmedReset": [],
+    "readStatus": "unknown",
+    "failureReason": "READ_FAILED",
+    "resetConsistency": null,
+    "runStatus": "halted",
+    "clockAfter": {
+      "hasObservedOffHistory": false,
+      "lastOffObservedMs": null,
+      "hasModelReset": false,
+      "modelResetAtMs": null
+    }
+  }
+}

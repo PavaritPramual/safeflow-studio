@@ -6,5 +6,5 @@ export function isHomeState(value: unknown): value is HomeState {
     'acOn' in value && typeof value.acOn === 'boolean' &&
     'fanOn' in value && typeof value.fanOn === 'boolean' &&
     'timeMs' in value && typeof value.timeMs === 'number' &&
-    Number.isFinite(value.timeMs) && value.timeMs >= 0
+    Number.isSafeInteger(value.timeMs) && value.timeMs >= 0
 }

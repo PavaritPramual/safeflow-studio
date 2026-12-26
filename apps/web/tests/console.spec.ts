@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { mockStart } from './mock-start.ts'
 
 const evidence = process.env.STUDIO_EVIDENCE
 if (evidence) mkdirSync(evidence, { recursive: true })
@@ -108,28 +109,35 @@ test('layout history, save, reload, cancel and storage isolation', async ({ page
   await expect.poll(() => node.evaluate((n) => n.style.transform)).toBe(after)
 })
 
-test('light and dark, small and large viewports', async ({ page }) => {
-  await page.goto('/dashboard')
+test('four pages in both themes at each width, with keyboard navigation', async ({ page }) => {
   for (const width of [1440, 1280, 768, 390]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.reload()
-    await expect(page.getByRole('article')).toHaveCount(3)
-    await page.getByRole('button', { name: 'Dark mode' }).click()
-    await page.reload()
-    await expect(page.getByRole('button', { name: 'Light mode' })).toBeVisible()
-    for (const path of ['/dashboard', '/rules', '/experiments', '/run-history']) {
-      await page.goto(path)
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      if (path === '/dashboard') {
-        await expect(page.getByRole('article')).toHaveCount(3)
-        await capture(page, 'dark-' + width)
+    for (const theme of ['light', 'dark']) {
+      for (const path of ['/dashboard', '/rules', '/experiments', '/run-history']) {
+        await page.goto(path)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(page.getByRole('button', { name: theme === 'light' ? 'Dark mode' : 'Light mode' })).toBeVisible()
+        if (path === '/dashboard') {
+          await expect(page.getByRole('article')).toHaveCount(3)
+          await capture(page, (theme === 'dark' ? 'dark-' : 'dashboard-') + width)
+        }
+        const main = page.getByRole('main')
+        expect(await main.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+        const toggle = page.getByRole('button', { name: 'Toggle navigation' })
+        await toggle.press('Enter')
+        if (width === 390) {
+          await expect(page.getByRole('dialog')).toBeVisible()
+          await page.keyboard.press('Escape')
+          await expect(page.getByRole('dialog')).toBeHidden()
+        } else {
+          await expect(page.locator('.studio')).toHaveAttribute('data-compact', 'true')
+          await toggle.press('Space')
+          await expect(page.locator('.studio')).toHaveAttribute('data-compact', 'false')
+        }
       }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+      await page.getByRole('button', { name: theme === 'light' ? 'Dark mode' : 'Light mode' }).click()
     }
-    await page.getByRole('button', { name: 'Light mode' }).click()
-    await page.goto('/dashboard')
-    await expect(page.getByRole('article')).toHaveCount(3)
-    await capture(page, 'dashboard-' + width)
   }
 })
 
@@ -165,7 +173,7 @@ test('invalid history fixture is distinct from a denial', async ({ page }) => {
 test('fixture · halt on prediction mismatch and keep the observed state', async ({ page }) => {
   const before = { windowOpen: false, acOn: true, fanOn: false, timeMs: 0 }
   const runId = 'halt-fixture'
-  await page.route('**/home/reset', (r) => r.fulfill({ json: { runId, state: before } }))
+  await mockStart(page, runId, before)
   await page.route('**/home/commands', async (r) => {
     const entry = {
       sequence: 1,
@@ -196,6 +204,9 @@ test('fixture · halt on prediction mismatch and keep the observed state', async
   await expect(page.getByRole('alert')).toContainText('Prediction mismatch')
   await expect(send).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Open window' })).toBeDisabled()
+  await page.getByRole('link', { name: 'View history' }).click()
+  await expect(page.locator('.run-decision')).toContainText('Prediction mismatch')
+  await expect(page.locator('tbody tr').nth(1).locator('td').last()).toHaveText('On')
 })
 
 test('v1 diagram survives opening the editor and creating a new draft', async ({ page }) => {

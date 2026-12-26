@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { HomeState } from '../../../packages/contracts/home'
 import { devices } from './simulator'
 import { isHomeState } from './home-state'
@@ -7,25 +7,29 @@ type DeviceEntry = {
   sequence: number
   requestId?: string
   stateBefore: HomeState
-  stateAfter: HomeState
+  stateAfter: HomeState | null
 }
 
 type Reference = { id: string; version: number }
 export type RunEntry = DeviceEntry &
   (
-    | { source: 'external-event'; event: string }
+    | { source: 'external-event'; event: string; stateAfter: HomeState }
     | {
         source: 'controlled-command'
         command: string
         outcome: 'allow' | 'deny' | 'invalid'
         reason: string
         ruleId?: string
-        execution?: 'applied' | 'skipped' | 'predictionMismatch'
+        execution?: 'applied' | 'skipped' | 'predictionMismatch' | 'unknown' | 'failed'
+        runStatus?: 'running' | 'halted'
+        failureReason?: string | null
+        attemptCount?: number
+        readStatus?: 'observed' | 'notRead' | 'unknown'
         reasonCode?: string
         model?: Reference
         rules?: Reference[]
         predictedState?: Omit<HomeState, 'timeMs'>
-        observedState?: Omit<HomeState, 'timeMs'>
+        observedState?: Omit<HomeState, 'timeMs'> | null
       }
   )
 
@@ -56,6 +60,13 @@ function snapshot(x: unknown) {
   )
 }
 
+function validReadback(value: object) {
+  const observed = 'observedState' in value ? value.observedState : undefined
+  if (!('readStatus' in value)) return observed === undefined || snapshot(observed)
+  if (value.readStatus === 'observed') return snapshot(observed)
+  return (value.readStatus === 'notRead' || value.readStatus === 'unknown') && observed === null
+}
+
 export function isEntry(value: unknown): value is RunEntry {
   if (
     typeof value !== 'object' ||
@@ -68,13 +79,23 @@ export function isEntry(value: unknown): value is RunEntry {
       value.sequence > 0
     ) ||
     !('stateBefore' in value && isHomeState(value.stateBefore)) ||
-    !('stateAfter' in value && isHomeState(value.stateAfter)) ||
+    !('stateAfter' in value) ||
     !('source' in value)
   )
     return false
-  if (value.source === 'external-event') return 'event' in value && typeof value.event === 'string'
+  if (value.source === 'external-event')
+    return 'event' in value && typeof value.event === 'string' && isHomeState(value.stateAfter)
+  const unknown = 'execution' in value && value.execution === 'unknown'
   return (
     value.source === 'controlled-command' &&
+    (unknown
+      ? value.stateAfter === null && 'readStatus' in value && value.readStatus === 'unknown'
+      : isHomeState(value.stateAfter)) &&
+    (!('runStatus' in value) || value.runStatus === 'running' || value.runStatus === 'halted') &&
+    (!('failureReason' in value) || value.failureReason === null || typeof value.failureReason === 'string') &&
+    (!('attemptCount' in value) ||
+      (Number.isSafeInteger(value.attemptCount) && 'attempts' in value &&
+        Array.isArray(value.attempts) && value.attemptCount === value.attempts.length)) &&
     'command' in value &&
     typeof value.command === 'string' &&
     'outcome' in value &&
@@ -87,9 +108,11 @@ export function isEntry(value: unknown): value is RunEntry {
     (!('execution' in value) ||
       value.execution === 'applied' ||
       value.execution === 'skipped' ||
+      unknown ||
+      value.execution === 'failed' ||
       value.execution === 'predictionMismatch') &&
     (!('predictedState' in value) || snapshot(value.predictedState)) &&
-    (!('observedState' in value) || snapshot(value.observedState)) &&
+    validReadback(value) &&
     (!('ruleId' in value) || typeof value.ruleId === 'string')
   )
 }
@@ -99,12 +122,13 @@ function isRun(value: unknown): value is Run {
     typeof value === 'object' &&
     value !== null &&
     'runId' in value &&
-    typeof value.runId === 'string' &&
+    typeof value.runId === 'string' && value.runId.trim().length > 0 &&
     'initialState' in value &&
     isHomeState(value.initialState) &&
     'entries' in value &&
     Array.isArray(value.entries) &&
-    value.entries.every((v, i) => isEntry(v) && v.sequence === i + 1) &&
+    value.entries.every((v, i) => isEntry(v) && v.sequence === i + 1 &&
+      (!('runId' in v) || v.runId === value.runId)) &&
     (!('halted' in value) || typeof value.halted === 'boolean')
   )
 }
@@ -131,7 +155,6 @@ function time(ms: number) {
 
 function RunHistory({ runId }: { runId: string }) {
   const [result, setResult] = useState<Result | null>(null)
-  const [expanded, setExpanded] = useState<number | null>(null)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -166,36 +189,42 @@ function RunHistory({ runId }: { runId: string }) {
       </div>
     )
 
-  const { run } = result
-  function download() {
-    if (!result || !('run' in result)) return
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(result.run, null, 2)], { type: 'application/json' }),
-    )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'run-' + runId + '.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-  const entries = [...run.entries].sort((a, b) => a.sequence - b.sequence)
-
   function refresh() {
     setResult(null)
     setAttempt((current) => current + 1)
   }
 
+  return <HistoryDetails run={result.run} refresh={refresh} />
+}
+
+function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
+  const [expanded, setExpanded] = useState<number | null>(null)
+
+  function download() {
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(run, null, 2)], { type: 'application/json' }),
+    )
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'run-' + run.runId + '.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  const entries = run.entries
+
   return (
     <>
-      {run.halted && <p role="alert">Run halted · Prediction mismatch</p>}
+      {run.halted && <p className="home-error" role="status">Run halted</p>}
       <section className="home-monitor run-summary" aria-labelledby="run-start">
         <div className="monitor-header">
           <h2 id="run-start">
             Initial state <span>{time(run.initialState.timeMs)}</span>
           </h2>
-          <button type="button" className="studio-button ml-auto" onClick={refresh}>
-            Refresh history
-          </button>
+          {refresh && (
+            <button type="button" className="studio-button ml-auto" onClick={refresh}>
+              Refresh history
+            </button>
+          )}
           <button onClick={download}>Export JSON</button>
         </div>
         <DeviceStates after={run.initialState} />
@@ -236,7 +265,13 @@ function RunHistory({ runId }: { runId: string }) {
 
 export function Decision({ entry }: { entry: Extract<RunEntry, { source: 'controlled-command' }> }) {
   const result = { allow: 'Allowed', deny: 'Denied', invalid: 'Invalid' }[entry.outcome]
-  const mismatch = entry.execution === 'predictionMismatch'
+  const execution = entry.execution && {
+    predictionMismatch: 'Prediction mismatch', applied: 'Applied', skipped: 'Skipped',
+    unknown: 'Unknown', failed: 'Failed',
+  }[entry.execution]
+  const noReading = entry.readStatus === 'notRead' ? 'Not read'
+    : entry.readStatus === 'unknown' ? 'Unknown' : 'Not recorded'
+  const failure = entry.failureReason ?? (entry.execution === 'predictionMismatch' ? 'Prediction mismatch' : null)
   const label = (r: Reference) => r.id + ' v' + r.version
   return (
     <div className="run-decision">
@@ -244,14 +279,20 @@ export function Decision({ entry }: { entry: Extract<RunEntry, { source: 'contro
         {result} · <code>{entry.command}</code>
       </span>
       <p>{entry.reason}</p>
-      {mismatch && <p role="alert">Prediction mismatch. Run halted.</p>}
+      {(failure || entry.runStatus === 'halted') && (
+        <p className="home-error" role="alert">Run halted{failure && <> · {failure}</>}</p>
+      )}
       <dl className="facts">
         {entry.execution && (
           <>
             <dt>Execution</dt>
-            <dd>
-              {mismatch ? 'Prediction mismatch' : entry.execution === 'applied' ? 'Applied' : 'Skipped'}
-            </dd>
+            <dd>{execution}</dd>
+          </>
+        )}
+        {entry.attemptCount !== undefined && (
+          <>
+            <dt>Device attempts</dt>
+            <dd>{entry.attemptCount}</dd>
           </>
         )}
         {entry.model && (
@@ -297,7 +338,7 @@ export function Decision({ entry }: { entry: Extract<RunEntry, { source: 'contro
                 <td>{name}</td>
                 <td>{entry.stateBefore[field] ? on : off}</td>
                 <td>{entry.predictedState ? (entry.predictedState[field] ? on : off) : '—'}</td>
-                <td>{(entry.observedState ?? entry.stateAfter)[field] ? on : off}</td>
+                <td>{entry.observedState ? (entry.observedState[field] ? on : off) : noReading}</td>
               </tr>
             ))}
           </tbody>
@@ -334,6 +375,7 @@ function DeviceStates({ before, after }: { before?: HomeState; after: HomeState 
 
 function RunEvent({ entry, open, toggle }: { entry: RunEntry; open: boolean; toggle: () => void }) {
   const event = entry.source === 'external-event'
+  const halted = !event && (entry.runStatus === 'halted' || entry.execution === 'predictionMismatch')
   return (
     <li className="run-entry" value={entry.sequence}>
       <button className="record" aria-expanded={open} onClick={toggle}>
@@ -341,16 +383,17 @@ function RunEvent({ entry, open, toggle }: { entry: RunEntry; open: boolean; tog
         <span>{time(entry.stateBefore.timeMs)}</span>
         <span className="origin">{event ? 'External event' : 'Controlled command'}</span>
         <code>{event ? entry.event : entry.command}</code>
-        <span className="result" data-outcome={event ? 'event' : entry.outcome}>
-          {event ? 'Applied' : { allow: 'Allowed', deny: 'Denied', invalid: 'Invalid' }[entry.outcome]}
+        <span className="result" data-outcome={event ? 'event' : halted ? 'halted' : entry.outcome}>
+          {event ? 'Applied' : halted
+            ? 'Halted' : { allow: 'Allowed', deny: 'Denied', invalid: 'Invalid' }[entry.outcome]}
         </span>
       </button>
       <div className="record-body" hidden={!open}>
         {!event && <Decision entry={entry} />}
-        {entry.stateBefore.timeMs !== entry.stateAfter.timeMs && (
+        {entry.stateAfter && entry.stateBefore.timeMs !== entry.stateAfter.timeMs && (
           <p className="run-unchanged">State retained from {time(entry.stateAfter.timeMs)}.</p>
         )}
-        <DeviceStates before={entry.stateBefore} after={entry.stateAfter} />
+        {entry.stateAfter && <DeviceStates before={entry.stateBefore} after={entry.stateAfter} />}
       </div>
     </li>
   )
@@ -358,10 +401,32 @@ function RunEvent({ entry, open, toggle }: { entry: RunEntry; open: boolean; tog
 
 export function RunHistoryPage() {
   const runId = new URLSearchParams(location.search).get('runId')?.trim() ?? ''
+  const picker = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<Result | 'loading' | null>(null)
+
+  async function openFile(input: HTMLInputElement) {
+    const selected = input.files?.[0]
+    if (!selected) return
+    input.value = ''
+    setFile('loading')
+    try {
+      const data: unknown = JSON.parse(await selected.text())
+      if (!isRun(data)) throw new Error('Invalid evidence')
+      setFile({ run: data })
+    } catch {
+      setFile({ error: 'Could not read this file. Choose a complete run JSON with steps in order.' })
+    }
+  }
+
   return (
     <section className="home-dashboard" aria-labelledby="history-title">
       <header className="home-header">
         <h1 id="history-title">Run History</h1>
+        <input ref={picker} type="file" hidden accept=".json,application/json"
+          onChange={event => void openFile(event.currentTarget)} />
+        <button className="studio-button" disabled={file === 'loading'} onClick={() => picker.current?.click()}>
+          Open JSON
+        </button>
       </header>
       <form className="run-lookup" action="/run-history" method="get">
         <label htmlFor="history-run-id">Run ID</label>
@@ -380,7 +445,19 @@ export function RunHistoryPage() {
           </button>
         </div>
       </form>
-      {runId ? (
+      {file === 'loading' ? (
+        <p role="status">Reading file…</p>
+      ) : file ? (
+        <>
+          <div className="experiment-run">
+            {'run' in file
+              ? <span>Local file · Read-only · <code>{file.run.runId}</code></span>
+              : <p role="alert">{file.error}</p>}
+            <button className="studio-button" onClick={() => setFile(null)}>Close file</button>
+          </div>
+          {'run' in file && <HistoryDetails run={file.run} />}
+        </>
+      ) : runId ? (
         <RunHistory key={runId} runId={runId} />
       ) : (
         <p className="run-source">Enter the run ID returned when you reset the simulator.</p>

@@ -1,4 +1,4 @@
-# Studio · แผน v1.5
+# Studio · แผน v1.6 · ร่าง P4 ก่อน J2
 
 เว็บรอบ 0.3.0 ใช้ English console สี่หน้า ธีมสว่างเริ่มต้นและ Dark รองรับคีย์บอร์ดและจอเล็ก ใช้ไอคอนร่วมกับข้อความ UI ที่ไม่มีข้อมูลแสดงสถานะจริง ไม่แสดงเมนูว่าง
 
@@ -28,17 +28,25 @@ pnpm --filter @safeflow/web test:e2e
 
 เมื่อเปิดเว็บโดยชี้ไปที่ Rust API ให้เข้า **Experiments** แล้วกด **Start new run** กดเปิดหรือปิดหน้าต่างตามต้องการ แล้วใช้ **View history** เปิดรอบที่เพิ่งทดลอง หากต้องการหลายรอบให้เก็บลิงก์ของแต่ละรอบก่อนเริ่มรอบใหม่
 
-ใช้ [Rust API ที่รองรับรหัสคำขอ](https://github.com/PavaritPramual/safeflow-studio/blob/28f14cc/docs/rust-api.md) ในการทดลอง เซิร์ฟเวอร์มีรอบปัจจุบันหนึ่งรอบ หน้า Experiments เริ่มด้วย `requireRequestIds: true` แล้วส่ง `expectedRunId` ของรอบและ `requestId` ใหม่ต่อหนึ่งเหตุการณ์ อ่านประวัติกลับเพื่อตรวจรหัสคำขอ ลำดับ และสถานะที่บันทึก หากอีกเครื่องเริ่มรอบใหม่ API ตอบ 409 ก่อนเขียน หน้าเดิมจะปิดปุ่มเหตุการณ์ ผู้ทดลองยังเปิดประวัติเดิมหรือเริ่มรอบใหม่ได้
+ใช้ [Rust API ของ P3](rust-api.md) ขึ้นไปกับ Experiments เซิร์ฟเวอร์มีรอบปัจจุบันหนึ่งรอบ หน้าเว็บอ่าน snapshot ก่อนส่ง reset พร้อม expectedRunId, resetToken และ requireRequestIds=true ตรวจประวัติและ snapshot อีกครั้งก่อนเปิดให้สั่งงาน หน้า Dashboard ยังคงอ่าน state โดยไม่สร้างรอบ
+
+หากคำตอบ reset หาย ให้ใช้ **Retry reset** ในหน้าเดิม เว็บจะใช้ token และรหัสรอบเดิม หากมีรอบใหม่แทรก เว็บจะแสดงลิงก์รอบที่กู้ได้และสถานะปัจจุบันแบบอ่านอย่างเดียว การรีโหลดหน้าจะล้าง token ที่ค้างอยู่ การรีสตาร์ต API จะล้างข้อมูลในหน่วยความจำ
+
+เว็บส่ง requestId ใหม่ต่อการกระทำ ตรวจคำตอบกับรายการในประวัติตามลำดับเดิมและตรวจ snapshot ล่าสุด หากยืนยันไม่ได้ให้เปิด View history เพื่อตรวจผลก่อนเริ่มรอบใหม่ เว็บไม่ส่งคำสั่งอุปกรณ์ซ้ำอัตโนมัติ
 
 ## เปิด Run History
 
-หน้า Run History อ่าน `GET /api/v1/home/runs/{runId}` จาก [Rust pilot](https://github.com/PavaritPramual/safeflow-studio/blob/28f14cc/docs/rust-api.md) ตั้ง `STUDIO_API_TARGET` ให้ชี้ไปที่ Rust API ก่อนเปิดเว็บ
+หน้า Run History อ่าน `GET /api/v1/home/runs/{runId}` ตั้ง `STUDIO_API_TARGET` ให้ชี้ไปที่ Rust API ก่อนเปิดเว็บ
 
-เมื่อเริ่มรอบใหม่ด้วย `POST /api/v1/home/reset` ให้เก็บ `runId` จากผลตอบกลับแล้ววางใน Run History สามารถใช้ลิงก์ `/run-history?runId=...` เปิดรอบเดิมและกด Refresh history เพื่ออ่านเหตุการณ์ล่าสุด API เก็บประวัติในหน่วยความจำของเซิร์ฟเวอร์
+ใช้ **View history** จากรอบทดลอง หรือกรอก createdRunId จากผล reset แบบติดตาม (runId สำหรับรุ่นเดิม) ที่ Run History ลิงก์ `/run-history?runId=...` เปิดรอบเดิมได้ขณะ API ยังเก็บรอบนั้นอยู่ กด **Refresh history** เพื่ออ่านอีกครั้ง
+
+**Export JSON** บันทึกข้อมูลทั้งรอบตามที่ตรวจแล้ว ใช้ **Open JSON** เปิดไฟล์ในเบราว์เซอร์แม้ปิด API โดยต้องเปิดหน้าเว็บได้ ไฟล์จะแสดงป้าย Local file · Read-only การเปิดไฟล์ไม่ส่งเนื้อหาไป API และไม่คืนสถานะอุปกรณ์ หากลำดับเสียเว็บจะปฏิเสธไฟล์ ปุ่ม **Close file** กลับไปดูข้อมูลตาม URL
+
+ตาราง Observed แสดงเฉพาะผลที่อ่านได้จริง โดย Not read หมายถึงไม่ได้อ่านใหม่, Unknown หมายถึงอ่านไม่ได้ และ Not recorded หมายถึงประวัติเดิมไม่มีข้อมูลนั้น ตรวจ Decision ร่วมกับ Execution, Device attempts และเหตุที่รอบหยุด แม้กฎอนุญาตและอุปกรณ์ทำงานแล้ว การตรวจ reset หรือจำนวนการเรียกอาจไม่ผ่าน
 
 ## วิธีทดสอบบนเว็บ
 
-หากต้องการทำซ้ำการทดสอบเดิมที่ 28f14cc ด้วยพอร์ต 3001 ให้ เปิดด้วย docker compose -f compose.rust.yaml up --build -d กำหนด STUDIO_API_TARGET ก่อนเปิดเว็บ ทั้ง server และ preview ต้องใช้ปลายทางเดียวกัน
+ใช้ Rust API จากสาขาเดียวกันบนบริการทดสอบแยก เพราะชุดทดสอบจะสร้างรอบและเปลี่ยนสถานะจำลอง ตัวอย่างนี้ใช้พอร์ต 3001 ให้เปลี่ยนตามพอร์ตที่เปิดไว้
 
 ```powershell
 $env:STUDIO_API_TARGET = 'http://127.0.0.1:3001'
@@ -46,7 +54,15 @@ $env:RUN_HISTORY_E2E = '1'
 pnpm --filter @safeflow/web test:e2e
 ```
 
-## ทดลองบนเว็บกับ Rust ใน dev
+เมื่อตั้ง `STUDIO_EVIDENCE` เป็นพาธเต็มนอกโฟลเดอร์ผลชั่วคราวของ Playwright จะได้ JSON จาก API จริงหกรอบและตัวอย่างจำลองแยกใน `fixtures` หลังปิด Rust API ให้คง `STUDIO_API_TARGET` เดิมไว้ แล้วทดสอบการเปิดไฟล์อีกครั้ง
+
+```powershell
+$env:STUDIO_REOPEN_DIR = $env:STUDIO_EVIDENCE
+pnpm --filter @safeflow/web exec playwright test evidence.spec.ts -g "reopen six"
+Remove-Item Env:STUDIO_REOPEN_DIR
+```
+
+## ทดลองบนเว็บกับ Rust ในสาขา P4
 
 1. ใช้ docker compose up --build -d ที่พอร์ต 3000 และ pnpm dev:web ใน repo เดียวกัน ล้าง STUDIO_API_TARGET หากค้างจากงานก่อน หากใช้ TypeScript เดิมให้ทดสอบเฉพาะสถานะบ้านและตัววาด
 2. ที่ Experiments เลือก Start new run แล้ว Open window ส่ง fan.on จะเห็น Denied และ Skipped จากนั้นส่ง ac.off จะเห็น Allowed และ Applied แยกรอบใหม่เพื่อวัด H1 กับ H2 อิสระจากกัน

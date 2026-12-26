@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test'
+import { startTracked, ids } from './tracked.ts'
 
 test('dashboard reads the current simulator state without sending any mutations', async ({ page, request }) => {
-  if (process.env.RUN_HISTORY_E2E) {
-    const reset = await request.post('/api/v1/home/reset', { data: {} })
-    expect(reset.ok()).toBe(true)
-  }
-  const setClosed = await request.post('/api/v1/home/events', { data: { type: 'window.close' } })
+  const run = process.env.RUN_HISTORY_E2E ? await startTracked(request) : null
+  const event = (type: string) => ({ data: { type, ...(run && ids(run.runId)) } })
+  const setClosed = await request.post('/api/v1/home/events', event('window.close'))
   expect(setClosed.ok()).toBe(true)
 
   const mutations: string[] = []
@@ -20,7 +19,7 @@ test('dashboard reads the current simulator state without sending any mutations'
   await expect(page.getByRole('article', { name: 'Fan' }).getByText('Off', { exact: true })).toBeVisible()
 
   await expect(windowCard.getByRole('button')).toHaveCount(0)
-  const opened = await request.post('/api/v1/home/events', { data: { type: 'window.open' } })
+  const opened = await request.post('/api/v1/home/events', event('window.open'))
   expect(opened.ok()).toBe(true)
   await page.getByRole('button', { name: 'Refresh' }).click()
   await expect(windowCard.getByText('Open', { exact: true })).toBeVisible()
