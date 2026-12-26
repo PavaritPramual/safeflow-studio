@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Activity, ArrowRight, ArrowUpRight, CirclePause, LayoutGrid, Radio, RotateCw, Zap } from 'lucide-react'
 import { readRun, resultIcons, type Run, type RunEntry } from './run-history'
 import { devices, readSnapshot, sameEvidence } from './simulator'
 import { runHistoryUrl } from './recent-runs'
 import { stateCode } from './state-code'
+import { ObservedGraph } from './observed-graph'
+import { Playback, usePlayback } from './flow-playback'
 import './state-flow.css'
+import './observed-graph.css'
 
 // The simulator can reset while history is being read. Never splice two runs
 // or substitute predicted device values for an unknown outcome.
@@ -44,7 +47,7 @@ function StateNode({ code, label, active = false }: { code: string; label: strin
   </div>
 }
 
-function StepDiagram({ run, step }: { run: Run; step?: RunEntry }) {
+function StepDiagram({ run, step, graph, compact }: { run: Run; step?: RunEntry; graph: boolean; compact: boolean }) {
   const before = step?.stateBefore ?? run.initialState
   const after = step ? step.stateAfter : run.initialState
   const from = stateCode(before)
@@ -58,31 +61,35 @@ function StepDiagram({ run, step }: { run: Run; step?: RunEntry }) {
     <div className="flow-inspector">
       <div className="flow-stage">
         {step && <div className="flow-summary">
+          {graph && <code>{action(step)}</code>}
           <span>Step {step.sequence}</span><Outcome step={step} />{execution && <span>{execution}</span>}
         </div>}
-        <div className="flow-graph" role="img" aria-label={step
-          ? 'WAF ' + from + ' · ' + action(step) + ' · ' + outcome(step) + ' · ' + (to ?? 'Unknown')
-          : 'Initial WAF ' + from}>
-          {!step ? <StateNode code={from} label="Initial state" active /> : to === from ? (
-            <div className="flow-stay">
-              <code>{action(step)}</code>
-              <StateNode code={from} label="No state change" active />
-            </div>
-          ) : (
-            <>
-              <StateNode code={from} label="Before" />
-              <div className="flow-edge" data-unknown={!to}>
+        {graph ? <ObservedGraph run={run} step={step} compact={compact} /> : (
+          <div className="flow-graph" role="img" aria-label={step
+            ? 'WAF ' + from + ' · ' + action(step) + ' · ' + outcome(step) + ' · ' + (to ?? 'Unknown')
+            : 'Initial WAF ' + from}>
+            {!step ? <StateNode code={from} label="Initial state" active /> : to === from ? (
+              <div className="flow-stay">
                 <code>{action(step)}</code>
-                <div>{to && <><i /><ArrowRight /></>}</div>
+                <StateNode code={from} label="No state change" active />
               </div>
-              <StateNode code={to ?? '?'} label={to ? 'After' : 'Unknown'} active={!!to} />
-            </>
-          )}
-        </div>
+            ) : (
+              <>
+                <StateNode code={from} label="Before" />
+                <div className="flow-edge" data-unknown={!to}>
+                  <code>{action(step)}</code>
+                  <div>{to && <><i /><ArrowRight /></>}</div>
+                </div>
+                <StateNode code={to ?? '?'} label={to ? 'After' : 'Unknown'} active={!!to} />
+              </>
+            )}
+          </div>
+        )}
         <div className="flow-caption">
+          {graph && step && <strong>{from} → {to ?? 'Unknown'}{from === to && ' · No state change'}</strong>}
           {command ? <>{command.reason}
             {typeof applied === 'string' && <small>Applied transition · <code>{applied}</code></small>}
-          </> : step ? 'External event recorded by the simulator.' : 'Waiting for the first event or command.'}
+          </> : step ? 'External event recorded by the simulator.' : run.entries.length ? 'Initial state' : 'Waiting for the first event or command.'}
         </div>
       </div>
       <div className="flow-devices">
@@ -100,10 +107,27 @@ function StepDiagram({ run, step }: { run: Run; step?: RunEntry }) {
   )
 }
 
-function FlowRun({ run }: { run: Run }) {
-  const [pinned, setPinned] = useState<number | null>(null)
-  const latest = run.entries.at(-1)
-  const step = pinned ? run.entries[pinned - 1] : latest
+function FlowRun({ run, graph, setGraph }: { run: Run; graph: boolean; setGraph: (value: boolean) => void }) {
+  const player = usePlayback(run.entries.length)
+  const { index, total, following, playing, seek } = player
+  const step = run.entries[index - 1]
+  const visual = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const [compact, setCompact] = useState(false)
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setCompact(entry.contentRect.width < 560))
+    observer.observe(visual.current!)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => {
+    const parent = list.current
+    const selected = parent?.querySelector('button[aria-pressed="true"]')
+    if (!parent || !selected) return
+    const container = parent.getBoundingClientRect()
+    const row = selected.getBoundingClientRect()
+    if (row.top < container.top) parent.scrollTop += row.top - container.top
+    else if (row.bottom > container.bottom) parent.scrollTop += row.bottom - container.bottom
+  }, [index, total])
   return (
     <>
       <div className="flow-meta">
@@ -112,21 +136,25 @@ function FlowRun({ run }: { run: Run }) {
         <a href={runHistoryUrl(run.runId)}>View history <ArrowUpRight /></a>
       </div>
       <div className="flow-body">
-        <div className="flow-visual">
+        <div className="flow-visual" ref={visual} data-graph={graph}>
           <div className="flow-strip">
-            <h3>WAF states</h3>
-            <span aria-live="polite">{pinned ? 'Reviewing step ' + pinned : latest ? 'Latest · Step ' + latest.sequence : 'Initial state'}</span>
-            {pinned && <button onClick={() => setPinned(null)}>Follow latest</button>}
+            <div role="group" aria-label="WAF view" className="flow-switch">
+              <button aria-pressed={!graph} onClick={() => { if (playing) seek(index); setGraph(false) }}>Step</button>
+              <button aria-pressed={graph} onClick={() => setGraph(true)}>Graph</button>
+            </div>
+            <span aria-live="polite">{!index ? 'Initial state' : (playing ? 'Playing' : following ? 'Latest' : 'Reviewing') + ' · Step ' + index}</span>
+            {!following && <button onClick={() => seek(null)}>Follow latest</button>}
           </div>
-          <StepDiagram key={step?.sequence ?? 0} run={run} step={step} />
+          {graph && <Playback player={player} />}
+          <StepDiagram key={graph ? 'graph' : index} run={run} step={step} graph={graph} compact={compact} />
         </div>
         <section className="flow-list" aria-label="Run steps">
           <div className="flow-strip"><h3>Steps · {run.entries.length}</h3><span>Newest first</span></div>
-          {!latest && <p>Start a run or send a command in Experiments to see the steps here.</p>}
-          <div className="flow-scroll">
+          {!total && <p>Start a run or send a command in Experiments to see the steps here.</p>}
+          <div className="flow-scroll" ref={list}>
             {run.entries.slice().reverse().map((entry) => (
               <button key={entry.sequence} aria-pressed={step?.sequence === entry.sequence}
-                onClick={() => setPinned(entry.sequence === latest?.sequence ? null : entry.sequence)}>
+                onClick={() => seek(entry.sequence === total ? null : entry.sequence)}>
                 <span>#{entry.sequence}</span><code>{action(entry)}</code>
                 <Outcome step={entry} />
                 <code>{stateCode(entry.stateBefore)} → {entry.stateAfter ? stateCode(entry.stateAfter) : '?'}</code>
@@ -140,6 +168,7 @@ function FlowRun({ run }: { run: Run }) {
 }
 
 export function StateFlow({ close }: { close: () => void }) {
+  const [graph, setGraph] = useState(false)
   const flow = useQuery({
     queryKey: ['standard-home', 'state-flow'],
     queryFn: readFlow, retry: false, gcTime: 0, refetchInterval: 3000, refetchIntervalInBackground: false,
@@ -161,7 +190,7 @@ export function StateFlow({ close }: { close: () => void }) {
             <p role="alert">Could not confirm the current run. Waiting for a consistent snapshot and history.</p>
             <button disabled={flow.isFetching} onClick={() => void flow.refetch()}><RotateCw />Retry</button>
           </div>
-        ) : flow.data ? <FlowRun key={flow.data.runId} run={flow.data} /> : <p className="flow-message">Reading run history…</p>}
+        ) : flow.data ? <FlowRun key={flow.data.runId} run={flow.data} graph={graph} setGraph={setGraph} /> : <p className="flow-message">Reading run history…</p>}
         <footer>Read-only · WAF shows Window, Air conditioner and Fan. Internal Core states and clocks are not shown.</footer>
       </section>
     </section>
