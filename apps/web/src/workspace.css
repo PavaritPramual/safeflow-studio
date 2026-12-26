@@ -1,0 +1,219 @@
+/* Device board and the shared WAF decoder */
+.board .react-flow {
+  --xy-background-color: var(--panel);
+}
+.board .toolbar {
+  min-height: 54px;
+}
+.toolbar .state-code {
+  margin-left: auto;
+}
+.state-code {
+  padding: 5px 9px;
+  border-color: transparent;
+  border-radius: 8px;
+  color: var(--accent);
+  background: var(--tint);
+}
+.state-code code,
+.state-key h2 code {
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+.state-code span,
+.monitor-header .state-code span {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  font-weight: 650;
+  color: var(--accent);
+}
+.state-code svg {
+  width: 15px;
+}
+.state-key {
+  margin: auto;
+  height: fit-content;
+  max-height: 90dvh;
+  width: min(410px, 92vw);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 24px 100px #10204533;
+}
+.state-key h2 {
+  font-size: 18px;
+}
+.state-key h2 code {
+  color: var(--accent);
+  padding-inline-start: 6px;
+}
+.state-key p, .state-key small, .monitor-time, .recent-runs p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.state-key p:first-of-type, .monitor-time {
+  margin-bottom: 14px;
+}
+.state-key p:last-of-type {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.bit-row {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: auto 1fr auto auto;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.bit-row small {
+  display: block;
+}
+.bit-row code {
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+.bit-row code[data-active="true"] {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* Experiment setup and links back to confirmed runs */
+.run-guide, .decision-ready {
+  background: linear-gradient(125deg, var(--tint), var(--bg) 75%);
+}
+.guide-icon {
+  width: 34px;
+  height: 34px;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.run-guide h2, .decision-ready h2 {
+  font-size: 18px;
+}
+.run-guide p, .decision-ready p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.run-guide ol {
+  padding: 0 0 0 19px;
+  margin-top: 16px;
+}
+.run-guide li {
+  padding: 4px;
+}
+.run-guide li::marker {
+  font-weight: 600;
+  color: var(--accent);
+}
+.recent-runs {
+  margin-top: 24px;
+}
+.recent-runs a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+}
+.recent-runs a:hover {
+  text-decoration: underline;
+}
+.recent-runs p {
+  margin-top: 10px;
+}
+
+/* Run filters never change the exported evidence. */
+.history-tools, .no-matches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 12px;
+}
+.history-tools h2 {
+  margin-right: auto;
+}
+.history-tools h2 span {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 450;
+}
+.search-step {
+  flex: 0 1 260px;
+  min-width: 0;
+  position: relative;
+}
+.search-step svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.search-step input {
+  width: 100%;
+  padding-left: 34px;
+}
+.history-tools select, .search-step input {
+  min-height: 36px;
+  font: inherit;
+  font-size: 13px;
+}
+.step-evidence {
+  margin-top: 12px;
+}
+.step-evidence summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 550;
+  padding-block: 6px;
+}
+.step-evidence dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  gap: 14px 20px;
+  margin-top: 6px;
+  background: var(--panel);
+  border-radius: 9px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.step-evidence dd {
+  margin-top: 2px;
+}
+@media (max-width: 760px) {
+  .history-tools h2 {
+    width: 100%;
+  }
+  .search-step {
+    flex: 1;
+  }
+  .history-tools select {
+    max-width: 38%;
+  }
+  .connection {
+    gap: 6px;
+    padding-inline: 0;
+  }
+  .topbar {
+    gap: 6px;
+  }
+  .home-name {
+    padding-left: 8px;
+  }
+  .board .toolbar > .muted {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .home-name svg {
+    display: none;
+  }
+}

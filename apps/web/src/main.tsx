@@ -12,6 +12,7 @@ import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
 import '@xyflow/react/dist/style.css'
 import './studio.css'
+import './workspace.css'
 
 const pages = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
@@ -79,10 +80,6 @@ function Studio() {
           </a>
         ))}
       </nav>
-      <div className="connection" title={status} aria-label={status}>
-        <i data-ok={!!home.data && !home.isError} />
-        <span>{status}</span>
-      </div>
     </>
   )
   return (
@@ -121,8 +118,12 @@ function Studio() {
           <span className="home-name">
             <House /> Standard Home
           </span>
+          <div className="connection" title={status}>
+            <i data-ok={!!home.data && !home.isError} />
+            <span>{status}</span>
+          </div>
           <button
-            className="plain ml-auto"
+            className="plain"
             aria-label={dark ? 'Light mode' : 'Dark mode'}
             onClick={() => setDark(!dark)}
           >

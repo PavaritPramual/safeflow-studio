@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { HomeState } from '../../../packages/contracts/home'
 import { devices } from './simulator'
 import { isHomeState } from './home-state'
+import { StateCode } from './state-code'
+import { StepEvidence } from './step-evidence'
+import { RecentRuns } from './recent-runs'
+import { Download, FolderOpen, Search } from 'lucide-react'
 
 type DeviceEntry = {
   sequence: number
@@ -133,10 +137,6 @@ function isRun(value: unknown): value is Run {
   )
 }
 
-export function runHistoryUrl(runId: string) {
-  return `/run-history?runId=${encodeURIComponent(runId)}`
-}
-
 export async function readRun(runId: string, signal: AbortSignal) {
   const response = await fetch(`/api/v1/home/runs/${encodeURIComponent(runId)}`, {
     signal,
@@ -197,8 +197,28 @@ function RunHistory({ runId }: { runId: string }) {
   return <HistoryDetails run={result.run} refresh={refresh} />
 }
 
+function matchesStep(entry: RunEntry, query: string, filter: string) {
+  const event = entry.source === 'external-event'
+  if (filter === 'event' && !event) return false
+  if (filter === 'halted' && (event || !isHalted(entry))) return false
+  if (['allow', 'deny', 'invalid'].includes(filter) && (event || filter !== entry.outcome)) return false
+  if (!query) return true
+  const fields = event ? [entry.event] : [
+    entry.command, entry.outcome, entry.execution, entry.ruleId, entry.reason, entry.reasonCode, entry.failureReason,
+  ]
+  return [entry.requestId, '#' + entry.sequence, entry.source, ...fields].some(
+    value => value?.toLowerCase().includes(query),
+  )
+}
+
+function isHalted(entry: Extract<RunEntry, { source: 'controlled-command' }>) {
+  return entry.runStatus === 'halted' || entry.execution === 'predictionMismatch'
+}
+
 function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
   const [expanded, setExpanded] = useState<number | null>(null)
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState('all')
 
   function download() {
     const url = URL.createObjectURL(
@@ -210,7 +230,11 @@ function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  const entries = run.entries
+  const query = search.trim().toLowerCase()
+  const entries = !query && filter === 'all'
+    ? run.entries
+    : run.entries.filter(entry => matchesStep(entry, query, filter))
+  const openStep = expanded ?? entries.at(-1)?.sequence
 
   return (
     <>
@@ -220,21 +244,45 @@ function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
           <h2 id="run-start">
             Initial state <span>{time(run.initialState.timeMs)}</span>
           </h2>
+          <StateCode state={run.initialState} label="Initial state" />
           {refresh && (
             <button type="button" className="studio-button ml-auto" onClick={refresh}>
               Refresh history
             </button>
           )}
-          <button onClick={download}>Export JSON</button>
+          <button onClick={download}><Download aria-hidden /> Export JSON</button>
         </div>
         <DeviceStates after={run.initialState} />
       </section>
       <section aria-labelledby="run-events">
-        <h2 id="run-events" className="run-events-heading">
-          Events
-        </h2>
-        {entries.length === 0 ? (
+        <div className="history-tools">
+          <h2 id="run-events">Events <span aria-live="polite">{entries.length} of {run.entries.length}</span></h2>
+          {run.entries.length > 0 && (
+            <>
+              <label className="search-step">
+                <Search aria-hidden />
+                <input type="search" aria-label="Search events" placeholder="Command, reason or ID"
+                  value={search} onChange={event => { setSearch(event.target.value); setExpanded(null) }} />
+              </label>
+              <select aria-label="Filter events" value={filter}
+                onChange={event => { setFilter(event.target.value); setExpanded(null) }}>
+                <option value="all">All steps</option>
+                <option value="event">External events</option>
+                <option value="allow">Allowed</option>
+                <option value="deny">Denied</option>
+                <option value="invalid">Invalid</option>
+                <option value="halted">Halted</option>
+              </select>
+            </>
+          )}
+        </div>
+        {run.entries.length === 0 ? (
           <p role="status">No events recorded in this run.</p>
+        ) : !entries.length ? (
+          <div className="no-matches">
+            <p role="status">No matching events.</p>
+            <button onClick={() => { setSearch(''); setFilter('all'); setExpanded(null) }}>Clear filters</button>
+          </div>
         ) : (
           <>
             <div className="record headings" aria-hidden>
@@ -249,10 +297,8 @@ function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
                 <RunEvent
                   key={entry.sequence}
                   entry={entry}
-                  open={entry.sequence === (expanded ?? entries.length)}
-                  toggle={() =>
-                    setExpanded(entry.sequence === (expanded ?? entries.length) ? 0 : entry.sequence)
-                  }
+                  open={entry.sequence === openStep}
+                  toggle={() => setExpanded(entry.sequence === openStep ? 0 : entry.sequence)}
                 />
               ))}
             </ol>
@@ -375,7 +421,7 @@ function DeviceStates({ before, after }: { before?: HomeState; after: HomeState 
 
 function RunEvent({ entry, open, toggle }: { entry: RunEntry; open: boolean; toggle: () => void }) {
   const event = entry.source === 'external-event'
-  const halted = !event && (entry.runStatus === 'halted' || entry.execution === 'predictionMismatch')
+  const halted = !event && isHalted(entry)
   return (
     <li className="run-entry" value={entry.sequence}>
       <button className="record" aria-expanded={open} onClick={toggle}>
@@ -394,6 +440,7 @@ function RunEvent({ entry, open, toggle }: { entry: RunEntry; open: boolean; tog
           <p className="run-unchanged">State retained from {time(entry.stateAfter.timeMs)}.</p>
         )}
         {entry.stateAfter && <DeviceStates before={entry.stateBefore} after={entry.stateAfter} />}
+        {open && <StepEvidence entry={entry} />}
       </div>
     </li>
   )
@@ -425,7 +472,7 @@ export function RunHistoryPage() {
         <input ref={picker} type="file" hidden accept=".json,application/json"
           onChange={event => void openFile(event.currentTarget)} />
         <button className="studio-button" disabled={file === 'loading'} onClick={() => picker.current?.click()}>
-          Open JSON
+          <FolderOpen aria-hidden /> Open JSON
         </button>
       </header>
       <form className="run-lookup" action="/run-history" method="get">
@@ -435,6 +482,7 @@ export function RunHistoryPage() {
             id="history-run-id"
             name="runId"
             defaultValue={runId}
+            placeholder="Enter a run ID"
             required
             spellCheck={false}
             autoCapitalize="none"
@@ -460,7 +508,10 @@ export function RunHistoryPage() {
       ) : runId ? (
         <RunHistory key={runId} runId={runId} />
       ) : (
-        <p className="run-source">Enter the run ID returned when you reset the simulator.</p>
+        <>
+          <p className="run-source">Use a run ID from Experiments or open an exported JSON file on this device.</p>
+          <RecentRuns />
+        </>
       )}
     </section>
   )

@@ -3,6 +3,7 @@ import { Background, Controls, ReactFlow, applyNodeChanges, type Node } from '@x
 import { Check, ChevronRight, GripVertical, Pencil, Redo2, RefreshCw, Undo2, X } from 'lucide-react'
 import type { HomeState } from '../../../packages/contracts/home'
 import { devices, preference, remember, useHome } from './simulator'
+import { StateCode } from './state-code'
 
 type Tile = Node<{ index: number; active: boolean; edit: boolean }, 'device'>
 type Layout = { x: number; y: number }[]
@@ -36,7 +37,7 @@ function initialLayout(): Layout {
 function DeviceTile({ data }: { data: Tile['data'] }) {
   const { name, on, off, icon: Icon } = devices[data.index]
   return (
-    <article className="tile" aria-label={name}>
+    <article className="tile" data-active={data.active} aria-label={name}>
       {data.edit && <GripVertical className="grip" />}
       {data.index === 0 ? (
         <svg
@@ -59,7 +60,8 @@ function DeviceTile({ data }: { data: Tile['data'] }) {
           {data.active ? on : off}
         </span>
       </div>
-      {!data.edit && <ChevronRight className="ml-auto" />}
+      <code className="tile-bit">{devices[data.index].letter} {Number(data.active)}</code>
+      {!data.edit && <ChevronRight />}
     </article>
   )
 }
@@ -115,7 +117,7 @@ export function HomeDashboard() {
           <>
             {state && (
               <span className="updated">
-                Updated {new Date(home.dataUpdatedAt).toLocaleTimeString('en-GB')}
+                {home.isError ? 'Last received' : 'Updated'} {new Date(home.dataUpdatedAt).toLocaleTimeString('en-GB')}
               </span>
             )}
             <button
@@ -168,6 +170,7 @@ export function HomeDashboard() {
           <div className="toolbar">
             <h2>{edit ? 'Edit layout' : 'Device board'}</h2>
             <span className="muted">{devices.length} devices</span>
+            {!edit && <StateCode state={state} label={home.isError ? 'Last known state' : 'State code'} />}
             {edit && (
               <>
                 <button
@@ -198,6 +201,10 @@ export function HomeDashboard() {
               nodes={tiles.map((t, i) => ({
                 ...t,
                 ariaLabel: devices[i].name,
+                ariaRole: edit ? 'group' : 'button',
+                domAttributes: {
+                  'aria-description': state[devices[i].field] ? devices[i].on : devices[i].off,
+                },
                 data: { index: i, active: state[devices[i].field], edit },
               }))}
               nodeTypes={nodeTypes}
@@ -215,12 +222,15 @@ export function HomeDashboard() {
                 if (!edit) showDetails(t.data.index)
               }}
               onKeyDown={(event) => {
-                if (edit || event.key !== 'Enter') return
+                if (edit || (event.key !== 'Enter' && event.key !== ' ')) return
                 const id = (event.target as HTMLElement)
                   .closest('.react-flow__node')
                   ?.getAttribute('data-id')
                 const index = devices.findIndex((d) => d.field === id)
-                if (index >= 0) showDetails(index)
+                if (index >= 0) {
+                  event.preventDefault()
+                  showDetails(index)
+                }
               }}
               onNodesChange={(changes) => {
                 setTiles((old) => applyNodeChanges(changes, old))
@@ -244,13 +254,15 @@ export function HomeDashboard() {
               </button>
             </header>
             <dl>
+              <dt>State bit</dt>
+              <dd>{device.letter} · {Number(state[device.field])}</dd>
               <dt>State</dt>
               <dd>{state[device.field] ? device.on : device.off}</dd>
               <dt>State field</dt>
               <dd>
                 <code>{device.field}</code>
               </dd>
-              <dt>Simulation time</dt>
+              <dt>Last state write</dt>
               <dd>{state.timeMs} ms</dd>
             </dl>
           </dialog>
@@ -271,8 +283,9 @@ export function DeviceMonitor({
     <section className="home-monitor">
       <div className="monitor-header">
         <h2>Simulator state</h2>
-        <code>{home.timeMs} ms</code>
+        <StateCode state={home} />
       </div>
+      <p className="monitor-time">Last state write · {home.timeMs} ms</p>
       {devices.map(({ name, field, on, off, icon: Icon }) => (
         <article key={field} aria-label={name} className="device-row">
           <Icon />

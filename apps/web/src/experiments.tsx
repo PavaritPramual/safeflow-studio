@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { HomeState } from '../../../packages/contracts/home'
 import { DeviceMonitor } from './home-dashboard'
 import { isHomeState } from './home-state'
-import { Decision, readRun, runHistoryUrl, type RunEntry } from './run-history'
-import { readSnapshot, sameEvidence } from './simulator'
+import { Decision, readRun, type RunEntry } from './run-history'
+import { readSnapshot, sameEvidence, useHome } from './simulator'
+import { RecentRuns, rememberRun, runHistoryUrl } from './recent-runs'
+import { FlaskConical, Play, Send } from 'lucide-react'
 
 const api = '/api/v1/home'
 
@@ -93,6 +95,30 @@ async function apply(run: Experiment, action: Exclude<Action, 'reset'>, signal: 
   return { runId: run.runId, home: entry.stateAfter, entries: history.entries, halted: history.halted }
 }
 
+function Setup() {
+  const home = useHome()
+  return (
+    <>
+      <div className="experiment-grid">
+        <section className="home-monitor run-guide">
+          <FlaskConical className="guide-icon" aria-hidden />
+          <h2>Start a controlled experiment</h2>
+          <p>Starting a new run resets the shared simulator for everyone. The preview shows the current home.</p>
+          <ol>
+            <li>Start a new run to get a run ID.</li>
+            <li>Change the window or send a command.</li>
+            <li>Review the decision and export the history.</li>
+          </ol>
+        </section>
+        {home.isError
+          ? <p className="home-monitor">The simulator preview is unavailable.</p>
+          : home.data ? <DeviceMonitor home={home.data} /> : <p>Reading simulator…</p>}
+      </div>
+      <RecentRuns />
+    </>
+  )
+}
+
 export function Experiments() {
   const [command, setCommand] = useState<Command>('ac.off')
   const [run, setRun] = useState<Experiment>()
@@ -102,7 +128,7 @@ export function Experiments() {
   const [current, setCurrent] = useState<Awaited<ReturnType<typeof readSnapshot>>>()
   const reset = useRef<Reset | null>(null)
   const active = useRef<AbortController | null>(null)
-  const last = run?.entries.at(-1)
+  const last = run?.entries.findLast(entry => entry.source === 'controlled-command')
 
   useEffect(() => () => active.current?.abort(), [])
 
@@ -126,6 +152,7 @@ export function Experiments() {
         signal.throwIfAborted()
         reset.current = null
         setRun(result.run)
+        if (result.run) rememberRun(result.run.runId)
         if (result.current) {
           setPrevious(result.previous)
           setCurrent(result.current)
@@ -164,6 +191,7 @@ export function Experiments() {
           disabled={!!pending}
           onClick={() => void perform('reset')}
         >
+          <Play aria-hidden />
           {error && reset.current ? 'Retry reset' : 'Start new run'}
         </button>
       </header>
@@ -174,6 +202,7 @@ export function Experiments() {
         </p>
       )}
       {previous && <a href={runHistoryUrl(previous)}>Recovered run · {previous}</a>}
+      {!run && !current && !pending && !error && <Setup />}
       {current && (
         <section className="experiment-current" aria-label="Current run">
           <p>Current run · <code>{current.runId}</code> (read-only)</p>
@@ -219,17 +248,23 @@ export function Experiments() {
                   disabled={!!pending || !!error || run.halted}
                   onClick={() => void perform(command)}
                 >
-                  Send command
+                  <Send aria-hidden /> Send command
                 </button>
               </div>
             </div>
-            {last?.source === 'controlled-command' && (
+            {last?.source === 'controlled-command' ? (
               <section className="home-monitor" aria-label="Latest decision">
                 <div className="monitor-header">
                   <h2>Latest decision</h2>
                   <code>#{last.sequence}</code>
                 </div>
                 <Decision entry={last} />
+              </section>
+            ) : (
+              <section className="home-monitor decision-ready">
+                <Send className="guide-icon" aria-hidden />
+                <h2>No commands yet</h2>
+                <p>Send a controlled command to compare the predicted and observed device states.</p>
               </section>
             )}
           </div>
