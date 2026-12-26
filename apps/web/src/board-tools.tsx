@@ -11,10 +11,11 @@ export function BoardZoom() {
   const { zoom } = useViewport()
   const width = useStore((state) => state.width)
   const height = useStore((state) => state.height)
+  const count = useStore((state) => state.nodes.length)
   // The same board can span tablet and phone sizes without remounting.
   useEffect(() => {
     if (width && height) void fitView(boardFit)
-  }, [width, height, fitView])
+  }, [width, height, count, fitView])
 
   return (
     <Panel position="bottom-left" className="board-zoom" role="group" aria-label="Board zoom">

@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { Check, ChevronDown, FilePenLine, House, SlidersHorizontal, X } from 'lucide-react'
-import { devices, preference, remember } from './simulator'
+import { devices } from './simulator'
+import { builtins, saveDraft, type Draft } from './draft-devices'
+import { DeviceIcon } from './device-drawer'
 import { stateCode } from './state-code'
 
 export const draftPath = '/dashboard?home=experimental'
@@ -43,39 +45,21 @@ export function HomePicker({ draft, navigate }: { draft: boolean; navigate: (pat
   )
 }
 
-// Draft values describe a proposed initial state. No simulator time, run ID or decision.
-const draftKey = 'experimental-home.initial.v1'
-const defaults = { windowOpen: false, acOn: true, fanOn: false }
-type Initial = typeof defaults
-
-export function readDraft() {
-  const stored = preference(draftKey)
-  if (stored === null) return { initial: defaults, invalid: false }
-  try {
-    const data = JSON.parse(stored)
-    if (data && Object.keys(data).length === devices.length &&
-        devices.every(({ field }) => typeof data[field] === 'boolean')) {
-      const { windowOpen, acOn, fanOn } = data
-      return { initial: { windowOpen, acOn, fanOn } as Initial, invalid: false }
-    }
-  } catch {
-    // Preserve the original until the user explicitly saves a replacement.
-  }
-  return { initial: defaults, invalid: true }
-}
-
 export function DraftEditor({ draft, onSave, onOpenChange }: {
-  draft: ReturnType<typeof readDraft>
-  onSave: (next: ReturnType<typeof readDraft>) => void
+  draft: Draft
+  onSave: (next: Draft) => void
   onOpenChange: (value: boolean) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [next, setNext] = useState(draft.initial)
+  const [items, setItems] = useState(draft.items)
+  const types = [...builtins, ...draft.types]
   const [failed, setFailed] = useState(false)
   return (
     <>
       <button className="initial-state" onClick={() => {
         setNext(draft.initial)
+        setItems(draft.items)
         setFailed(false)
         dialog.current?.showModal()
         onOpenChange(true)
@@ -113,16 +97,32 @@ export function DraftEditor({ draft, onSave, onOpenChange }: {
             </div>
           </div>
         ))}
-        {draft.invalid && <p>Saving will replace the unreadable initial state.</p>}
-        {failed && <p role="alert">Could not save the draft. Check browser storage and try again.</p>}
+        {items.length > 0 && <p>WAF covers only the original three devices.</p>}
+        {items.map((item, i) => {
+          const template = types.find((type) => type.typeId === item.typeId)!
+          return (
+            <label key={item.deviceId} className="draft-row">
+              <DeviceIcon icon={template.icon} active={item.initial} />
+              <strong>{item.name}</strong>
+              <select aria-label={item.name} value={Number(item.initial)}
+                onChange={(e) => setItems(items.map((d, n) => i === n ? { ...d, initial: e.target.value === '1' } : d))}>
+                <option value="0">{template.off}</option>
+                <option value="1">{template.on}</option>
+              </select>
+            </label>
+          )
+        })}
+        {draft.invalid && <p>Saving will replace the unreadable draft, including any custom types and devices.</p>}
+        {failed && <p role="alert">Could not save the draft. Check storage or reload if the draft changed elsewhere.</p>}
         <footer>
           <button className="plain" onClick={() => dialog.current?.close()}>Cancel</button>
           <button className="primary" onClick={() => {
-            if (!remember(draftKey, JSON.stringify(next))) {
+            const updated = saveDraft({ ...draft, initial: next, items })
+            if (!updated) {
               setFailed(true)
               return
             }
-            onSave({ initial: next, invalid: false })
+            onSave(updated)
             dialog.current?.close()
           }}>{draft.invalid ? 'Replace draft' : 'Save draft'}</button>
         </footer>

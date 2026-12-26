@@ -6,11 +6,20 @@ import {
 } from 'lucide-react'
 import type { HomeState } from '../../../packages/contracts/home'
 import { devices, preference, remember, type useHome } from './simulator'
-import { DraftEditor, readDraft } from './experimental-home'
+import { DraftEditor } from './experimental-home'
+import { builtins, readDraft, saveDraft, type Instance, type DeviceType } from './draft-devices'
+import { AddDevice, Commands, DeviceIcon } from './device-drawer'
 import { StateCode } from './state-code'
-import { Appliance, BoardZoom, DragGuides, boardFit, minZoom } from './board-tools'
+import { BoardZoom, DragGuides, boardFit, minZoom } from './board-tools'
 
-type Tile = Node<{ index: number; active: boolean; arrange?: () => void }, 'device'>
+type Tile = Node<{
+  index: number
+  name: string
+  template: DeviceType
+  active: boolean
+  arrange?: () => void
+}, 'device'>
+type Snapshot = { positions: Layout; items: Instance[] }
 const directions = [
   { key: 'ArrowLeft', icon: ArrowLeft, dx: -1, dy: 0 },
   { key: 'ArrowUp', icon: ArrowUp, dx: 0, dy: -1 },
@@ -49,14 +58,23 @@ function defaultLayout(compact: boolean): Layout {
   ]
 }
 
+function freePosition(layout: Layout, compact: boolean) {
+  for (let row = 0; ; row++) {
+    for (const x of compact ? [40] : [40, 440]) {
+      const y = 40 + row * 140
+      if (!layout.some((p) => Math.abs(p.x - x) < 320 && Math.abs(p.y - y) < 100)) return { x, y }
+    }
+  }
+}
+
 function DeviceTile({ data }: { data: Tile['data'] }) {
-  const { name, field, on, off } = devices[data.index]
+  const { name, template: { icon, on, off } } = data
   return (
     <article className="tile" aria-label={name}>
       {data.arrange && <GripVertical className="grip" />}
-      <Appliance field={field} active={data.active} />
+      <DeviceIcon icon={icon} active={data.active} />
       <div>
-        <strong>{name}</strong>
+        <strong title={name}>{name}</strong>
         <span className="device-state" data-active={data.active}>
           {data.active ? on : off}
         </span>
@@ -103,34 +121,64 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
   const [draft, setDraft] = useState(() => home ? null : readDraft())
   const prefix = home ? 'standard-home' : 'experimental-home'
   const storage = prefix + (compact ? '.board.narrow.v1' : '.board.v1')
-  const [saved, setSaved] = useState(() => initialLayout(storage, defaultLayout(compact)))
+  const size = compact ? 'narrow' : 'wide'
+  const types = [...builtins, ...(draft?.types ?? [])]
+  const [saved, setSaved] = useState(() => {
+    // Reuse F3 positions on the first visit to each screen size.
+    const legacy = initialLayout(storage, defaultLayout(compact))
+    const positions: Layout = []
+    const ids = [...devices.map((d) => d.field), ...(draft?.items ?? []).map((d) => d.deviceId)]
+    for (const [i, id] of ids.entries()) {
+      const pos = draft?.[size].find((p) => p.deviceId === id) ?? legacy[i] ?? freePosition(positions, compact)
+      positions.push({ x: pos.x, y: pos.y })
+    }
+    return positions
+  })
   const [origin, setOrigin] = useState<Tile | null>(null)
-  const [stack, setStack] = useState<Layout[]>([saved])
+  const [stack, setStack] = useState<Snapshot[]>([{ positions: saved, items: draft?.items ?? [] }])
   const [index, setIndex] = useState(0)
   const [snap, setSnap] = useState(true)
   const [error, setError] = useState(false)
   const [selected, setSelected] = useState(0)
   const details = useRef<HTMLDialogElement>(null)
-  const [tiles, setTiles] = useState<Tile[]>(() =>
-    devices.map(({ field }, i) => ({
-      id: field,
-      type: 'device',
-      position: saved[i],
-      data: { index: i, active: false },
-    })),
-  )
-  function restore(layout: Layout) {
-    setTiles((current) => current.map((t, i) => ({ ...t, position: layout[i], selected: false })))
+  const items = edit ? stack[index].items : draft?.items ?? []
+  const state = home ? home.data : draft?.initial
+  function makeTiles(positions: Layout, instances: Instance[]): Tile[] {
+    return positions.map((position, i) => {
+      const base = devices[i]
+      const extra = instances[i - devices.length]
+      const template = builtins[i] ?? types.find((t) => t.typeId === extra.typeId)!
+      const id = base?.field ?? extra.deviceId
+      return {
+        id, type: 'device', position,
+        data: { index: i, name: base?.name ?? extra.name, template, active: extra?.initial ?? false },
+      }
+    })
+  }
+  const [tiles, setTiles] = useState(() => makeTiles(saved, items))
+  function restore(positions: Layout, instances = items) {
+    if (selected >= positions.length) setSelected(0)
+    setTiles((current) => makeTiles(positions, instances).map((tile, i) => ({
+      ...tile, measured: current[i]?.measured,
+    })))
   }
   function jump(i: number) {
-    restore(stack[i])
+    restore(stack[i].positions, stack[i].items)
     setIndex(i)
   }
-  function record(next: Layout) {
-    if (next.every((p, i) => p.x === stack[index][i].x && p.y === stack[index][i].y)) return
-    const history = [...stack.slice(0, index + 1), next].slice(-60)
+  function record(next: Layout, instances = items) {
+    const previous = stack[index].positions
+    if (next.length === previous.length && next.every((p, i) => p.x === previous[i].x && p.y === previous[i].y)) return
+    const history = [...stack.slice(0, index + 1), { positions: next, items: instances }].slice(-60)
     setStack(history)
     setIndex(history.length - 1)
+  }
+  function add(item: Instance) {
+    const next = tiles.map((tile) => tile.position)
+    next.push(freePosition(next, compact))
+    const instances = [...items, item]
+    restore(next, instances)
+    record(next, instances)
   }
   function move(i: number, direction?: (typeof directions)[number]) {
     const step = snap ? grid : 1
@@ -140,18 +188,24 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
       delta === 0 ? value : (Math.round(value / step) + delta) * step
     next[i] = direction
       ? { x: offset(x, direction.dx), y: offset(y, direction.dy) }
-      : defaultLayout(compact)[i]
+      : defaultLayout(compact)[i] ?? freePosition(next.slice(0, i), compact)
     restore(next)
     record(next)
   }
   function finish(save: boolean) {
     const next = tiles.map((t) => t.position)
-    if (save && !remember(storage, JSON.stringify(next))) {
-      setError(true)
-      return
+    if (save) {
+      if (draft) {
+        const placements = tiles.map(({ id, position }) => ({ deviceId: id, x: position.x, y: position.y }))
+        const updated = saveDraft({ ...draft, items, [size]: placements })
+        if (!updated) return setError(true)
+        setDraft(updated)
+      } else if (!remember(storage, JSON.stringify(next))) {
+        return setError(true)
+      }
+      setSaved(next)
     }
-    if (save) setSaved(next)
-    restore(save ? next : saved)
+    restore(save ? next : saved, save ? items : draft?.items ?? [])
     setEdit(false)
     setError(false)
   }
@@ -159,17 +213,18 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
     setSelected(i)
     details.current?.showModal()
   }
-  const device = devices[selected]
-  const state = home ? home.data : draft?.initial
+  const device = tiles[selected].data
+  const base = devices[selected]
+  const active = (i: number) => devices[i] ? !!state?.[devices[i].field] : items[i - devices.length].initial
   return (
     <section
       className="dashboard"
       onKeyDownCapture={(event) => {
-        if (!edit || details.current?.open || origin) return
+        if (!edit || (event.target as HTMLElement).closest('dialog') || origin) return
         const target = event.target as HTMLElement
         const direction = directions.find(({ key }) => event.key === key)
         if (direction && target.classList.contains('react-flow__node')) {
-          const i = devices.findIndex((device) => device.field === target.dataset.id)
+          const i = tiles.findIndex((tile) => tile.id === target.dataset.id)
           if (i < 0) return
           event.preventDefault()
           event.stopPropagation()
@@ -204,10 +259,10 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
                 <RotateCw />
               </button>
             )}
-            {state && (
+            {state && !draft?.invalid && (
               <button
                 onClick={() => {
-                  setStack([saved])
+                  setStack([{ positions: saved, items }])
                   setIndex(0)
                   setEdit(true)
                 }}
@@ -219,6 +274,14 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
           </>
         ) : (
           <>
+            {draft && (
+              <AddDevice custom={draft.types} items={items} add={add} saveType={(type) => {
+                const updated = saveDraft({ ...draft, types: [...draft.types, type] })
+                if (!updated) return false
+                setDraft(updated)
+                return true
+              }} />
+            )}
             <button className="plain" disabled={!!origin} onClick={() => finish(false)}>Cancel</button>
             <button className="primary" disabled={!!origin} onClick={() => finish(true)}>
               <Check />
@@ -235,7 +298,7 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
           Could not read the simulator. {state && 'Showing the last known state.'}
         </p>
       )}
-      {error && <p role="alert">Could not save layout. Check browser storage.</p>}
+      {error && <p role="alert">Could not save layout. Check browser storage or reload if the draft changed elsewhere.</p>}
       <span role="status" className="sr-only">
         {!home
           ? 'Local draft. No simulator commands.'
@@ -249,7 +312,7 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
         <div className="board">
           <div className="toolbar">
             <h2>{edit ? 'Edit layout' : draft ? 'Draft board' : 'Device board'}</h2>
-            <span className="muted">{devices.length} devices</span>
+            <span className="muted">{tiles.length} devices</span>
             {!edit && (
               <StateCode
                 state={state}
@@ -287,16 +350,16 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
             <ReactFlow<Tile>
               nodes={tiles.map((t, i) => ({
                 ...t,
-                ariaLabel: devices[i].name,
+                ariaLabel: t.data.name,
                 ariaRole: edit ? 'group' : 'button',
                 domAttributes: {
                   'aria-description': edit
                     ? 'Use arrow keys to move. Tab for arrangement options.'
-                    : state[devices[i].field] ? devices[i].on : devices[i].off,
+                    : active(i) ? t.data.template.on : t.data.template.off,
                 },
                 data: {
-                  index: i,
-                  active: state[devices[i].field],
+                  ...t.data,
+                  active: active(i),
                   arrange: edit ? () => showDetails(i) : undefined,
                 },
               }))}
@@ -322,7 +385,7 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
                 const id = (event.target as HTMLElement)
                   .closest('.react-flow__node')
                   ?.getAttribute('data-id')
-                const index = devices.findIndex((d) => d.field === id)
+                const index = tiles.findIndex((tile) => tile.id === id)
                 if (index >= 0) {
                   event.preventDefault()
                   showDetails(index)
@@ -364,14 +427,26 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
               </>
             ) : (
               <dl>
-                <dt>State bit</dt>
-                <dd>{device.letter} · {Number(state[device.field])}</dd>
+                {base && (
+                  <>
+                    <dt>State bit</dt>
+                    <dd>{base.letter} · {Number(active(selected))}</dd>
+                    <dt>State field</dt>
+                    <dd><code>{base.field}</code></dd>
+                  </>
+                )}
                 <dt>{draft ? 'Initial state' : 'State'}</dt>
-                <dd>{state[device.field] ? device.on : device.off}</dd>
-                <dt>State field</dt>
-                <dd>
-                  <code>{device.field}</code>
-                </dd>
+                <dd>{active(selected) ? device.template.on : device.template.off}</dd>
+                {!base && (
+                  <>
+                    <dt>Device ID</dt>
+                    <dd><code>{tiles[selected].id}</code></dd>
+                    <dt>Device type</dt>
+                    <dd>{device.template.name}</dd>
+                    <dt>Supported commands</dt>
+                    <dd><Commands type={device.template} /></dd>
+                  </>
+                )}
                 {home?.data && (
                   <>
                     <dt>Last state write</dt>
@@ -385,6 +460,20 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
                   </>
                 )}
               </dl>
+            )}
+            {!edit && !base && (
+              <section className="device-transitions">
+                <h3>Transitions</h3>
+                {device.template.transitions.map(({ command, from, to }) => (
+                  <div key={command + String(from)}>
+                    <code>{command}</code>
+                    <span>
+                      {from ? device.template.on : device.template.off} → {to ? device.template.on : device.template.off}
+                    </span>
+                  </div>
+                ))}
+                <p>Draft only. These commands cannot run in the simulator.</p>
+              </section>
             )}
           </dialog>
         </div>
