@@ -5,7 +5,7 @@ import {
 import { Appliance } from './board-tools'
 import { devices } from './simulator'
 import {
-  builtins, deviceError, icons, slug, typeError,
+  builtins, commandError, deviceError, icons, slug, typeError,
   type DeviceType, type Instance, type SymbolName, type Transition,
 } from './draft-devices'
 import './device-drawer.css'
@@ -124,7 +124,7 @@ function CreateType({ types, save, back, close }: {
           {type.transitions.map((row, i) => (
             <div className="type-edge" key={i}>
               <input aria-label={`Command ${i + 1}`} spellCheck={false} maxLength={64}
-                placeholder={suggested(row) || 'type.action'} value={row.command}
+                placeholder={commandError(suggested(row)) ? 'Enter command' : suggested(row)} value={row.command}
                 onChange={(e) => update(i, { command: e.target.value })} />
               <StateSelect label={`From ${i + 1}`} type={type} value={row.from} change={(from) => update(i, { from })} />
               <StateSelect label={`To ${i + 1}`} type={type} value={row.to} change={(to) => update(i, { to })} />
@@ -135,6 +135,8 @@ function CreateType({ types, save, back, close }: {
             </div>
           ))}
           <p>Blank commands use the suggestions shown. Types are saved in this browser for reuse.</p>
+          {type.name.trim() && type.transitions.some((row) => !row.command.trim() && commandError(suggested(row))) &&
+            <p>Enter commands manually where no suggestion fits. Use up to 64 characters.</p>}
         </section>
       </div>
       <footer>

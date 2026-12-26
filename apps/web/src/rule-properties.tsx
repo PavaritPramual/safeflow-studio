@@ -14,6 +14,14 @@ export function deviceChoices(experimental: boolean) {
   ]
 }
 
+// Free-form synchronization events are valid drafts. Only flag command-shaped labels.
+function commandWarning(label: string, target?: ReturnType<typeof deviceChoices>[number]) {
+  const event = label.trim()
+  if (target && /^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/.test(event) &&
+    !target.type.transitions.some((t) => t.command === event))
+    return event + ' is not listed for ' + target.name + '. Check the device or choose a suggested command.'
+}
+
 export function draftNotes(graph: Graph, targets: ReturnType<typeof deviceChoices>) {
   const notes: string[] = []
   const { nodes, edges, initial } = graph
@@ -30,7 +38,11 @@ export function draftNotes(graph: Graph, targets: ReturnType<typeof deviceChoice
     if (!String(edge.label ?? '').trim()) notes.push('Add an event to each transition.')
     if (edge.data?.deviceId && !targets.some((target) => target.id === edge.data?.deviceId))
       notes.push('A referenced device is missing.')
-    const key = JSON.stringify([edge.source, edge.data?.deviceId, edge.label, edge.data?.guard])
+    const event = String(edge.label ?? '').trim()
+    const deviceId = edge.data?.deviceId ?? ''
+    const warning = commandWarning(event, targets.find((t) => t.id === deviceId))
+    if (warning) notes.push(warning)
+    const key = JSON.stringify([edge.source, deviceId, event, edge.data?.guard?.trim() ?? ''])
     if (seen.has(key)) notes.push('Review transitions with the same source, device, event and guard.')
     seen.add(key)
   }
@@ -58,6 +70,7 @@ export function RuleProperties({
   const target = targets.find((device) => device.id === deviceId)
   const commands = [...new Set(target?.type.transitions.map((t) => t.command))]
   const label = String(edge?.label ?? '')
+  const warning = commandWarning(label, target)
   const stateName = (id: string) => nodes.find((n) => n.id === id)?.data.name || 'Unnamed'
   return (
     <aside className="rule-properties" aria-label="Properties">
@@ -97,6 +110,7 @@ export function RuleProperties({
             <input aria-label="Transition label" value={label} placeholder="Event or command" spellCheck={false}
               onChange={(e) => changeEdge({ label: e.target.value })} />
           </label>
+          {warning && <p role="alert">{warning}</p>}
           {target && (
             <div className="command-suggestions" role="group" aria-label="Insert command">
               {commands.map((command) => (

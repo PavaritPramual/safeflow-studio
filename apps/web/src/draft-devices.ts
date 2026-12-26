@@ -47,6 +47,12 @@ function validName(value: string, limit: number) {
   return typeof value === 'string' && value.trim() && value.length <= limit && !/[<>\p{Cc}]/u.test(value)
 }
 
+export function commandError(command: string) {
+  if (typeof command === 'string' && command.length > 64) return 'Enter a shorter command (64 characters maximum).'
+  if (typeof command !== 'string' || !/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/.test(command))
+    return 'Use a command like lamp.on with lowercase letters, numbers or underscores.'
+}
+
 export function typeError(type: DeviceType, existing: DeviceType[]) {
   if (!validName(type.name, 40)) return 'Enter a type name of up to 40 characters.'
   if (existing.some((other) => normalized(other.name) === normalized(type.name))) return 'Type name already exists.'
@@ -58,8 +64,8 @@ export function typeError(type: DeviceType, existing: DeviceType[]) {
   if (!Array.isArray(type.transitions) || !type.transitions.length) return 'Add at least one transition.'
   const seen = new Set<string>()
   for (const { command, from, to } of type.transitions) {
-    if (typeof command !== 'string' || command.length > 64 || !/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/.test(command))
-      return 'Use a command like lamp.on with lowercase letters, numbers or underscores.'
+    const issue = commandError(command)
+    if (issue) return issue
     if (typeof from !== 'boolean' || typeof to !== 'boolean') return 'Choose both transition states.'
     const key = command + ':' + from
     if (seen.has(key)) return 'Use only one transition per command and starting state.'

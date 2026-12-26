@@ -5,7 +5,7 @@ import { isHomeState } from './home-state'
 import { StateCode } from './state-code'
 import { StepEvidence } from './step-evidence'
 import { RecentRuns } from './recent-runs'
-import { Download, FolderOpen, Search } from 'lucide-react'
+import { Ban, CircleCheck, CirclePause, Download, FolderOpen, Search, TriangleAlert } from 'lucide-react'
 
 type DeviceEntry = {
   sequence: number
@@ -30,6 +30,9 @@ export type RunEntry = DeviceEntry &
         attemptCount?: number
         readStatus?: 'observed' | 'notRead' | 'unknown'
         reasonCode?: string
+        transitionId?: string | null
+        evaluatedTransitionId?: string | null
+        appliedTransitionId?: string | null
         model?: Reference
         rules?: Reference[]
         predictedState?: Omit<HomeState, 'timeMs'>
@@ -37,7 +40,7 @@ export type RunEntry = DeviceEntry &
       }
   )
 
-type Run = { runId: string; initialState: HomeState; halted?: boolean; entries: RunEntry[] }
+export type Run = { runId: string; initialState: HomeState; halted?: boolean; entries: RunEntry[] }
 type Result = { run: Run } | { error: string }
 
 function reference(x: unknown): x is Reference {
@@ -205,9 +208,11 @@ function matchesStep(entry: RunEntry, query: string, filter: string) {
   if (!query) return true
   const fields = event ? [entry.event] : [
     entry.command, entry.outcome, entry.execution, entry.ruleId, entry.reason, entry.reasonCode, entry.failureReason,
+    entry.transitionId, entry.evaluatedTransitionId, entry.appliedTransitionId,
+    entry.model?.id, ...(entry.rules?.map((rule) => rule.id) ?? []),
   ]
   return [entry.requestId, '#' + entry.sequence, entry.source, ...fields].some(
-    value => value?.toLowerCase().includes(query),
+    value => typeof value === 'string' && value.toLowerCase().includes(query),
   )
 }
 
@@ -309,7 +314,10 @@ function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
   )
 }
 
+export const resultIcons = { allow: CircleCheck, deny: Ban, invalid: TriangleAlert }
+
 export function Decision({ entry }: { entry: Extract<RunEntry, { source: 'controlled-command' }> }) {
+  const Icon = resultIcons[entry.outcome]
   const result = { allow: 'Allowed', deny: 'Denied', invalid: 'Invalid' }[entry.outcome]
   const execution = entry.execution && {
     predictionMismatch: 'Prediction mismatch', applied: 'Applied', skipped: 'Skipped',
@@ -322,7 +330,7 @@ export function Decision({ entry }: { entry: Extract<RunEntry, { source: 'contro
   return (
     <div className="run-decision">
       <span className="result" data-outcome={entry.outcome}>
-        {result} · <code>{entry.command}</code>
+        <Icon aria-hidden /> {result} · <code>{entry.command}</code>
       </span>
       <p>{entry.reason}</p>
       {(failure || entry.runStatus === 'halted') && (
@@ -422,6 +430,7 @@ function DeviceStates({ before, after }: { before?: HomeState; after: HomeState 
 function RunEvent({ entry, open, toggle }: { entry: RunEntry; open: boolean; toggle: () => void }) {
   const event = entry.source === 'external-event'
   const halted = !event && isHalted(entry)
+  const Icon = event ? CircleCheck : halted ? CirclePause : resultIcons[entry.outcome]
   return (
     <li className="run-entry" value={entry.sequence}>
       <button className="record" aria-expanded={open} onClick={toggle}>
@@ -430,7 +439,7 @@ function RunEvent({ entry, open, toggle }: { entry: RunEntry; open: boolean; tog
         <span className="origin">{event ? 'External event' : 'Controlled command'}</span>
         <code>{event ? entry.event : entry.command}</code>
         <span className="result" data-outcome={event ? 'event' : halted ? 'halted' : entry.outcome}>
-          {event ? 'Applied' : halted
+          <Icon aria-hidden /> {event ? 'Applied' : halted
             ? 'Halted' : { allow: 'Allowed', deny: 'Denied', invalid: 'Invalid' }[entry.outcome]}
         </span>
       </button>
@@ -480,6 +489,7 @@ export function RunHistoryPage() {
         <div>
           <input
             id="history-run-id"
+            key={runId}
             name="runId"
             defaultValue={runId}
             placeholder="Enter a run ID"

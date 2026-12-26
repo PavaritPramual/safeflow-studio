@@ -1,0 +1,169 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Activity, ArrowRight, ArrowUpRight, CirclePause, LayoutGrid, Radio, RotateCw, Zap } from 'lucide-react'
+import { readRun, resultIcons, type Run, type RunEntry } from './run-history'
+import { devices, readSnapshot, sameEvidence } from './simulator'
+import { runHistoryUrl } from './recent-runs'
+import { stateCode } from './state-code'
+import './state-flow.css'
+
+// The simulator can reset while history is being read. Never splice two runs
+// or substitute predicted device values for an unknown outcome.
+async function readFlow({ signal }: { signal: AbortSignal }) {
+  const timeout = AbortSignal.any([signal, AbortSignal.timeout(8000)])
+  const { runId } = await readSnapshot(timeout)
+  const history = await readRun(runId, timeout)
+  if (!history) throw new Error('Run unavailable')
+  const current = await readSnapshot(timeout)
+  if (current.runId !== runId) throw new Error('Run changed')
+  let previous: RunEntry['stateAfter'] = history.initialState
+  for (const entry of history.entries) {
+    // The simulator advances time before each step. Compare only device bits here.
+    if (!previous || stateCode(previous) !== stateCode(entry.stateBefore)) throw new Error('Incomplete history')
+    previous = entry.stateAfter
+  }
+  if (previous && !sameEvidence(previous, current.home)) throw new Error('State changed during read')
+  return history
+}
+
+const action = (step: RunEntry) => step.source === 'external-event' ? step.event : step.command
+const outcome = (step: RunEntry) => step.source === 'external-event' ? 'External event'
+  : { allow: 'Allowed', deny: 'Denied', invalid: 'Invalid' }[step.outcome]
+
+function Outcome({ step }: { step: RunEntry }) {
+  const command = step.source === 'controlled-command'
+  const Icon = command ? resultIcons[step.outcome] : Zap
+  return <span className="result" data-outcome={command ? step.outcome : 'event'}>
+    <Icon aria-hidden /> {outcome(step)}
+  </span>
+}
+
+function StateNode({ code, label, active = false }: { code: string; label: string; active?: boolean }) {
+  return <div className="flow-node" data-active={active}>
+    <code>{code}</code><span>{label}</span>
+  </div>
+}
+
+function StepDiagram({ run, step }: { run: Run; step?: RunEntry }) {
+  const before = step?.stateBefore ?? run.initialState
+  const after = step ? step.stateAfter : run.initialState
+  const from = stateCode(before)
+  const to = after && stateCode(after)
+  const command = step?.source === 'controlled-command' ? step : null
+  const applied = command?.appliedTransitionId
+  const execution = command?.execution && {
+    applied: 'Applied', skipped: 'Skipped', failed: 'Failed', predictionMismatch: 'Prediction mismatch', unknown: 'Unknown',
+  }[command.execution]
+  return (
+    <div className="flow-inspector">
+      <div className="flow-stage">
+        {step && <div className="flow-summary">
+          <span>Step {step.sequence}</span><Outcome step={step} />{execution && <span>{execution}</span>}
+        </div>}
+        <div className="flow-graph" role="img" aria-label={step
+          ? 'WAF ' + from + ' · ' + action(step) + ' · ' + outcome(step) + ' · ' + (to ?? 'Unknown')
+          : 'Initial WAF ' + from}>
+          {!step ? <StateNode code={from} label="Initial state" active /> : to === from ? (
+            <div className="flow-stay">
+              <code>{action(step)}</code>
+              <StateNode code={from} label="No state change" active />
+            </div>
+          ) : (
+            <>
+              <StateNode code={from} label="Before" />
+              <div className="flow-edge" data-unknown={!to}>
+                <code>{action(step)}</code>
+                <div>{to && <><i /><ArrowRight /></>}</div>
+              </div>
+              <StateNode code={to ?? '?'} label={to ? 'After' : 'Unknown'} active={!!to} />
+            </>
+          )}
+        </div>
+        <div className="flow-caption">
+          {command ? <>{command.reason}
+            {typeof applied === 'string' && <small>Applied transition · <code>{applied}</code></small>}
+          </> : step ? 'External event recorded by the simulator.' : 'Waiting for the first event or command.'}
+        </div>
+      </div>
+      <div className="flow-devices">
+        {devices.map(({ name, field, letter, icon: Icon, on, off }) => {
+          const changed = after && before[field] !== after[field]
+          return <div key={field}>
+            <span><Icon aria-hidden />{name}</span>
+            <strong><code>{letter}</code>{changed && <>{before[field] ? on : off}<ArrowRight aria-label="to" /></>}
+              {after ? after[field] ? on : off : 'Unknown'}
+            </strong>
+          </div>
+        })}
+      </div>
+    </div>
+  )
+}
+
+function FlowRun({ run }: { run: Run }) {
+  const [pinned, setPinned] = useState<number | null>(null)
+  const latest = run.entries.at(-1)
+  const step = pinned ? run.entries[pinned - 1] : latest
+  return (
+    <>
+      <div className="flow-meta">
+        <span>Run <code>{run.runId}</code></span>
+        {run.halted && <strong><CirclePause /> Run halted</strong>}
+        <a href={runHistoryUrl(run.runId)}>View history <ArrowUpRight /></a>
+      </div>
+      <div className="flow-body">
+        <div className="flow-visual">
+          <div className="flow-strip">
+            <h3>WAF states</h3>
+            <span aria-live="polite">{pinned ? 'Reviewing step ' + pinned : latest ? 'Latest · Step ' + latest.sequence : 'Initial state'}</span>
+            {pinned && <button onClick={() => setPinned(null)}>Follow latest</button>}
+          </div>
+          <StepDiagram key={step?.sequence ?? 0} run={run} step={step} />
+        </div>
+        <section className="flow-list" aria-label="Run steps">
+          <div className="flow-strip"><h3>Steps · {run.entries.length}</h3><span>Newest first</span></div>
+          {!latest && <p>Start a run or send a command in Experiments to see the steps here.</p>}
+          <div className="flow-scroll">
+            {run.entries.slice().reverse().map((entry) => (
+              <button key={entry.sequence} aria-pressed={step?.sequence === entry.sequence}
+                onClick={() => setPinned(entry.sequence === latest?.sequence ? null : entry.sequence)}>
+                <span>#{entry.sequence}</span><code>{action(entry)}</code>
+                <Outcome step={entry} />
+                <code>{stateCode(entry.stateBefore)} → {entry.stateAfter ? stateCode(entry.stateAfter) : '?'}</code>
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+    </>
+  )
+}
+
+export function StateFlow({ close }: { close: () => void }) {
+  const flow = useQuery({
+    queryKey: ['standard-home', 'state-flow'],
+    queryFn: readFlow, retry: false, gcTime: 0, refetchInterval: 3000, refetchIntervalInBackground: false,
+  })
+  const unavailable = flow.isError || flow.isPaused
+  return (
+    <section className="dashboard flow-dashboard">
+      <header className="home-header">
+        <h1>Dashboard</h1>
+        <button onClick={close}><LayoutGrid />Device board</button>
+      </header>
+      <section className="state-flow" aria-label="State flow">
+        <div className="toolbar">
+          <Activity /><h2>State flow</h2><small>Preview</small>
+          <span><Radio />{unavailable ? 'Unavailable' : 'Checks every 3 s'}</span>
+        </div>
+        {unavailable ? (
+          <div className="flow-message">
+            <p role="alert">Could not confirm the current run. Waiting for a consistent snapshot and history.</p>
+            <button disabled={flow.isFetching} onClick={() => void flow.refetch()}><RotateCw />Retry</button>
+          </div>
+        ) : flow.data ? <FlowRun key={flow.data.runId} run={flow.data} /> : <p className="flow-message">Reading run history…</p>}
+        <footer>Read-only · WAF shows Window, Air conditioner and Fan. Internal Core states and clocks are not shown.</footer>
+      </section>
+    </section>
+  )
+}

@@ -192,7 +192,6 @@ button.primary:hover:enabled {
   padding-inline: 10px;
   color: var(--muted);
 }
-.connection i,
 .device-state:before {
   content: '';
   width: 7px;
@@ -200,8 +199,22 @@ button.primary:hover:enabled {
   border-radius: 50%;
   background: var(--muted);
 }
-.connection i[data-ok='true'] {
-  background: var(--green);
+.connection [data-status='ok'] {
+  color: var(--green);
+}
+.connection [data-status='error'] {
+  color: var(--red);
+}
+[data-compact='true'] .desktop .connection:is(:focus, :hover) span {
+  display: block;
+  position: fixed;
+  left: 52px;
+  bottom: 8px;
+  z-index: 20;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 5px 8px;
+  border-radius: 6px;
 }
 .device-state[data-active='true']:before {
   background: var(--accent);
@@ -305,6 +318,26 @@ main {
 }
 .tile:hover {
   border-color: var(--muted);
+}
+.canvas .react-flow__node.overlapping .tile {
+  outline: 2px dashed var(--red);
+  outline-offset: 2px;
+}
+.overlap-warning {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95%;
+  border: 1px solid currentColor;
+  background: var(--bg);
+  color: var(--red);
+  border-radius: 6px;
+  padding: 6px 10px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
 }
 .tile > svg:last-child,
 .tile button {
@@ -486,6 +519,11 @@ dt {
 .result[data-outcome='halted'],
 .result[data-outcome='deny'] {
   color: var(--red);
+}
+.result svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
 }
 .result[data-outcome='invalid'] {
   color: var(--amber);

@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactFlowProvider } from '@xyflow/react'
-import { FilePenLine, FlaskConical, History, House, LayoutGrid, Moon, Menu, Sun, Workflow, X } from 'lucide-react'
+import { CircleAlert, CircleCheck, Clock, FilePenLine, FlaskConical, History, House, LayoutGrid, Moon, Menu, Sun, Workflow, X } from 'lucide-react'
 import { draftPath, HomePicker } from './experimental-home'
 import { RuleEditor } from './rule-editor'
 import { HomeDashboard } from './home-dashboard'
@@ -34,28 +34,63 @@ function Studio() {
   const page = pages.find((item) => item.path === route.pathname) ?? pages[0]
   const draft = ['/dashboard', '/rules'].includes(route.pathname) && route.searchParams.get('home') === 'experimental'
   const [edit, setEdit] = useState(false)
+  const [unsavedRule, setUnsavedRule] = useState(false)
+  const [initialOpen, setInitialOpen] = useState(false)
+  const warning = unsavedRule ? 'Leave without saving your rule changes? Stay to retry or export the draft.'
+    : edit || initialOpen ? 'Discard the current board edits and leave?' : ''
+  const position = useRef<number>(history.state?.studioIndex ?? 0)
   const home = useHome(!draft)
   const status = home.isError ? 'API offline' : home.data ? 'API connected' : 'Connecting…'
+  const StatusIcon = home.isError ? CircleAlert : home.data ? CircleCheck : Clock
+
+  function enterPage() {
+    setEdit(false)
+    setInitialOpen(false)
+    setUnsavedRule(false)
+    setUrl(location.href)
+    drawer.current?.close()
+  }
 
   function navigate(path: string) {
     drawer.current?.close()
     if (location.pathname + location.search === path) return
-    if (edit && !window.confirm('Discard the current layout edits and leave this board?')) return
-    setEdit(false)
-    history.pushState(null, '', path)
-    setUrl(location.href)
+    if (warning && !window.confirm(warning)) return
+    history.pushState({ studioIndex: ++position.current }, '', path)
+    enterPage()
   }
 
   useEffect(() => {
-    if (!pages.some((item) => item.path === location.pathname)) history.replaceState(null, '', '/dashboard')
-    const changed = () => {
-      setEdit(false)
-      setUrl(location.href)
-      drawer.current?.close()
+    const valid = pages.some((item) => item.path === location.pathname)
+    history.replaceState({ ...history.state, studioIndex: position.current }, '', valid ? location.href : '/dashboard')
+    if (!valid) setUrl(location.href)
+  }, [])
+  useEffect(() => {
+    const changed = (event: PopStateEvent) => {
+      const next = event.state?.studioIndex
+      // popstate fires after traversal. Return to the original entry without remounting the editor.
+      if (location.href === url) {
+        position.current = next ?? position.current
+        return
+      }
+      if (warning && !window.confirm(warning)) {
+        if (Number.isInteger(next) && next !== position.current) history.go(position.current - next)
+        else history.replaceState({ studioIndex: position.current }, '', url)
+        return
+      }
+      position.current = next ?? 0
+      enterPage()
+    }
+    const leaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = true
     }
     window.addEventListener('popstate', changed)
-    return () => window.removeEventListener('popstate', changed)
-  }, [])
+    if (warning) window.addEventListener('beforeunload', leaving)
+    return () => {
+      window.removeEventListener('popstate', changed)
+      window.removeEventListener('beforeunload', leaving)
+    }
+  }, [warning, url])
   useEffect(() => {
     document.title = page.label + (draft ? ' · Experimental Home' : '') + ' · SafeFlow Studio'
     document.querySelector('main')?.scrollTo(0, 0)
@@ -69,8 +104,8 @@ function Studio() {
       <FilePenLine /><span>Local draft</span>
     </div>
   ) : (
-    <div className="connection" title={status} aria-label={status}>
-      <i data-ok={!!home.data && !home.isError} />
+    <div className="connection" role="img" title={status} aria-label={status} tabIndex={compact ? 0 : undefined}>
+      <StatusIcon aria-hidden data-status={home.isError ? 'error' : home.data ? 'ok' : 'pending'} />
       <span>{status}</span>
     </div>
   )
@@ -170,13 +205,14 @@ function Studio() {
               home={draft ? null : home}
               edit={edit}
               setEdit={setEdit}
+              setInitialOpen={setInitialOpen}
             />
           )}
           {page.path === '/experiments' && <Experiments />}
           {page.path === '/run-history' && <RunHistoryPage />}
           {page.path === '/rules' && (
             <ReactFlowProvider key={String(draft)}>
-              <RuleEditor experimental={draft} />
+              <RuleEditor experimental={draft} onUnsaved={setUnsavedRule} />
             </ReactFlowProvider>
           )}
         </main>

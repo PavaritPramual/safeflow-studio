@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Background, ReactFlow, applyNodeChanges, type Node } from '@xyflow/react'
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronRight, Ellipsis, GripVertical,
-  Pencil, Redo2, RotateCw, Undo2, X,
+  Pencil, Redo2, RotateCw, Undo2, Workflow, X,
 } from 'lucide-react'
 import type { HomeState } from '../../../packages/contracts/home'
 import { devices, preference, remember, type useHome } from './simulator'
@@ -10,6 +10,7 @@ import { DraftEditor } from './experimental-home'
 import { builtins, readDraft, saveDraft, type Instance, type DeviceType } from './draft-devices'
 import { AddDevice, Commands, DeviceIcon } from './device-drawer'
 import { StateCode } from './state-code'
+import { StateFlow } from './state-flow'
 import { BoardZoom, DragGuides, boardFit, minZoom } from './board-tools'
 
 type Tile = Node<{
@@ -29,9 +30,9 @@ const directions = [
 const grid = 20
 type Layout = { x: number; y: number }[]
 const narrow = window.matchMedia('(max-width: 960px)')
-function initialLayout(storage: string, defaults: Layout): Layout {
+function initialLayout(stored: string | null, defaults: Layout): Layout {
   try {
-    const layout = JSON.parse(preference(storage) ?? 'null')
+    const layout = JSON.parse(stored ?? 'null')
     if (
       Array.isArray(layout) &&
       layout.length === devices.length &&
@@ -56,6 +57,11 @@ function defaultLayout(compact: boolean): Layout {
     { x: 440, y: 40 },
     { x: 240, y: 240 },
   ]
+}
+
+// Tile dimensions in flow coordinates (see .tile). Zoom does not change these bounds.
+function overlaps(a: Layout[number], b: Layout[number]) {
+  return Math.abs(a.x - b.x) < 292 && Math.abs(a.y - b.y) < 80
 }
 
 function freePosition(layout: Layout, compact: boolean) {
@@ -93,9 +99,11 @@ type DashboardProps = {
   home: ReturnType<typeof useHome> | null
   edit: boolean
   setEdit: (value: boolean) => void
+  setInitialOpen: (value: boolean) => void
 }
 
 export function HomeDashboard(props: DashboardProps) {
+  const [flow, setFlow] = useState(false)
   const [compact, setCompact] = useState(narrow.matches)
   const [editingInitial, setEditingInitial] = useState(false)
   const { edit } = props
@@ -109,12 +117,17 @@ export function HomeDashboard(props: DashboardProps) {
     return () => narrow.removeEventListener('change', sync)
   }, [edit, editingInitial])
 
+  if (flow && props.home) return <StateFlow close={() => setFlow(false)} />
   return (
-    <HomeBoard key={String(compact)} compact={compact} setEditingInitial={setEditingInitial} {...props} />
+    <HomeBoard key={String(compact)} compact={compact} openFlow={() => setFlow(true)} setEditingInitial={(open) => {
+      setEditingInitial(open)
+      props.setInitialOpen(open)
+    }} {...props} />
   )
 }
 
-function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: DashboardProps & {
+function HomeBoard({ compact, home, edit, setEdit, setEditingInitial, openFlow }: DashboardProps & {
+  openFlow: () => void
   compact: boolean
   setEditingInitial: (value: boolean) => void
 }) {
@@ -122,10 +135,11 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
   const prefix = home ? 'standard-home' : 'experimental-home'
   const storage = prefix + (compact ? '.board.narrow.v1' : '.board.v1')
   const size = compact ? 'narrow' : 'wide'
+  const [original, setOriginal] = useState(() => preference(storage))
   const types = [...builtins, ...(draft?.types ?? [])]
   const [saved, setSaved] = useState(() => {
     // Reuse F3 positions on the first visit to each screen size.
-    const legacy = initialLayout(storage, defaultLayout(compact))
+    const legacy = initialLayout(original, defaultLayout(compact))
     const positions: Layout = []
     const ids = [...devices.map((d) => d.field), ...(draft?.items ?? []).map((d) => d.deviceId)]
     for (const [i, id] of ids.entries()) {
@@ -138,7 +152,7 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
   const [stack, setStack] = useState<Snapshot[]>([{ positions: saved, items: draft?.items ?? [] }])
   const [index, setIndex] = useState(0)
   const [snap, setSnap] = useState(true)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const [selected, setSelected] = useState(0)
   const details = useRef<HTMLDialogElement>(null)
   const items = edit ? stack[index].items : draft?.items ?? []
@@ -156,6 +170,8 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
     })
   }
   const [tiles, setTiles] = useState(() => makeTiles(saved, items))
+  const collisions = edit ? tiles.filter((tile) =>
+    tiles.some((other) => tile !== other && overlaps(tile.position, other.position))) : []
   function restore(positions: Layout, instances = items) {
     if (selected >= positions.length) setSelected(0)
     setTiles((current) => makeTiles(positions, instances).map((tile, i) => ({
@@ -186,28 +202,44 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
     const { x, y } = next[i]
     const offset = (value: number, delta: number) =>
       delta === 0 ? value : (Math.round(value / step) + delta) * step
-    next[i] = direction
-      ? { x: offset(x, direction.dx), y: offset(y, direction.dy) }
-      : defaultLayout(compact)[i] ?? freePosition(next.slice(0, i), compact)
+    if (direction) next[i] = { x: offset(x, direction.dx), y: offset(y, direction.dy) }
+    else {
+      const others = next.filter((_, n) => n !== i)
+      const preferred = defaultLayout(compact)[i]
+      next[i] = preferred && !others.some((p) => overlaps(preferred, p))
+        ? preferred : freePosition(others, compact)
+    }
     restore(next)
     record(next)
   }
   function finish(save: boolean) {
     const next = tiles.map((t) => t.position)
     if (save) {
+      if (collisions.length) return
       if (draft) {
         const placements = tiles.map(({ id, position }) => ({ deviceId: id, x: position.x, y: position.y }))
         const updated = saveDraft({ ...draft, items, [size]: placements })
-        if (!updated) return setError(true)
+        if (!updated) return setError('Could not save layout. Check browser storage or reload if the draft changed elsewhere.')
         setDraft(updated)
-      } else if (!remember(storage, JSON.stringify(next))) {
-        return setError(true)
+      } else {
+        const encoded = JSON.stringify(next)
+        const current = preference(storage)
+        if (current !== original && current !== encoded)
+          return setError('Layout changed in another tab. Cancel to load its layout or keep editing here.')
+        if (!remember(storage, encoded)) return setError('Could not save layout. Check browser storage and try again.')
+        setOriginal(encoded)
       }
       setSaved(next)
     }
-    restore(save ? next : saved, save ? items : draft?.items ?? [])
+    if (!save && !draft) {
+      const current = preference(storage)
+      const layout = initialLayout(current, defaultLayout(compact))
+      setOriginal(current)
+      setSaved(layout)
+      restore(layout)
+    } else restore(save ? next : saved, save ? items : draft?.items ?? [])
     setEdit(false)
-    setError(false)
+    setError('')
   }
   const showDetails = (i: number) => {
     setSelected(i)
@@ -259,6 +291,7 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
                 <RotateCw />
               </button>
             )}
+            {home && <button className="open-flow" onClick={openFlow}><Workflow />State flow</button>}
             {state && !draft?.invalid && (
               <button
                 onClick={() => {
@@ -283,7 +316,7 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
               }} />
             )}
             <button className="plain" disabled={!!origin} onClick={() => finish(false)}>Cancel</button>
-            <button className="primary" disabled={!!origin} onClick={() => finish(true)}>
+            <button className="primary" disabled={!!origin || !!collisions.length} onClick={() => finish(true)}>
               <Check />
               Save layout
             </button>
@@ -298,7 +331,7 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
           Could not read the simulator. {state && 'Showing the last known state.'}
         </p>
       )}
-      {error && <p role="alert">Could not save layout. Check browser storage or reload if the draft changed elsewhere.</p>}
+      {error && <p role="alert">{error}</p>}
       <span role="status" className="sr-only">
         {!home
           ? 'Local draft. No simulator commands.'
@@ -347,9 +380,15 @@ function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: Dashboar
             )}
           </div>
           <div className="canvas">
+            {!!collisions.length && (
+              <p role="alert" className="overlap-warning">
+                Move overlapping devices apart to save · {collisions.map((t) => t.data.name).join(', ')}
+              </p>
+            )}
             <ReactFlow<Tile>
               nodes={tiles.map((t, i) => ({
                 ...t,
+                className: collisions.includes(t) ? 'overlapping' : undefined,
                 ariaLabel: t.data.name,
                 ariaRole: edit ? 'group' : 'button',
                 domAttributes: {

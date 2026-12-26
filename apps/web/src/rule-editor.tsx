@@ -18,9 +18,13 @@ const edgeTypes = { transition: TransitionEdge }
 const edgeDefaults = { markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 } }
 type Tool = 'select' | 'state' | 'transition'
 
-export function RuleEditor({ experimental }: { experimental: boolean }) {
+export function RuleEditor({ experimental, onUnsaved }: {
+  experimental: boolean
+  onUnsaved: (value: boolean) => void
+}) {
   const [session] = useState(() => loadRule(experimental))
   const draft = session.graph
+  const lastSaved = useRef<string | null>(null)
   const [name, setName] = useState(draft.name)
   const [targets] = useState(() => deviceChoices(experimental))
   const canvas = useRef<HTMLDivElement>(null)
@@ -50,8 +54,21 @@ export function RuleEditor({ experimental }: { experimental: boolean }) {
       const steps = [...old.steps.slice(0, old.cursor + 1), serialized].slice(-80)
       return { steps, cursor: steps.length - 1 }
     })
-    setError(writeRule(session, serialized))
-  }, [session, serialized, retry])
+    lastSaved.current ??= JSON.stringify(snapshot(draft))
+    const issue = writeRule(session, serialized)
+    if (!issue) lastSaved.current = serialized
+    setError(issue)
+    onUnsaved(lastSaved.current !== serialized)
+  }, [session, draft, serialized, retry, onUnsaved])
+
+  function exportDraft() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot(graph), null, 2)], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = experimental ? 'experimental-rule-draft.json' : 'standard-rule-draft.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 
   function restore(cursor: number) {
     const text = timeline.steps[cursor]
@@ -166,7 +183,9 @@ export function RuleEditor({ experimental }: { experimental: boolean }) {
         </button>
       </header>
       {error && (
-        <p role="alert">{error} {!session.blocked && <button onClick={() => setRetry(retry + 1)}>Retry</button>}</p>
+        <p role="alert">{error} {!session.blocked && <button onClick={() => setRetry(retry + 1)}>Retry</button>}{' '}
+          <button onClick={exportDraft}>Export draft</button>
+        </p>
       )}
       <div className="rule-workspace">
         <div className="diagram">

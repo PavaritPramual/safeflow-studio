@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Panel, ViewportPortal, useReactFlow, useStore, useViewport, type Node } from '@xyflow/react'
+import { useCallback, useEffect } from 'react'
+import { getViewportForBounds, Panel, ViewportPortal, useReactFlow, useStore, useViewport, type Node } from '@xyflow/react'
 import { Maximize, Minus, Plus } from 'lucide-react'
 import type { devices } from './simulator'
 
@@ -8,7 +8,8 @@ export const diagramFit = { padding: 0.28, maxZoom: 1.1 }
 export const minZoom = 0.15
 
 export function BoardZoom({ diagram = false }: { diagram?: boolean }) {
-  const { fitView, getNodes, zoomIn, zoomOut, zoomTo } = useReactFlow()
+  const { fitView, getNodes, getNodesBounds, setViewport, zoomIn, zoomOut, zoomTo } = useReactFlow()
+  const root = useStore((state) => state.domNode)
   const { zoom } = useViewport()
   const width = useStore((state) => state.width)
   const height = useStore((state) => state.height)
@@ -17,15 +18,34 @@ export function BoardZoom({ diagram = false }: { diagram?: boolean }) {
   useEffect(() => {
     if (!diagram && width && height) void fitView(boardFit)
   }, [width, height, count, fitView, diagram])
-  // Keep placement stable while drawing. Reframe only when the available width changes.
+  const frameDiagram = useCallback(() => {
+    const nodes = getNodes()
+    if (!root || !width || !height || !nodes.length) return
+    const bounds = getNodesBounds(nodes)
+    // SVG edge groups share flow coordinates. Their bounding boxes include curved paths and labels.
+    let left = bounds.x - 24, top = bounds.y - 24
+    let right = bounds.x + bounds.width + 24, bottom = bounds.y + bounds.height + 36
+    for (const edge of root.querySelectorAll<SVGGElement>('g.react-flow__edge')) {
+      const box = edge.getBBox()
+      left = Math.min(left, box.x)
+      top = Math.min(top, box.y)
+      right = Math.max(right, box.x + box.width)
+      bottom = Math.max(bottom, box.y + box.height)
+    }
+    const area = { x: left, y: top, width: right - left, height: bottom - top }
+    void setViewport(getViewportForBounds(area, width, height, 0.2, diagramFit.maxZoom, diagramFit.padding))
+  }, [root, width, height, getNodes, getNodesBounds, setViewport])
+  // Wait for the SVG edges after mounting or resizing. Don't move the view while editing labels.
   useEffect(() => {
-    if (diagram && width && getNodes().length) void fitView(diagramFit)
-  }, [width, diagram, getNodes, fitView])
+    if (!diagram) return
+    const frame = requestAnimationFrame(frameDiagram)
+    return () => cancelAnimationFrame(frame)
+  }, [diagram, frameDiagram])
 
   return (
     <Panel position="bottom-left" className="board-zoom" role="group" aria-label={diagram ? 'Diagram zoom' : 'Board zoom'}>
       <button title="Fit view" aria-label="Fit view" disabled={!count}
-        onClick={() => void fitView(diagram ? diagramFit : boardFit)}>
+        onClick={() => diagram ? frameDiagram() : void fitView(boardFit)}>
         <Maximize />
       </button>
       <button aria-label="Zoom out" disabled={zoom <= (diagram ? 0.2 : minZoom)} onClick={() => void zoomOut()}>
