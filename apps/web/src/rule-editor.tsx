@@ -3,26 +3,51 @@ import {
   Background,
   MarkerType,
   ReactFlow,
+  ReactFlowProvider,
   useEdgesState,
   useNodesState,
   useReactFlow,
 } from '@xyflow/react'
-import { ArrowRight, Circle, Flag, MousePointer2, Redo2, Trash2, Undo2, Workflow } from 'lucide-react'
+import { ArrowRight, Circle, ClipboardPaste, Copy, Flag, FolderOpen, MousePointer2, Network, Redo2, Trash2, Undo2, Workflow } from 'lucide-react'
 import { StateNode, TransitionEdge, stateRadius, type State, type Transition } from './diagram'
 import { BoardZoom, diagramFit } from './board-tools'
 import { deviceChoices, draftNotes, RuleProperties } from './rule-properties'
-import { fromStorage, loadRule, snapshot, writeRule } from './rule-draft'
+import { fromStorage, loadRule, snapshot, writeRule, type Draft, type Library, type Session } from './rule-draft'
+import { RuleLibrary } from './rule-library'
+import { arrange, canPaste, copySelection, pasteSelection } from './rule-tools'
 
 const nodeTypes = { state: StateNode }
 const edgeTypes = { transition: TransitionEdge }
 const edgeDefaults = { markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 } }
 type Tool = 'select' | 'state' | 'transition'
 
-export function RuleEditor({ experimental, onUnsaved }: {
+type EditorProps = {
   experimental: boolean
   onUnsaved: (value: boolean) => void
+}
+
+export function RuleEditor(props: EditorProps) {
+  const [session, setSession] = useState(() => loadRule(props.experimental))
+  const [generation, setGeneration] = useState(0)
+  return (
+    <ReactFlowProvider key={generation}>
+      <Canvas {...props} session={session} focusDrafts={generation > 0} update={(next, switching) => {
+        setSession(next)
+        if (switching) setGeneration(generation + 1)
+      }} />
+    </ReactFlowProvider>
+  )
+}
+
+function Canvas({ experimental, onUnsaved, session, focusDrafts, update }: EditorProps & {
+  session: Session
+  focusDrafts: boolean
+  update: (next: Session, switching: boolean) => void
 }) {
-  const [session] = useState(() => loadRule(experimental))
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [clipboard, setClipboard] = useState<ReturnType<typeof copySelection> | null>(null)
+  const [frame, setFrame] = useState(0)
+  const drafts = useRef<HTMLButtonElement>(null)
   const draft = session.graph
   const lastSaved = useRef<string | null>(null)
   const [name, setName] = useState(draft.name)
@@ -46,6 +71,18 @@ export function RuleEditor({ experimental, onUnsaved }: {
   const graph = { name, nodes, edges, initial }
   const notes = draftNotes(graph, targets)
   const serialized = nodes.some((node) => node.dragging) ? null : JSON.stringify(snapshot(graph))
+  const copyEnabled = tool === 'select' && !editing && !!(selectedStates.length + selectedEdges.length)
+  const pasteEnabled = canPaste(clipboard, nodes)
+
+  function paste() {
+    if (!clipboard || !pasteEnabled) return
+    const next = pasteSelection(clipboard, graph)
+    setEditing(null)
+    chooseTool('select')
+    setNodes(next.nodes)
+    setEdges(next.edges)
+    setFrame(frame + 1)
+  }
 
   useEffect(() => {
     if (serialized === null) return
@@ -73,12 +110,17 @@ export function RuleEditor({ experimental, onUnsaved }: {
   function restore(cursor: number) {
     const text = timeline.steps[cursor]
     if (!text) return
-    const snapshot = fromStorage(JSON.parse(text))
-    setName(snapshot.name)
     setTimeline({ ...timeline, cursor })
-    setNodes(snapshot.nodes)
-    setEdges(snapshot.edges)
-    setInitial(snapshot.initial)
+    applyDraft(JSON.parse(text))
+  }
+
+  function applyDraft(value: Draft) {
+    const next = fromStorage(value)
+    setName(next.name)
+    setNodes(next.nodes)
+    setEdges(next.edges)
+    setInitial(next.initial)
+    setFrame(frame + 1)
     setEditing(null)
     chooseTool('select')
   }
@@ -144,13 +186,22 @@ export function RuleEditor({ experimental, onUnsaved }: {
       className={`editor tool-${tool}`}
       aria-label="Automata canvas"
       onKeyDown={(event) => {
+        if (libraryOpen) return
         if (
-          !(event.target as HTMLElement).closest('input, select') &&
-          (event.ctrlKey || event.metaKey) &&
-          event.key.toLowerCase() === 'z'
+          !(event.target as HTMLElement).closest('input, select, textarea, [contenteditable]') &&
+          (event.ctrlKey || event.metaKey)
         ) {
-          event.preventDefault()
-          restore(timeline.cursor + (event.shiftKey ? 1 : -1))
+          const key = event.key.toLowerCase()
+          if (key === 'z') {
+            event.preventDefault()
+            restore(timeline.cursor + (event.shiftKey ? 1 : -1))
+          } else if (key === 'c' && copyEnabled) {
+            event.preventDefault()
+            setClipboard(copySelection(graph))
+          } else if (key === 'v' && pasteEnabled) {
+            event.preventDefault()
+            paste()
+          }
         }
         if (event.key === 'Escape') select()
         if (event.key === 'Enter' && tool === 'state' &&
@@ -170,7 +221,10 @@ export function RuleEditor({ experimental, onUnsaved }: {
     >
       <header className="home-header">
         <h1>Rule Editor</h1>
-        <span className="muted">{error ? 'Unsaved' : 'Local draft'}</span>
+        <span className="muted draft-name" title={name}>{error ? 'Unsaved' : name || 'Unnamed rule'}</span>
+        <button ref={drafts} autoFocus={focusDrafts} disabled={!!error || !serialized} aria-haspopup="dialog" onClick={() => setLibraryOpen(true)}>
+          <FolderOpen /> Drafts
+        </button>
         <button aria-label="Undo" title="Undo" disabled={timeline.cursor <= 0} onClick={() => restore(timeline.cursor - 1)}>
           <Undo2 />
         </button>
@@ -182,6 +236,23 @@ export function RuleEditor({ experimental, onUnsaved }: {
           <Redo2 />
         </button>
       </header>
+      {libraryOpen && <RuleLibrary
+        current={snapshot(graph)}
+        experimental={experimental}
+        library={session.library}
+        exportDraft={exportDraft}
+        close={() => {
+          setLibraryOpen(false)
+          requestAnimationFrame(() => drafts.current?.focus())
+        }}
+        edit={applyDraft}
+        store={({ draft, versions }, others, switching) => {
+          const library: Library = { format: 1, versions, others }
+          const issue = writeRule(session, JSON.stringify(draft), library)
+          if (!issue) update({ ...session, graph: fromStorage(draft), library }, switching)
+          return issue
+        }}
+      />}
       {error && (
         <p role="alert">{error} {!session.blocked && <button onClick={() => setRetry(retry + 1)}>Retry</button>}{' '}
           <button onClick={exportDraft}>Export draft</button>
@@ -209,6 +280,16 @@ export function RuleEditor({ experimental, onUnsaved }: {
                 <Trash2 /> Delete
               </button>
             )}
+            <div className="diagram-actions">
+              <button title="Copy selection" aria-label="Copy selection" disabled={!copyEnabled}
+                onClick={() => setClipboard(copySelection(graph))}><Copy /></button>
+              <button title="Paste" aria-label="Paste" disabled={!pasteEnabled} onClick={paste}><ClipboardPaste /></button>
+              <button title="Auto layout" aria-label="Auto layout" disabled={!nodes.length} onClick={() => {
+                chooseTool('select')
+                setNodes(arrange(graph))
+                setFrame(frame + 1)
+              }}><Network /><span>Auto layout</span></button>
+            </div>
           </div>
           <div className="canvas" ref={canvas}>
             {tool === 'state' && (
@@ -270,7 +351,7 @@ export function RuleEditor({ experimental, onUnsaved }: {
               elementsSelectable={tool === 'select'}
               nodesConnectable={tool === 'select'}
               panOnDrag={tool === 'select' ? [0, 1, 2] : [1, 2]}
-              deleteKeyCode={tool === 'select' ? ['Delete', 'Backspace'] : null}
+              deleteKeyCode={!libraryOpen && tool === 'select' ? ['Delete', 'Backspace'] : null}
               onConnect={(connection) => addTransition(connection.source, connection.target)}
               onNodesDelete={(removed) => {
                 if (removed.some((node) => node.id === initial)) setInitial(null)
@@ -290,7 +371,7 @@ export function RuleEditor({ experimental, onUnsaved }: {
               proOptions={{ hideAttribution: true }}
             >
               <Background gap={20} size={1.15} color="var(--dot)" />
-              <BoardZoom diagram />
+              <BoardZoom diagram reframe={frame} />
             </ReactFlow>
           </div>
         </div>

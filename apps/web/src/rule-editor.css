@@ -1,3 +1,124 @@
+.draft-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.diagram-actions,
+.rule-library header,
+.rule-library h3,
+.rule-library .draft-actions,
+.rule-library form,
+.rule-library .revision {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.diagram-actions {
+  margin-left: auto;
+  gap: 2px;
+}
+.diagram .diagram-actions button {
+  padding-inline: 7px;
+}
+.rule-library {
+  width: min(100vw, 440px);
+  max-width: 100vw;
+  margin-left: auto;
+  border-left: 1px solid var(--line);
+  padding: 20px 24px;
+  overflow-wrap: anywhere;
+}
+.rule-library header,
+.rule-library .revision {
+  justify-content: space-between;
+}
+.rule-library h2 {
+  font-size: 22px;
+  letter-spacing: -0.035em;
+}
+.rule-library h3 {
+  font-size: 15px;
+}
+.rule-library fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.rule-library section {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.rule-library p, .rule-library small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rule-library .remove-draft, .rule-library [role='alert'] {
+  color: var(--red);
+}
+.rule-library .draft-actions, .rule-library form {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.rule-library form input {
+  flex: 1 1 150px;
+}
+.draft-list {
+  max-height: 30dvh;
+  overflow: auto;
+  margin-top: 16px;
+}
+.draft-list button {
+  width: 100%;
+  text-align: left;
+  border-color: transparent;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.draft-list button[aria-current='true'] {
+  opacity: 1;
+  background: var(--hover);
+  color: var(--accent);
+}
+.draft-list span, .rule-library .revision span {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+}
+.rule-library .revision {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.rule-library small {
+  font-weight: 400;
+  font-size: 12px;
+}
+@media (min-width: 581px) and (max-width: 1150px) {
+  .diagram-actions span {
+    display: none;
+  }
+}
+@media (max-width: 580px) {
+  .editor .draft-name {
+    order: 1;
+    flex-basis: 100%;
+    font-size: 13px;
+  }
+  .editor .home-header {
+    margin-bottom: 10px;
+  }
+  .editor h1 {
+    margin-right: auto;
+  }
+  .rule-library {
+    padding: 16px;
+  }
+}
 .rule-workspace {
   flex: 1;
   min-height: 390px;

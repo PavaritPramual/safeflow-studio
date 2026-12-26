@@ -1,7 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ReactFlowProvider } from '@xyflow/react'
 import { CircleAlert, CircleCheck, Clock, FilePenLine, FlaskConical, History, House, LayoutGrid, Moon, Menu, Sun, Workflow, X } from 'lucide-react'
 import { draftPath, HomePicker } from './experimental-home'
 import { RuleEditor } from './rule-editor'
@@ -211,9 +210,7 @@ function Studio() {
           {page.path === '/experiments' && <Experiments />}
           {page.path === '/run-history' && <RunHistoryPage />}
           {page.path === '/rules' && (
-            <ReactFlowProvider key={String(draft)}>
-              <RuleEditor experimental={draft} onUnsaved={setUnsavedRule} />
-            </ReactFlowProvider>
+            <RuleEditor key={String(draft)} experimental={draft} onUnsaved={setUnsavedRule} />
           )}
         </main>
       </div>

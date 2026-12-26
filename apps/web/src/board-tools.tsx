@@ -7,7 +7,7 @@ export const boardFit = { padding: 0.16, maxZoom: 1.1 }
 export const diagramFit = { padding: 0.28, maxZoom: 1.1 }
 export const minZoom = 0.15
 
-export function BoardZoom({ diagram = false }: { diagram?: boolean }) {
+export function BoardZoom({ diagram = false, reframe = 0 }: { diagram?: boolean; reframe?: number }) {
   const { fitView, getNodes, getNodesBounds, setViewport, zoomIn, zoomOut, zoomTo } = useReactFlow()
   const root = useStore((state) => state.domNode)
   const { zoom } = useViewport()
@@ -40,7 +40,7 @@ export function BoardZoom({ diagram = false }: { diagram?: boolean }) {
     if (!diagram) return
     const frame = requestAnimationFrame(frameDiagram)
     return () => cancelAnimationFrame(frame)
-  }, [diagram, frameDiagram])
+  }, [diagram, frameDiagram, reframe])
 
   return (
     <Panel position="bottom-left" className="board-zoom" role="group" aria-label={diagram ? 'Diagram zoom' : 'Board zoom'}>

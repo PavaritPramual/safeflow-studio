@@ -18,7 +18,21 @@ export function snapshot({ name, nodes, edges, initial }: Graph) {
   }
 }
 
-const empty: Graph = { name: 'Untitled rule', nodes: [], edges: [], initial: null }
+export const empty: Graph = { name: 'Untitled rule', nodes: [], edges: [], initial: null }
+export type Draft = ReturnType<typeof snapshot>
+export type Revision = { savedAt: number; draft: Draft }
+export type Entry = { draft: Draft; versions: Revision[] }
+// The open draft stays at the v3 root. A switch swaps it with a stored entry in one write.
+export type Library = { format: 1; versions: Revision[]; others: Entry[] }
+export type Session = {
+  key: string
+  workspaceKey: string
+  original: string | null
+  graph: Graph
+  library?: Library
+  backup?: string | null
+  blocked?: boolean
+}
 const v1 = 'safeflow.rule-draft.v1'
 const v2 = 'safeflow.rule-draft.v2'
 
@@ -51,12 +65,53 @@ export function fromStorage({ definition, layout }: ReturnType<typeof snapshot>)
   return { name, nodes, edges, initial }
 }
 
-export function loadRule(experimental: boolean) {
+export const versionLimit = 10
+
+function readLibrary(library: Library): Library {
+  requireValue(library.format === 1 && Array.isArray(library.others))
+  function validate(versions: Revision[]) {
+    requireValue(Array.isArray(versions) && versions.length <= versionLimit)
+    for (const version of versions) {
+      requireValue(Number.isFinite(new Date(version.savedAt).getTime()) && typeof version.savedAt === 'number')
+      fromStorage(version.draft)
+    }
+  }
+  validate(library.versions)
+  for (const entry of library.others) {
+    fromStorage(entry.draft)
+    validate(entry.versions)
+  }
+  return library
+}
+
+export function importDraft(text: string): Draft {
+  const parsed = JSON.parse(text)
+  const graph = fromStorage(parsed)
+  // Accept a single export, never a storage bundle or React Flow runtime objects.
+  requireValue(Object.keys(parsed).every(key => key === 'definition' || key === 'layout'))
+  requireValue(graph.nodes.length <= 500 && graph.edges.length <= 1000)
+  for (const item of [...graph.nodes, ...graph.edges]) {
+    requireValue(/^[\w.-]{1,128}$/.test(item.id))
+  }
+  for (const { position } of graph.nodes)
+    requireValue(Math.max(Math.abs(position.x), Math.abs(position.y)) <= 1_000_000)
+  return snapshot(graph)
+}
+
+export function loadRule(experimental: boolean): Session {
   const key = experimental ? 'safeflow.experimental-home.rule-draft.v3' : 'safeflow.rule-draft.v3'
+  const workspaceKey = key.replace('rule-draft.v3', 'rule-workspace.v1')
   let original: string | null = null
   try {
+    original = localStorage.getItem(workspaceKey)
+    if (original !== null) {
+      const stored = JSON.parse(original)
+      return { key, workspaceKey, original, graph: fromStorage(stored), library: readLibrary(stored.workspace) }
+    }
     original = localStorage.getItem(key)
-    if (original !== null) return { key, original, graph: fromStorage(JSON.parse(original)) }
+    if (original !== null) {
+      return { key, workspaceKey, original, graph: fromStorage(JSON.parse(original)) }
+    }
     if (!experimental) {
       const previous = localStorage.getItem(v2)
       const legacy = previous ?? localStorage.getItem(v1)
@@ -64,22 +119,26 @@ export function loadRule(experimental: boolean) {
         const old = JSON.parse(legacy)
         requireValue(Array.isArray(old.nodes) && Array.isArray(old.edges))
         const graph = fromStorage(snapshot({ ...empty, ...old }))
-        return { key, original, graph, backup: previous === null ? legacy : null }
+        return { key, workspaceKey, original, graph, backup: previous === null ? legacy : null }
       }
     }
-    return { key, original, graph: empty }
+    return { key, workspaceKey, original, graph: empty }
   } catch {
-    return { key, original, graph: empty, blocked: true }
+    return { key, workspaceKey, original, graph: empty, blocked: true }
   }
 }
 
-export function writeRule(session: ReturnType<typeof loadRule>, text: string) {
+export function writeRule(session: Session, serialized: string, workspace = session.library) {
   if (session.blocked) return 'Could not read the draft. Storage is unchanged.'
   try {
-    const current = localStorage.getItem(session.key)
-    if (current !== session.original && current !== text) return 'Draft changed in another tab. Reload to see that version.'
+    const text = workspace ? JSON.stringify({ ...JSON.parse(serialized), workspace }) : serialized
+    // On first use leave v3 intact. Older builds cannot accidentally erase the library.
+    const bundle = localStorage.getItem(session.workspaceKey)
+    const current = session.library ? bundle : localStorage.getItem(session.key)
+    if ((!session.library && bundle !== null) || (current !== session.original && current !== text))
+      return 'Draft changed in another tab. Reload to see that version.'
     if (session.backup && localStorage.getItem(v2) === null) localStorage.setItem(v2, session.backup)
-    if (current !== text) localStorage.setItem(session.key, text)
+    if (current !== text) localStorage.setItem(workspace ? session.workspaceKey : session.key, text)
     session.original = text
     return ''
   } catch {
