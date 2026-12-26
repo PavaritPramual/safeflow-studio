@@ -5,7 +5,8 @@ import {
   Pencil, Redo2, RotateCw, Undo2, X,
 } from 'lucide-react'
 import type { HomeState } from '../../../packages/contracts/home'
-import { devices, preference, remember, useHome } from './simulator'
+import { devices, preference, remember, type useHome } from './simulator'
+import { DraftEditor, readDraft } from './experimental-home'
 import { StateCode } from './state-code'
 import { Appliance, BoardZoom, DragGuides, boardFit, minZoom } from './board-tools'
 
@@ -70,29 +71,38 @@ function DeviceTile({ data }: { data: Tile['data'] }) {
 }
 const nodeTypes = { device: DeviceTile }
 
-export function HomeDashboard() {
+type DashboardProps = {
+  home: ReturnType<typeof useHome> | null
+  edit: boolean
+  setEdit: (value: boolean) => void
+}
+
+export function HomeDashboard(props: DashboardProps) {
   const [compact, setCompact] = useState(narrow.matches)
-  const [edit, setEdit] = useState(false)
+  const [editingInitial, setEditingInitial] = useState(false)
+  const { edit } = props
 
   // Keep the draft and its original storage key until Save or Cancel.
   useEffect(() => {
-    if (edit) return
+    if (edit || editingInitial) return
     const sync = () => setCompact(narrow.matches)
     sync()
     narrow.addEventListener('change', sync)
     return () => narrow.removeEventListener('change', sync)
-  }, [edit])
+  }, [edit, editingInitial])
 
-  return <HomeBoard key={String(compact)} compact={compact} edit={edit} setEdit={setEdit} />
+  return (
+    <HomeBoard key={String(compact)} compact={compact} setEditingInitial={setEditingInitial} {...props} />
+  )
 }
 
-function HomeBoard({ compact, edit, setEdit }: {
+function HomeBoard({ compact, home, edit, setEdit, setEditingInitial }: DashboardProps & {
   compact: boolean
-  edit: boolean
-  setEdit: (value: boolean) => void
+  setEditingInitial: (value: boolean) => void
 }) {
-  const home = useHome()
-  const storage = compact ? 'standard-home.board.narrow.v1' : 'standard-home.board.v1'
+  const [draft, setDraft] = useState(() => home ? null : readDraft())
+  const prefix = home ? 'standard-home' : 'experimental-home'
+  const storage = prefix + (compact ? '.board.narrow.v1' : '.board.v1')
   const [saved, setSaved] = useState(() => initialLayout(storage, defaultLayout(compact)))
   const [origin, setOrigin] = useState<Tile | null>(null)
   const [stack, setStack] = useState<Layout[]>([saved])
@@ -150,7 +160,7 @@ function HomeBoard({ compact, edit, setEdit }: {
     details.current?.showModal()
   }
   const device = devices[selected]
-  const state = home.data
+  const state = home ? home.data : draft?.initial
   return (
     <section
       className="dashboard"
@@ -177,20 +187,23 @@ function HomeBoard({ compact, edit, setEdit }: {
         <h1>Dashboard</h1>
         {!edit ? (
           <>
-            {state && (
+            {draft && <DraftEditor draft={draft} onSave={setDraft} onOpenChange={setEditingInitial} />}
+            {home && state && (
               <span className="updated">
                 {home.isError ? 'Last received' : 'Updated'} {new Date(home.dataUpdatedAt).toLocaleTimeString('en-GB')}
               </span>
             )}
-            <button
-              className="plain"
-              title={home.isError ? 'Retry' : 'Refresh'}
-              aria-label={home.isError ? 'Retry' : 'Refresh'}
-              disabled={home.isFetching}
-              onClick={() => void home.refetch()}
-            >
-              <RotateCw />
-            </button>
+            {home && (
+              <button
+                className="plain"
+                title={home.isError ? 'Retry' : 'Refresh'}
+                aria-label={home.isError ? 'Retry' : 'Refresh'}
+                disabled={home.isFetching}
+                onClick={() => void home.refetch()}
+              >
+                <RotateCw />
+              </button>
+            )}
             {state && (
               <button
                 onClick={() => {
@@ -214,25 +227,35 @@ function HomeBoard({ compact, edit, setEdit }: {
           </>
         )}
       </header>
-      {home.isError && (
+      {draft?.invalid && (
+        <p role="alert">Could not read the draft. Showing the standard initial values until you save a replacement.</p>
+      )}
+      {home?.isError && (
         <p className="home-error" role="alert">
           Could not read the simulator. {state && 'Showing the last known state.'}
         </p>
       )}
       {error && <p role="alert">Could not save layout. Check browser storage.</p>}
       <span role="status" className="sr-only">
-        {home.isPending
-          ? 'Reading simulator…'
-          : home.isError
-            ? 'Simulator unavailable'
-            : 'Simulator connected'}
+        {!home
+          ? 'Local draft. No simulator commands.'
+          : home.isPending
+            ? 'Reading simulator…'
+            : home.isError
+              ? 'Simulator unavailable'
+              : 'Simulator connected'}
       </span>
       {state && (
         <div className="board">
           <div className="toolbar">
-            <h2>{edit ? 'Edit layout' : 'Device board'}</h2>
+            <h2>{edit ? 'Edit layout' : draft ? 'Draft board' : 'Device board'}</h2>
             <span className="muted">{devices.length} devices</span>
-            {!edit && <StateCode state={state} label={home.isError ? 'Last known state' : 'State code'} />}
+            {!edit && (
+              <StateCode
+                state={state}
+                label={draft ? 'Draft initial state' : home?.isError ? 'Last known state' : 'State code'}
+              />
+            )}
             {edit && (
               <>
                 <button
@@ -343,14 +366,24 @@ function HomeBoard({ compact, edit, setEdit }: {
               <dl>
                 <dt>State bit</dt>
                 <dd>{device.letter} · {Number(state[device.field])}</dd>
-                <dt>State</dt>
+                <dt>{draft ? 'Initial state' : 'State'}</dt>
                 <dd>{state[device.field] ? device.on : device.off}</dd>
                 <dt>State field</dt>
                 <dd>
                   <code>{device.field}</code>
                 </dd>
-                <dt>Last state write</dt>
-                <dd>{state.timeMs} ms</dd>
+                {home?.data && (
+                  <>
+                    <dt>Last state write</dt>
+                    <dd>{home.data.timeMs} ms</dd>
+                  </>
+                )}
+                {draft && (
+                  <>
+                    <dt>Source</dt>
+                    <dd>Local draft</dd>
+                  </>
+                )}
               </dl>
             )}
           </dialog>

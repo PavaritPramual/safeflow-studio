@@ -1,4 +1,5 @@
-import { Panel, ViewportPortal, useReactFlow, useViewport, type Node } from '@xyflow/react'
+import { useEffect } from 'react'
+import { Panel, ViewportPortal, useReactFlow, useStore, useViewport, type Node } from '@xyflow/react'
 import { Maximize, Minus, Plus } from 'lucide-react'
 import type { devices } from './simulator'
 
@@ -8,6 +9,13 @@ export const minZoom = 0.15
 export function BoardZoom() {
   const { fitView, zoomIn, zoomOut, zoomTo } = useReactFlow()
   const { zoom } = useViewport()
+  const width = useStore((state) => state.width)
+  const height = useStore((state) => state.height)
+  // The same board can span tablet and phone sizes without remounting.
+  useEffect(() => {
+    if (width && height) void fitView(boardFit)
+  }, [width, height, fitView])
+
   return (
     <Panel position="bottom-left" className="board-zoom" role="group" aria-label="Board zoom">
       <button title="Fit view" aria-label="Fit view" onClick={() => void fitView(boardFit)}>

@@ -25,8 +25,9 @@ export function remember(key: string, value: string) {
   }
 }
 
-export function useHome() {
+export function useHome(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['standard-home'],
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/v1/home/state', {

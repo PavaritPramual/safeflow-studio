@@ -2,7 +2,8 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactFlowProvider } from '@xyflow/react'
-import { FlaskConical, History, House, LayoutGrid, Moon, Menu, Sun, Workflow, X } from 'lucide-react'
+import { FilePenLine, FlaskConical, History, House, LayoutGrid, Moon, Menu, Sun, Workflow, X } from 'lucide-react'
+import { draftPath, HomePicker } from './experimental-home'
 import { RuleEditor } from './rule-editor'
 import { HomeDashboard } from './home-dashboard'
 import { Experiments } from './experiments'
@@ -13,6 +14,7 @@ import '@fontsource-variable/geist-mono'
 import '@xyflow/react/dist/style.css'
 import './studio.css'
 import './workspace.css'
+import './experimental-home.css'
 
 const pages = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
@@ -27,13 +29,26 @@ function Studio() {
   const [dark, setDark] = useState(() => preference('theme') === 'dark')
   const [compact, setCompact] = useState(() => preference('nav') === 'compact')
   const drawer = useRef<HTMLDialogElement>(null)
-  const page = pages.find((item) => item.path === new URL(url).pathname) ?? pages[0]
-  const home = useHome()
+  const route = new URL(url)
+  const page = pages.find((item) => item.path === route.pathname) ?? pages[0]
+  const draft = route.pathname === '/dashboard' && route.searchParams.get('home') === 'experimental'
+  const [edit, setEdit] = useState(false)
+  const home = useHome(!draft)
   const status = home.isError ? 'API offline' : home.data ? 'API connected' : 'Connecting…'
+
+  function navigate(path: string) {
+    drawer.current?.close()
+    if (location.pathname + location.search === path) return
+    if (edit && !window.confirm('Discard the current layout edits and leave this board?')) return
+    setEdit(false)
+    history.pushState(null, '', path)
+    setUrl(location.href)
+  }
 
   useEffect(() => {
     if (!pages.some((item) => item.path === location.pathname)) history.replaceState(null, '', '/dashboard')
     const changed = () => {
+      setEdit(false)
       setUrl(location.href)
       drawer.current?.close()
     }
@@ -41,14 +56,18 @@ function Studio() {
     return () => window.removeEventListener('popstate', changed)
   }, [])
   useEffect(() => {
-    document.title = page.label + ' · SafeFlow Studio'
+    document.title = page.label + (draft ? ' · Experimental Home' : '') + ' · SafeFlow Studio'
     document.querySelector('main')?.scrollTo(0, 0)
-  }, [url, page])
+  }, [url, page, draft])
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     remember('theme', dark ? 'dark' : 'light')
   }, [dark])
-  const connection = (
+  const connection = draft ? (
+    <div className="connection draft-status" title="Local draft · No simulator">
+      <FilePenLine /><span>Local draft</span>
+    </div>
+  ) : (
     <div className="connection" title={status} aria-label={status}>
       <i data-ok={!!home.data && !home.isError} />
       <span>{status}</span>
@@ -66,25 +85,30 @@ function Studio() {
         <span>SafeFlow Studio</span>
       </div>
       <nav aria-label="Studio">
-        {pages.map(({ label, icon: Icon, path }) => (
-          <a
-            href={path}
-            key={path}
-            title={label}
-            aria-label={label}
-            aria-current={page.path === path ? 'page' : undefined}
-            onClick={(event) => {
-              if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return
-              event.preventDefault()
-              drawer.current?.close()
-              if (location.pathname + location.search !== path) history.pushState(null, '', path)
-              setUrl(location.href)
-            }}
-          >
-            <Icon />
-            <span>{label}</span>
-          </a>
-        ))}
+        {pages.map(({ label, icon: Icon, path }) => {
+          const target = draft && path === '/dashboard' ? draftPath : path
+          const standard = draft && path !== '/dashboard'
+          return (
+            <div key={path}>
+              {draft && path === '/rules' && <span className="standard-links">Standard Home</span>}
+              <a
+                href={target}
+                title={standard ? label + ' · Standard Home' : label}
+                aria-label={label}
+                aria-description={standard ? 'Opens Standard Home' : undefined}
+                aria-current={page.path === path ? 'page' : undefined}
+                onClick={(event) => {
+                  if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return
+                  event.preventDefault()
+                  navigate(target)
+                }}
+              >
+                <Icon />
+                <span>{label}</span>
+              </a>
+            </div>
+          )
+        })}
       </nav>
     </>
   )
@@ -124,9 +148,11 @@ function Studio() {
           >
             <Menu />
           </button>
-          <span className="home-name">
-            <House /> Standard Home
-          </span>
+          {page.path === '/dashboard' ? (
+            <HomePicker draft={draft} navigate={navigate} />
+          ) : (
+            <span className="home-name"><House /> Standard Home</span>
+          )}
           {connection}
           <button
             className="plain theme-toggle"
@@ -137,7 +163,14 @@ function Studio() {
           </button>
         </header>
         <main aria-label={page.label}>
-          {page.path === '/dashboard' && <HomeDashboard />}
+          {page.path === '/dashboard' && (
+            <HomeDashboard
+              key={draft ? 'draft' : 'standard'}
+              home={draft ? null : home}
+              edit={edit}
+              setEdit={setEdit}
+            />
+          )}
           {page.path === '/experiments' && <Experiments />}
           {page.path === '/run-history' && <RunHistoryPage />}
           {page.path === '/rules' && (
