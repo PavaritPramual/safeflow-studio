@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P1 Draft 3 offline Studio decision example",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "layer", "caseId", "definitionCaseId", "model", "rules", "input", "expectedDecision", "policyComparison"],
+  "properties": {
+    "contract": {"const": "0.3.0-studio-draft.3"},
+    "layer": {"const": "studio-decision-fixture"},
+    "caseId": {"$ref": "#/$defs/id"},
+    "definitionCaseId": {"$ref": "#/$defs/id"},
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "revision", "semanticHash"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "revision": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+        "semanticHash": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "rules": {"const": [{"id": "window-ac", "revision": 1}]},
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stateBefore", "command", "evaluatedAt", "clocks"],
+      "properties": {
+        "stateBefore": {"$ref": "#/$defs/state"},
+        "command": {"enum": ["ac.off", "fan.on", "ac.on"]},
+        "evaluatedAt": {"$ref": "#/$defs/ms"},
+        "clocks": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"acRestMs": {"$ref": "#/$defs/ms"}}
+        }
+      }
+    },
+    "expectedDecision": {"$ref": "#/$defs/decision"},
+    "policyComparison": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["reference", "expectedOutcome", "expectedState", "classification"],
+      "properties": {
+        "reference": {"const": "HOME-030-S1/1"},
+        "expectedOutcome": {"const": "allow"},
+        "expectedState": {"$ref": "#/$defs/state"},
+        "classification": {"const": "false-denial"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"caseId": {"const": "CE15"}}},
+      "then": {"properties": {"model": {"properties": {"semanticHash": {"type": "null"}}}}},
+      "else": {"properties": {"model": {"properties": {"semanticHash": {"type": "string"}}}}}
+    },
+    {
+      "if": {"properties": {"caseId": {"enum": ["CE16", "CE16-SWAP", "THRESHOLD"]}}},
+      "then": {"properties": {"policyComparison": {"type": "object"}}},
+      "else": {"properties": {"policyComparison": {"type": "null"}}}
+    }
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,63}$"},
+    "ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "optionalIds": {"anyOf": [{"$ref": "#/$defs/ids"}, {"type": "null"}]},
+    "ms": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "state": {
+      "type": "object",
+      "required": ["windowOpen", "acOn", "fanOn"],
+      "additionalProperties": false,
+      "properties": {
+        "windowOpen": {"type": "boolean"},
+        "acOn": {"type": "boolean"},
+        "fanOn": {"type": "boolean"}
+      }
+    },
+    "diagnostic": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["code", "path"],
+      "properties": {
+        "code": {"enum": ["INVALID_CLOCK", "AMBIGUOUS_TRANSITION"]},
+        "path": {"type": "string", "pattern": "^/(input|definition)/"},
+        "elementId": {"$ref": "#/$defs/id"},
+        "relatedPaths": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^/definition/"}}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outcome", "reasonCode", "reason", "evaluatedTransitionId", "relatedTransitionIds",
+        "failedGuardIds", "violatedBefore", "relatedRuleIds", "candidateViolations",
+        "predictedState", "proposedReset", "diagnostic"
+      ],
+      "properties": {
+        "outcome": {"enum": ["allow", "deny", "invalid"]},
+        "reasonCode": {"$ref": "#/$defs/id"},
+        "reason": {"type": "string", "pattern": "\\S"},
+        "evaluatedTransitionId": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+        "relatedTransitionIds": {"$ref": "#/$defs/ids"},
+        "failedGuardIds": {"$ref": "#/$defs/optionalIds"},
+        "violatedBefore": {"$ref": "#/$defs/optionalIds"},
+        "relatedRuleIds": {"$ref": "#/$defs/ids"},
+        "candidateViolations": {"$ref": "#/$defs/optionalIds"},
+        "predictedState": {"anyOf": [{"$ref": "#/$defs/state"}, {"type": "null"}]},
+        "proposedReset": {"enum": [[], ["acRestMs"]]},
+        "diagnostic": {"$ref": "#/$defs/diagnostic"}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "outcome": {"const": "allow"},
+            "reasonCode": {"enum": ["TRANSITION_ALLOWED", "RECOVERY_ALLOWED"]},
+            "evaluatedTransitionId": {"type": "string"},
+            "predictedState": {"type": "object"},
+            "candidateViolations": {"const": []},
+            "diagnostic": {"type": "null"}
+          }
+        },
+        {
+          "properties": {
+            "outcome": {"const": "deny"},
+            "reasonCode": {"enum": ["NO_ENABLED_TRANSITION", "GUARD_NOT_SATISFIED", "POST_STATE_VIOLATION"]},
+            "predictedState": {"type": "null"},
+            "proposedReset": {"const": []},
+            "diagnostic": {"type": "null"}
+          }
+        },
+        {
+          "properties": {
+            "outcome": {"const": "invalid"},
+            "reasonCode": {"enum": ["AMBIGUOUS_TRANSITION", "INVALID_CLOCK"]},
+            "predictedState": {"type": "null"},
+            "candidateViolations": {"type": "null"},
+            "proposedReset": {"const": []},
+            "diagnostic": {"type": "object"}
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "reasonCode": {"enum": ["NO_ENABLED_TRANSITION", "AMBIGUOUS_TRANSITION", "INVALID_CLOCK"]},
+              "evaluatedTransitionId": {"type": "null"}
+            }
+          },
+          "then": {"properties": {"failedGuardIds": {"type": "null"}}},
+          "else": {"properties": {"failedGuardIds": {"type": "array"}}}
+        },
+        {
+          "if": {"properties": {"reasonCode": {"enum": ["NO_ENABLED_TRANSITION", "AMBIGUOUS_TRANSITION"]}}},
+          "then": {"properties": {"evaluatedTransitionId": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"relatedTransitionIds": {"minItems": 2}}},
+          "then": {"properties": {"evaluatedTransitionId": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"reasonCode": {"const": "POST_STATE_VIOLATION"}}},
+          "then": {"properties": {"candidateViolations": {"type": "array", "minItems": 1}}}
+        }
+      ]
+    }
+  }
+}

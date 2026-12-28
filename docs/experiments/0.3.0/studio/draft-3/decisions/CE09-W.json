@@ -1,0 +1,46 @@
+{
+  "contract": "0.3.0-studio-draft.3",
+  "layer": "studio-decision-fixture",
+  "caseId": "CE09-W",
+  "definitionCaseId": "TIME",
+  "model": {
+    "id": "smart-home",
+    "revision": 2,
+    "semanticHash": "42eaba1bdeecf6770d97c4ab3b4c3976b63e68177be9643b1775b49ecb0f7e8c"
+  },
+  "rules": [
+    {
+      "id": "window-ac",
+      "revision": 1
+    }
+  ],
+  "input": {
+    "stateBefore": {
+      "windowOpen": true,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "ac.on",
+    "evaluatedAt": 50,
+    "clocks": {}
+  },
+  "expectedDecision": {
+    "outcome": "deny",
+    "reasonCode": "GUARD_NOT_SATISFIED",
+    "reason": "หน้าต่างเปิดจึงไม่ต้องอ่านเวลา",
+    "evaluatedTransitionId": "switch-ac-on",
+    "relatedTransitionIds": [
+      "switch-ac-on"
+    ],
+    "failedGuardIds": [
+      "w-closed"
+    ],
+    "violatedBefore": [],
+    "relatedRuleIds": [],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": [],
+    "diagnostic": null
+  },
+  "policyComparison": null
+}

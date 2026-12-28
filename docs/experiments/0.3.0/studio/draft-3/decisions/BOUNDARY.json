@@ -1,0 +1,50 @@
+{
+  "contract": "0.3.0-studio-draft.3",
+  "layer": "studio-decision-fixture",
+  "caseId": "BOUNDARY",
+  "definitionCaseId": "TIME",
+  "model": {
+    "id": "smart-home",
+    "revision": 2,
+    "semanticHash": "42eaba1bdeecf6770d97c4ab3b4c3976b63e68177be9643b1775b49ecb0f7e8c"
+  },
+  "rules": [
+    {
+      "id": "window-ac",
+      "revision": 1
+    }
+  ],
+  "input": {
+    "stateBefore": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "ac.on",
+    "evaluatedAt": 180050,
+    "clocks": {
+      "acRestMs": 180000
+    }
+  },
+  "expectedDecision": {
+    "outcome": "allow",
+    "reasonCode": "TRANSITION_ALLOWED",
+    "reason": "หน้าต่างปิด พักครบ 180000 ms",
+    "evaluatedTransitionId": "switch-ac-on",
+    "relatedTransitionIds": [
+      "switch-ac-on"
+    ],
+    "failedGuardIds": [],
+    "violatedBefore": [],
+    "relatedRuleIds": [],
+    "candidateViolations": [],
+    "predictedState": {
+      "windowOpen": false,
+      "acOn": true,
+      "fanOn": false
+    },
+    "proposedReset": [],
+    "diagnostic": null
+  },
+  "policyComparison": null
+}

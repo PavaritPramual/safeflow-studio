@@ -1,0 +1,50 @@
+{
+  "contract": "0.3.0-studio-draft.3",
+  "layer": "studio-decision-fixture",
+  "caseId": "POST",
+  "definitionCaseId": "BASE",
+  "model": {
+    "id": "smart-home",
+    "revision": 1,
+    "semanticHash": "e623087f6a8bacbd0f15bb96060b07dbeb70f44b7bfec7e14ab0d0864d4c133d"
+  },
+  "rules": [
+    {
+      "id": "window-ac",
+      "revision": 1
+    }
+  ],
+  "input": {
+    "stateBefore": {
+      "windowOpen": true,
+      "acOn": true,
+      "fanOn": false
+    },
+    "command": "fan.on",
+    "evaluatedAt": 29,
+    "clocks": {}
+  },
+  "expectedDecision": {
+    "outcome": "deny",
+    "reasonCode": "POST_STATE_VIOLATION",
+    "reason": "ผลสมมติ 111 ยังผิด window-ac จึงห้ามใช้ผล",
+    "evaluatedTransitionId": "switch-fan-on",
+    "relatedTransitionIds": [
+      "switch-fan-on"
+    ],
+    "failedGuardIds": [],
+    "violatedBefore": [
+      "window-ac"
+    ],
+    "relatedRuleIds": [
+      "window-ac"
+    ],
+    "candidateViolations": [
+      "window-ac"
+    ],
+    "predictedState": null,
+    "proposedReset": [],
+    "diagnostic": null
+  },
+  "policyComparison": null
+}
