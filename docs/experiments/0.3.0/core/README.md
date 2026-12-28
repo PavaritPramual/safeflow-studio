@@ -1,6 +1,7 @@
 # T1 · ตัวอย่างฝั่ง Automata Core สำหรับ J2
 
-**SafeFlow Studio 0.3.0 · ร่าง 1 · 25 ธันวาคม 2569**  
+**SafeFlow Studio 0.3.0 · ร่าง 1 · 25 ธันวาคม 2569**
+
 อ้างอิง [แผน 07 ข้อ T1 และ J2](https://github.com/PavaritPramual/safeflow-studio/blob/6c876d29a8f210ba37f0873b64bbb403b720227a/docs/superpowers/plans/2026-12-25-safeflow-0.3.0-implementation.md) และ [HOME-030-S1 ฉบับ 1](https://github.com/PavaritPramual/safeflow-studio/blob/d9b8d0fec933a652ddd255e352a03d28459940dc/docs/experiments/home-0.3.0-policy.md)
 
 ชุดนี้เสนอรูปข้อมูลให้ Pavarit เทียบกับ P1 ก่อนเขียนส่วนที่ใช้ร่วมกัน มีนิยามดิบ 21 ชุด ผล Core ที่คาด 12 ชุด และข้อมูลสำหรับตรวจแฮช 7 ชุด สถานะของการตรวจด้วย Rust, API, Studio และ verifyta คือ **ยังไม่รัน** การตรวจไฟล์ไม่ให้สิทธิ์ Active และไม่มีการยืนยัน P* ในชุดนี้
