@@ -3,11 +3,12 @@ import type { HomeState } from '../../../packages/contracts/home'
 import { devices } from './simulator'
 import { firstGap, readRun, readRunFile, type Reference, type Result, type Run, type RunEntry } from './run-data'
 import { FlowRun, resultIcons } from './state-flow'
+import { RunCompare } from './run-compare'
 import './history-review.css'
 import { StateCode } from './state-code'
 import { StepEvidence } from './step-evidence'
 import { RecentRuns } from './recent-runs'
-import { Activity, CircleCheck, CirclePause, Download, FolderOpen, Search, List } from 'lucide-react'
+import { Activity, CircleCheck, CirclePause, Download, FolderOpen, Search, List, GitCompareArrows } from 'lucide-react'
 
 function time(ms: number) {
   return `${ms.toLocaleString('en-US')} ms`
@@ -92,7 +93,8 @@ function RecordedFlow({ run }: { run: Run }) {
 }
 
 function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
-  const [view, setView] = useState<'events' | 'flow'>('events')
+  const [view, setView] = useState<'events' | 'flow' | 'compare'>('events')
+  const [other, setOther] = useState<Run | null>(null)
   const [expanded, setExpanded] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
@@ -119,72 +121,75 @@ function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
         <div className="flow-switch" role="group" aria-label="History view">
           <button aria-pressed={view === 'events'} onClick={() => setView('events')}><List /> Events</button>
           <button aria-pressed={view === 'flow'} onClick={() => setView('flow')}><Activity /> State flow</button>
+          <button aria-pressed={view === 'compare'} onClick={() => setView('compare')}><GitCompareArrows /> Compare</button>
         </div>
         {refresh && <button onClick={refresh}>Refresh history</button>}
-        <button onClick={download}><Download aria-hidden /> Export JSON</button>
+        <button onClick={download}><Download aria-hidden /> {view === 'compare' ? 'Export run A' : 'Export JSON'}</button>
       </div>
-      {view === 'flow' ? <RecordedFlow run={run} /> : <>
-      {run.halted && <p className="home-error" role="status">Run halted</p>}
-      <section className="home-monitor run-summary" aria-labelledby="run-start">
-        <div className="monitor-header">
-          <h2 id="run-start">
-            Initial state <span>{time(run.initialState.timeMs)}</span>
-          </h2>
-          <StateCode state={run.initialState} label="Initial state" />
-        </div>
-        <DeviceStates after={run.initialState} />
-      </section>
-      <section aria-labelledby="run-events">
-        <div className="history-tools">
-          <h2 id="run-events">Events <span aria-live="polite">{entries.length} of {run.entries.length}</span></h2>
-          {run.entries.length > 0 && (
+      {view === 'flow' && <RecordedFlow run={run} />}
+      {view === 'compare' && <RunCompare run={run} other={other} setOther={setOther} />}
+      {view === 'events' && <>
+        {run.halted && <p className="home-error" role="status">Run halted</p>}
+        <section className="home-monitor run-summary" aria-labelledby="run-start">
+          <div className="monitor-header">
+            <h2 id="run-start">
+              Initial state <span>{time(run.initialState.timeMs)}</span>
+            </h2>
+            <StateCode state={run.initialState} label="Initial state" />
+          </div>
+          <DeviceStates after={run.initialState} />
+        </section>
+        <section aria-labelledby="run-events">
+          <div className="history-tools">
+            <h2 id="run-events">Events <span aria-live="polite">{entries.length} of {run.entries.length}</span></h2>
+            {run.entries.length > 0 && (
+              <>
+                <label className="search-step">
+                  <Search aria-hidden />
+                  <input type="search" aria-label="Search events" placeholder="Command, reason or ID"
+                    value={search} onChange={event => { setSearch(event.target.value); setExpanded(null) }} />
+                </label>
+                <select aria-label="Filter events" value={filter}
+                  onChange={event => { setFilter(event.target.value); setExpanded(null) }}>
+                  <option value="all">All steps</option>
+                  <option value="event">External events</option>
+                  <option value="allow">Allowed</option>
+                  <option value="deny">Denied</option>
+                  <option value="invalid">Invalid</option>
+                  <option value="halted">Halted</option>
+                </select>
+              </>
+            )}
+          </div>
+          {run.entries.length === 0 ? (
+            <p role="status">No events recorded in this run.</p>
+          ) : !entries.length ? (
+            <div className="no-matches">
+              <p role="status">No matching events.</p>
+              <button onClick={() => { setSearch(''); setFilter('all'); setExpanded(null) }}>Clear filters</button>
+            </div>
+          ) : (
             <>
-              <label className="search-step">
-                <Search aria-hidden />
-                <input type="search" aria-label="Search events" placeholder="Command, reason or ID"
-                  value={search} onChange={event => { setSearch(event.target.value); setExpanded(null) }} />
-              </label>
-              <select aria-label="Filter events" value={filter}
-                onChange={event => { setFilter(event.target.value); setExpanded(null) }}>
-                <option value="all">All steps</option>
-                <option value="event">External events</option>
-                <option value="allow">Allowed</option>
-                <option value="deny">Denied</option>
-                <option value="invalid">Invalid</option>
-                <option value="halted">Halted</option>
-              </select>
+              <div className="record headings" aria-hidden>
+                <span>Step</span>
+                <span>Time</span>
+                <span>Source</span>
+                <span>Action</span>
+                <span>Result</span>
+              </div>
+              <ol className="run-entries">
+                {entries.map((entry) => (
+                  <RunEvent
+                    key={entry.sequence}
+                    entry={entry}
+                    open={entry.sequence === openStep}
+                    toggle={() => setExpanded(entry.sequence === openStep ? 0 : entry.sequence)}
+                  />
+                ))}
+              </ol>
             </>
           )}
-        </div>
-        {run.entries.length === 0 ? (
-          <p role="status">No events recorded in this run.</p>
-        ) : !entries.length ? (
-          <div className="no-matches">
-            <p role="status">No matching events.</p>
-            <button onClick={() => { setSearch(''); setFilter('all'); setExpanded(null) }}>Clear filters</button>
-          </div>
-        ) : (
-          <>
-            <div className="record headings" aria-hidden>
-              <span>Step</span>
-              <span>Time</span>
-              <span>Source</span>
-              <span>Action</span>
-              <span>Result</span>
-            </div>
-            <ol className="run-entries">
-              {entries.map((entry) => (
-                <RunEvent
-                  key={entry.sequence}
-                  entry={entry}
-                  open={entry.sequence === openStep}
-                  toggle={() => setExpanded(entry.sequence === openStep ? 0 : entry.sequence)}
-                />
-              ))}
-            </ol>
-          </>
-        )}
-      </section>
+        </section>
       </>}
     </>
   )
