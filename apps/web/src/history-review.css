@@ -1,0 +1,195 @@
+.history-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.recorded-flow {
+  min-height: auto;
+}
+.recorded-flow .flow-meta span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.recorded-flow .flow-scroll {
+  max-height: 560px;
+}
+@media (min-width: 1061px) {
+  .recorded-flow .flow-scroll {
+    contain: size;
+  }
+}
+@media (max-width: 1060px) {
+  .recorded-flow .flow-scroll {
+    max-height: 275px;
+  }
+}
+@media (max-width: 560px) {
+  .history-views .flow-switch {
+    width: 100%;
+  }
+  .history-views .flow-switch button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+.run-compare {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.compare-sources {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+.compare-sources > div, .compare-sources form, .diff-controls,
+.diff-controls label, .diff-grid strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.compare-sources > div, .compare-sources form {
+  padding: 14px 16px;
+  flex-wrap: wrap;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+.compare-sources form {
+  flex-basis: 560px;
+}
+.compare-sources > :last-child {
+  border-left: 1px solid var(--line);
+}
+.compare-sources label, .compare-sources strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.compare-sources code {
+  flex: 1 1 180px;
+}
+.compare-sources small, .run-compare p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.compare-sources input:not([hidden]) {
+  flex: 1 1 145px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.run-compare p {
+  padding: 12px 16px;
+}
+.run-compare [role='alert'] {
+  color: var(--red);
+}
+.diff-controls {
+  flex-wrap: wrap;
+  padding: 14px 16px 0;
+}
+.diff-controls h3 {
+  font-size: 16px;
+}
+.diff-controls label:first-of-type {
+  margin-left: auto;
+}
+.diff-controls label {
+  font-size: 13px;
+  cursor: pointer;
+  gap: 4px;
+}
+.diff-grid {
+  display: grid;
+  grid-template-columns: minmax(118px, 18%) repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  padding: 12px 16px;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+}
+.diff-grid code {
+  white-space: pre-wrap;
+}
+.diff-grid strong {
+  font-weight: 550;
+  justify-content: space-between;
+}
+.diff-head {
+  color: var(--muted);
+  background: var(--panel);
+  font-weight: 550;
+}
+.same-step svg {
+  color: var(--green);
+}
+.run-compare summary {
+  cursor: pointer;
+  list-style: none;
+  box-shadow: inset 3px 0 var(--accent);
+}
+.run-compare summary:hover, .run-compare details[open] summary {
+  background: var(--hover);
+}
+.run-compare summary strong {
+  color: var(--accent);
+}
+.run-compare details[open] svg {
+  transform: rotate(180deg);
+}
+.diff-values {
+  border: none;
+  padding-block: 6px;
+}
+.diff-values span {
+  color: var(--muted);
+}
+.diff-values:last-child {
+  padding-bottom: 14px;
+}
+@media (max-width: 800px) {
+  .compare-sources {
+    display: block;
+  }
+  .compare-sources > :last-child {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+  .diff-controls label:first-of-type {
+    margin-left: 0;
+  }
+}
+@media (max-width: 560px) {
+  .history-views .flow-switch button {
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  .history-views .flow-switch svg, .diff-head span:first-child {
+    display: none;
+  }
+  .compare-sources > div, .compare-sources form, .diff-grid, .run-compare p, .diff-controls {
+    padding-inline: 12px;
+  }
+  .compare-sources form input:not([hidden]) {
+    flex-basis: 70%;
+  }
+  .compare-sources form button {
+    flex: auto;
+    padding-inline: 6px;
+  }
+  .diff-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .diff-grid strong, .diff-values span {
+    grid-column: 1 / -1;
+  }
+  .diff-values {
+    gap: 4px 16px;
+    background: var(--panel);
+  }
+  .diff-values span {
+    font-size: 12px;
+  }
+  .diff-grid code {
+    font-size: 12px;
+  }
+}

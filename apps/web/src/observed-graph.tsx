@@ -1,5 +1,5 @@
 import { useId, useMemo } from 'react'
-import type { Run, RunEntry } from './run-history'
+import type { Run, RunEntry } from './run-data'
 import { stateCode } from './state-code'
 
 type Point = { x: number; y: number }
