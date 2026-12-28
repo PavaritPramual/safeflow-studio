@@ -1,0 +1,40 @@
+{
+  "caseId": "POST",
+  "layer": "core-direct-fixture",
+  "definitionCaseId": "BASE",
+  "semanticHash": "e623087f6a8bacbd0f15bb96060b07dbeb70f44b7bfec7e14ab0d0864d4c133d",
+  "input": {
+    "state": {
+      "windowOpen": true,
+      "acOn": true,
+      "fanOn": false
+    },
+    "command": "fan.on",
+    "nowMs": 29,
+    "clocks": {},
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "deny",
+    "reasonCode": "POST_STATE_VIOLATION",
+    "reason": "ผลสมมติ 111 ยังผิด window-ac จึงห้ามใช้ผล",
+    "evaluatedTransitionId": "switch-fan-on",
+    "relatedTransitionIds": [
+      "switch-fan-on"
+    ],
+    "failedGuardIds": [],
+    "violatedBefore": [
+      "window-ac"
+    ],
+    "relatedRuleIds": [
+      "window-ac"
+    ],
+    "candidateViolations": [
+      "window-ac"
+    ],
+    "predictedState": null,
+    "proposedReset": []
+  }
+}

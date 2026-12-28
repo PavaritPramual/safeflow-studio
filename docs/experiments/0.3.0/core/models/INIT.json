@@ -1,0 +1,141 @@
+{
+  "definition": {
+    "schemaVersion": "safeflow.model/0.3-draft.1",
+    "profile": "home-base",
+    "model": {
+      "id": "smart-home",
+      "revision": 1
+    },
+    "timeUnit": "ms",
+    "decisionOrder": [
+      "integrity",
+      "source",
+      "boolean",
+      "history",
+      "clock",
+      "postState"
+    ],
+    "initial": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    },
+    "locations": [
+      {
+        "id": "window-closed",
+        "field": "windowOpen",
+        "value": false
+      },
+      {
+        "id": "window-open",
+        "field": "windowOpen",
+        "value": true
+      },
+      {
+        "id": "ac-off",
+        "field": "acOn",
+        "value": false
+      },
+      {
+        "id": "ac-on",
+        "field": "acOn",
+        "value": true
+      },
+      {
+        "id": "fan-off",
+        "field": "fanOn",
+        "value": false
+      },
+      {
+        "id": "fan-on",
+        "field": "fanOn",
+        "value": true
+      }
+    ],
+    "bindings": [
+      {
+        "id": "window.open",
+        "kind": "external",
+        "deviceId": "window",
+        "field": "windowOpen",
+        "value": true
+      },
+      {
+        "id": "window.close",
+        "kind": "external",
+        "deviceId": "window",
+        "field": "windowOpen",
+        "value": false
+      },
+      {
+        "id": "ac.off",
+        "kind": "command",
+        "deviceId": "ac",
+        "field": "acOn",
+        "value": false
+      },
+      {
+        "id": "fan.on",
+        "kind": "command",
+        "deviceId": "fan",
+        "field": "fanOn",
+        "value": true
+      }
+    ],
+    "clocks": [
+      {
+        "id": "acRestMs",
+        "initialHistory": false
+      }
+    ],
+    "transitions": [
+      {
+        "id": "switch-ac-off",
+        "event": "ac.off",
+        "sourceId": "ac-on",
+        "targetId": "ac-off",
+        "guard": [],
+        "update": {
+          "acOn": false
+        },
+        "reset": [
+          "acRestMs"
+        ]
+      },
+      {
+        "id": "switch-fan-on",
+        "event": "fan.on",
+        "sourceId": "fan-off",
+        "targetId": "fan-on",
+        "guard": [],
+        "update": {
+          "fanOn": true
+        },
+        "reset": []
+      }
+    ],
+    "rules": [
+      {
+        "id": "window-ac",
+        "revision": 1,
+        "forbidden": {
+          "windowOpen": true,
+          "acOn": true
+        }
+      }
+    ],
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "layout": {
+    "ac-on": {
+      "x": 40,
+      "y": 120
+    },
+    "fan-on": {
+      "x": 80,
+      "y": 200
+    }
+  }
+}

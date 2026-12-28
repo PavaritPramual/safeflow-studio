@@ -1,0 +1,325 @@
+{
+  "status": "proposed-expected-only",
+  "reference": "reference.json",
+  "cases": [
+    {
+      "caseId": "BASE",
+      "input": "models/BASE.json",
+      "description": "บ้าน 010 สำหรับสองคำสั่งฐานและสองเหตุหน้าต่าง",
+      "expected": {
+        "validation": "pass",
+        "issues": [],
+        "semanticHash": "e623087f6a8bacbd0f15bb96060b07dbeb70f44b7bfec7e14ab0d0864d4c133d"
+      },
+      "canonical": "canonical/BASE.json"
+    },
+    {
+      "caseId": "TIME",
+      "input": "models/TIME.json",
+      "description": "ตัวอย่างเวลา T=180000 สำหรับตรวจรูปข้อมูลเท่านั้น",
+      "expected": {
+        "validation": "pass",
+        "issues": [],
+        "semanticHash": "42eaba1bdeecf6770d97c4ab3b4c3976b63e68177be9643b1775b49ecb0f7e8c"
+      },
+      "canonical": "canonical/TIME.json"
+    },
+    {
+      "caseId": "LAYOUT",
+      "input": "models/LAYOUT.json",
+      "description": "เลื่อนกล่องเดียว ความหมายตรง TIME",
+      "expected": {
+        "validation": "pass",
+        "issues": [],
+        "semanticHash": "42eaba1bdeecf6770d97c4ab3b4c3976b63e68177be9643b1775b49ecb0f7e8c"
+      },
+      "canonical": "canonical/LAYOUT.json"
+    },
+    {
+      "caseId": "REORDER",
+      "input": "models/REORDER.json",
+      "description": "สลับคีย์และรายการที่เป็นเซต ความหมายตรง TIME",
+      "expected": {
+        "validation": "pass",
+        "issues": [],
+        "semanticHash": "42eaba1bdeecf6770d97c4ab3b4c3976b63e68177be9643b1775b49ecb0f7e8c"
+      },
+      "canonical": "canonical/REORDER.json"
+    },
+    {
+      "caseId": "THRESHOLD",
+      "input": "models/THRESHOLD.json",
+      "description": "เปลี่ยน T เท่านั้นในร่างแยก ยังไม่ลงทะเบียนฉบับ ตรวจเทียบ P* ที่ 180000 ต้องพบ false denial",
+      "expected": {
+        "validation": "pass",
+        "issues": [],
+        "semanticHash": "f3c00b971989f99ab8e618e0955c66d004fee26c8d70b26eed7bf2e57577c73e"
+      },
+      "canonical": "canonical/THRESHOLD.json"
+    },
+    {
+      "caseId": "CE15",
+      "input": "models/CE15.json",
+      "description": "000 ทำให้ผ่านทั้งสองเส้น ห้ามโหลด",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "AMBIGUOUS_TRANSITION",
+            "path": "/definition/transitions/2/guard",
+            "elementId": "fan-b",
+            "relatedPaths": [
+              "/definition/transitions/1/guard"
+            ]
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "CE16",
+      "input": "models/CE16.json",
+      "description": "W=1 กับ W=0 ∧ A=1 ไม่ทับกัน แต่ 000 ถูกปฏิเสธผิดตามนโยบาย",
+      "expected": {
+        "validation": "pass",
+        "issues": [],
+        "semanticHash": "e1db124da70cb97c683b646ef640396e0e2bf5abfb2d1d716c41d5641809d10b"
+      },
+      "canonical": "canonical/CE16.json"
+    },
+    {
+      "caseId": "CE16-SWAP",
+      "input": "models/CE16-SWAP.json",
+      "description": "สลับเส้นแล้ว hash และผลตัดสินตรง CE16",
+      "expected": {
+        "validation": "pass",
+        "issues": [],
+        "semanticHash": "e1db124da70cb97c683b646ef640396e0e2bf5abfb2d1d716c41d5641809d10b"
+      },
+      "canonical": "canonical/CE16-SWAP.json"
+    },
+    {
+      "caseId": "INIT",
+      "input": "models/INIT.json",
+      "description": "initial ไม่ตรงทะเบียนบ้าน",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "INITIAL_MISMATCH",
+            "path": "/definition/initial/acOn",
+            "elementId": "ac",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "NO-EDGE",
+      "input": "models/NO-EDGE.json",
+      "description": "ประกาศ fan.on แต่ไม่มีเส้น",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "COMMAND_WITHOUT_TRANSITION",
+            "path": "/definition/bindings/3/id",
+            "elementId": "fan.on",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "FIELD",
+      "input": "models/FIELD.json",
+      "description": "ปลายทางคนละ field กับต้นทาง",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "SOURCE_TARGET_MISMATCH",
+            "path": "/definition/transitions/1/targetId",
+            "elementId": "switch-fan-on",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "UPDATE",
+      "input": "models/UPDATE.json",
+      "description": "เขียนบิตแอร์เพิ่มในคำสั่งพัดลม",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "MULTI_FIELD_UPDATE",
+            "path": "/definition/transitions/1/update",
+            "elementId": "switch-fan-on",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "GUARD",
+      "input": "models/GUARD.json",
+      "description": "guard บังคับพัดลมเปิดขัด source ปิด",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "CONTRADICTORY_GUARD",
+            "path": "/definition/transitions/1/guard",
+            "elementId": "switch-fan-on",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "CLOCK",
+      "input": "models/CLOCK.json",
+      "description": "อ้าง clock ที่ไม่ประกาศ",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "INVALID_CLOCK",
+            "path": "/definition/transitions/0/reset",
+            "elementId": "switch-ac-off",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "RESET",
+      "input": "models/RESET.json",
+      "description": "reset นาฬิกาซ้ำ",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "DUPLICATE_RESET",
+            "path": "/definition/transitions/0/reset",
+            "elementId": "switch-ac-off",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "CE26",
+      "input": "models/CE26.json",
+      "description": "สลับชื่อคำสั่งปิดแอร์และเปิดพัดลม",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "BINDING_MISMATCH",
+            "path": "/definition/transitions/0/event",
+            "elementId": "switch-ac-off",
+            "relatedPaths": [
+              "/definition/transitions/1/event"
+            ]
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "CE27",
+      "input": "models/CE27.json",
+      "description": "คงรหัสและ revision ของกฎแต่เปลี่ยน predicate",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "RULE_CONTENT_MISMATCH",
+            "path": "/definition/rules/0/forbidden/acOn",
+            "elementId": "window-ac",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "ID",
+      "input": "models/ID.json",
+      "description": "รหัสเส้นซ้ำ",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "DUPLICATE_ID",
+            "path": "/definition/transitions/1/id",
+            "elementId": "switch-ac-off",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "EXTRA",
+      "input": "models/EXTRA.json",
+      "description": "ฟิลด์แปลกในนิยาม",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "UNKNOWN_FIELD",
+            "path": "/definition/unexpected",
+            "elementId": "smart-home",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "RANGE",
+      "input": "models/RANGE.json",
+      "description": "revision เกิน u32",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "NUMBER_OUT_OF_RANGE",
+            "path": "/definition/model/revision",
+            "elementId": "smart-home",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    },
+    {
+      "caseId": "KEY",
+      "input": "models/KEY.json",
+      "description": "คีย์ซ้ำ ต้องปฏิเสธก่อนสร้าง map",
+      "expected": {
+        "validation": "reject",
+        "issues": [
+          {
+            "code": "DUPLICATE_KEY",
+            "path": "/definition/initial/acOn",
+            "elementId": "smart-home",
+            "relatedPaths": []
+          }
+        ],
+        "semanticHash": null
+      }
+    }
+  ]
+}

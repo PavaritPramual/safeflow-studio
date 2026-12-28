@@ -1,0 +1,43 @@
+{
+  "caseId": "CE15",
+  "layer": "core-direct-fixture",
+  "definitionCaseId": "CE15",
+  "semanticHash": null,
+  "input": {
+    "state": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "fan.on",
+    "nowMs": 50,
+    "clocks": {},
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "invalid",
+    "reasonCode": "AMBIGUOUS_TRANSITION",
+    "reason": "ตัวอย่างป้อนนิยามผิดโดยตรง เส้น fan-a กับ fan-b เปิดได้พร้อมกัน",
+    "evaluatedTransitionId": null,
+    "relatedTransitionIds": [
+      "fan-a",
+      "fan-b"
+    ],
+    "failedGuardIds": [],
+    "violatedBefore": null,
+    "relatedRuleIds": [],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": [],
+    "diagnostic": {
+      "code": "AMBIGUOUS_TRANSITION",
+      "path": "/definition/transitions/2/guard",
+      "elementId": "fan-b",
+      "relatedPaths": [
+        "/definition/transitions/1/guard"
+      ]
+    }
+  }
+}
