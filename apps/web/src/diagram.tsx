@@ -54,7 +54,9 @@ export function TransitionEdge(props: EdgeProps<Transition>) {
   const ux = distance ? dx / distance : 1
   const uy = distance ? dy / distance : 0
   const lane = data?.lane ?? 0
-  const bend = lane * 156
+  // A five-line transition label is 96px tall. Quadratic curves reach half
+  // the control-point offset at their midpoint.
+  const bend = lane * 216
   const cx = (sx + tx) / 2 - uy * bend
   const cy = (sourceY + targetY) / 2 + ux * bend
   const sourceAngle = Math.atan2(cy - sourceY, cx - sx)
@@ -65,7 +67,7 @@ export function TransitionEdge(props: EdgeProps<Transition>) {
   const endX = tx + Math.cos(targetAngle) * radius
   const endY = targetY + Math.sin(targetAngle) * radius
   const loop = source === target
-  const rise = 126 + lane * 112
+  const rise = 126 + lane * 144
   const path = loop
     ? `M ${sx - 30} ${sourceY - 39} C ${sx - 94} ${sourceY - rise}, ${sx + 94} ${sourceY - rise}, ${sx + 30} ${sourceY - 39}`
     : `M ${startX} ${startY} Q ${cx} ${cy} ${endX} ${endY}`

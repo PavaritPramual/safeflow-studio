@@ -254,3 +254,71 @@ test('F8 · auto layout changes positions only, fits the workspace and supports 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await capture(page, 'workspace-mobile')
 })
+
+test('F11 · structural diagnostics find a disconnected cycle and both duplicate triggers, without saving highlights', async ({ page }) => {
+  const run = structuredClone(example)
+  const { states, transitions } = run.definition
+  for (const [i, id] of ['warm', 'hot'].entries()) {
+    states.push({ id, name: i ? 'Hot' : 'Warm', invariant: '' })
+    run.layout.push({ id, x: 10 + 470 * i, y: 360 })
+  }
+  transitions.push(
+    { ...transitions[0], id: 'conflict', event: ' ac.on ', guard: ' !windowOpen ' },
+    { ...transitions[0], id: 'heat', source: 'warm', target: 'hot' },
+    { ...transitions[1], id: 'cool', source: 'hot', target: 'warm' },
+  )
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/rules')
+  await drafts(page)
+  await upload(page, run)
+  const checks = page.locator('.draft-notes')
+  await expect(checks).toContainText('No path from the initial state')
+  await expect(page.locator('.react-flow__node.has-issue')).toHaveCount(2)
+  await expect(page.locator('.react-flow__edge.has-issue')).toHaveCount(2)
+  await button(page, 'Auto layout').click()
+  await expect.poll(() => page.locator('.edge-fields rect').evaluateAll(elements => {
+    const boxes = elements.map(el => el.getBoundingClientRect())
+    return boxes.some((a, i) => boxes.slice(i + 1).some(b =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top))
+  })).toBe(false)
+  const before = await saved(page)
+  await capture(page, 'rule-diagnostics')
+  await checks.getByRole('button', { name: /State 3.*Warm/ }).press('Enter')
+  await expect(page.getByLabel('State name', { exact: true })).toBeFocused()
+  await expect(page.locator('.react-flow__node.selected')).toContainText('Warm')
+  await button(page, 'Clear selection').click()
+  await checks.getByRole('button', { name: /Edge 4/ }).click()
+  await expect(page.getByLabel('Transition label')).toBeFocused()
+  await expect(page.locator('.react-flow__edge.selected')).toHaveAttribute('data-id', 'conflict')
+  expect(await saved(page)).toEqual(before)
+  await page.getByLabel('Guard', { exact: true }).fill('otherCondition')
+  await page.getByRole('combobox', { name: 'To', exact: true }).selectOption('warm')
+  await button(page, 'Clear selection').click()
+  await expect(checks).toContainText('No structural issues found')
+  await expect(page.locator('.has-issue')).toHaveCount(0)
+  await button(page, 'Undo').click()
+  await expect(checks).toContainText('No path from the initial state')
+  await page.reload()
+  await expect(page.locator('.react-flow__node.has-issue')).toHaveCount(2)
+})
+
+test('F11 · do not infer reachability without an initial state or merge different device IDs', async ({ page }) => {
+  const extra = { ...example.definition.transitions[0], id: 'second', deviceId: 'missing_device' }
+  await page.goto('/rules?home=experimental')
+  await drafts(page)
+  await upload(page, { ...example, definition: { ...example.definition, initial: null,
+    transitions: [...example.definition.transitions, extra] } })
+  const checks = page.locator('.draft-notes')
+  await expect(checks).toContainText('Choose an initial state')
+  await expect(checks).toContainText('A referenced device is missing')
+  await expect(checks).not.toContainText('No path')
+  await expect(checks).not.toContainText('same source')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await button(page, 'Dark mode').click()
+  await checks.getByRole('button', { name: /Edge 4/ }).scrollIntoViewIfNeeded()
+  await capture(page, 'rule-diagnostics-mobile')
+  await checks.getByRole('button', { name: /Edge 4/ }).click()
+  await expect(page.getByRole('combobox', { name: 'Device' })).toHaveValue('missing_device')
+  await expect(page.getByLabel('Transition label')).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})

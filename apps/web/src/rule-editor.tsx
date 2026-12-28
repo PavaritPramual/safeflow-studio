@@ -62,7 +62,7 @@ function Canvas({ experimental, onUnsaved, session, focusDrafts, update }: Edito
   const [timeline, setTimeline] = useState<{ steps: string[]; cursor: number }>({ steps: [], cursor: -1 })
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
-  const { screenToFlowPosition, deleteElements } = useReactFlow<State, Transition>()
+  const { screenToFlowPosition, deleteElements, fitView } = useReactFlow<State, Transition>()
   const selectedStates = nodes.filter((node) => node.selected)
   const selectedEdges = edges.filter((edge) => edge.selected)
   const single = selectedStates.length + selectedEdges.length === 1 && tool === 'select' && !editing
@@ -314,7 +314,8 @@ function Canvas({ experimental, onUnsaved, session, focusDrafts, update }: Edito
                 ...node,
                 width: stateRadius * 2,
                 height: stateRadius * 2,
-                className: node.id === source ? 'transition-source' : undefined,
+                className: [node.id === source && 'transition-source', notes.states.has(node.id) && 'has-issue']
+                  .filter(Boolean).join(' '),
                 ariaLabel:
                   node.id === initial
                     ? (node.data.name || 'Unnamed state') + ', initial state'
@@ -335,6 +336,7 @@ function Canvas({ experimental, onUnsaved, session, focusDrafts, update }: Edito
                 const lane = loop ? i : pair ? i + 1 : i - (parallel.length - 1) / 2
                 return {
                   ...edge,
+                  className: notes.transitions.has(edge.id) ? 'has-issue' : undefined,
                   ariaLabel: [edge.data?.deviceId, edge.label || 'Transition'].filter(Boolean).join(' · '),
                   data: { ...edge.data, lane },
                   markerEnd: { ...edgeDefaults.markerEnd, color: edge.selected ? 'var(--accent)' : 'var(--fg)' },
@@ -381,6 +383,22 @@ function Canvas({ experimental, onUnsaved, session, focusDrafts, update }: Edito
           edge={selectedEdge}
           targets={targets}
           notes={notes}
+          inspect={(kind, id) => {
+            select(kind, id)
+            const edge = kind === 'transition' ? edges.find(item => item.id === id) : undefined
+            const focus = edge ? [edge.source, edge.target] : [id]
+            // Include curved and parallel edge labels in the viewport.
+            if (edge && (edge.source === edge.target || edges.some(item =>
+              item !== edge && focus.includes(item.source) && focus.includes(item.target)
+            ))) setFrame(frame + 1)
+            else void fitView({ ...diagramFit, nodes: focus.map(id => ({ id })) })
+            requestAnimationFrame(() => {
+              const field = canvas.current?.closest('.rule-workspace')?.querySelector<HTMLElement>(
+                edge ? '.rule-properties [aria-label="Transition label"]' : '.rule-properties input',
+              )
+              field?.focus()
+            })
+          }}
           setName={setName}
           changeState={(data) => selectedState && changeState(selectedState.id, data)}
           changeEdge={(patch) => setEdges((list) => list.map((edge) => edge.id === selectedEdge?.id
