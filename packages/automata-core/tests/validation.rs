@@ -27,6 +27,39 @@ fn required_rule_cannot_disappear_from_request_or_model() {
 }
 
 #[test]
+fn direct_request_must_match_the_approved_rule_set_in_either_order() {
+    let mut model = home::model();
+    let mut policy = home::policy();
+    let mut req = request("000", "fan.on", 50);
+    let mut extra = model.rules[0].clone();
+    extra.reference = Reference::new("fan-block", 1);
+    extra.forbidden = [("fanOn".into(), true)].into();
+    model.rules.push(extra.clone());
+
+    let allowed = decide_with(&model, &policy, &req);
+    assert_eq!(allowed.outcome(), Outcome::Allow);
+    assert_eq!(allowed.next_state, Some(state("001")));
+    assert!(allowed.reset.is_empty());
+
+    req.rules.push(extra.reference.clone());
+    let rejected = decide_with(&model, &policy, &req);
+    req.rules.reverse();
+    assert_eq!(rejected, decide_with(&model, &policy, &req));
+    assert_eq!(rejected.rule_id.as_deref(), Some("fan-block"));
+    assert_eq!(rejected.transition_id, None);
+    invalid(rejected, RuleNotFound);
+
+    // Only the policy can authorize the second rule.
+    policy.required_rules.push(extra.reference);
+    let denied = decide_with(&model, &policy, &req);
+    assert_eq!(denied.reason_code, PostStateViolation);
+    req.rules.reverse();
+    assert_eq!(denied, decide_with(&model, &policy, &req));
+    req.rules[1].version = 2;
+    invalid(decide_with(&model, &policy, &req), RuleNotFound);
+}
+
+#[test]
 fn model_then_rule_version_then_snapshot_are_checked_first() {
     let mut req = request("000", "nonsense", 1);
     req.model.version = 2;

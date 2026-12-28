@@ -21,22 +21,29 @@ pub fn decide_with(model: &Model, policy: &PolicyProfile, req: &DecisionRequest)
     if let Err((code, reason)) = model.validate(policy) {
         return Decision::new(code, reason);
     }
-    let mut requested = std::collections::BTreeSet::new();
+    // Model validation guarantees every policy reference exists. An additional
+    // rule in the model does not grant the caller permission to activate it.
+    let mut requested = std::collections::BTreeMap::new();
     for reference in &req.rules {
-        if !requested.insert(&reference.id) {
+        if requested.insert(&reference.id, reference).is_some() {
             return Decision::new(RuleNotFound, "Duplicate rule ID in request.");
         }
-        if !model.rules.iter().any(|r| r.reference == *reference) {
+    }
+    for reference in requested.values() {
+        if !policy.required_rules.contains(reference) {
             let mut result = Decision::new(
                 RuleNotFound,
-                format!("Unknown rule version for {}.", reference.id),
+                format!(
+                    "Rule version for {} is not approved by the policy.",
+                    reference.id
+                ),
             );
             result.rule_id = Some(reference.id.clone());
             return result;
         }
     }
     for required in &policy.required_rules {
-        if !req.rules.contains(required) {
+        if !requested.contains_key(&required.id) {
             let mut result = Decision::new(
                 RequiredRuleMissing,
                 format!("Missing required rule {}.", required.id),
@@ -71,7 +78,7 @@ pub fn decide_with(model: &Model, policy: &PolicyProfile, req: &DecisionRequest)
     let mut rules: Vec<_> = model
         .rules
         .iter()
-        .filter(|r| req.rules.contains(&r.reference))
+        .filter(|r| requested.contains_key(&r.reference.id))
         .collect();
     rules.sort_by_key(|r| &r.reference.id);
     let before: Vec<_> = rules

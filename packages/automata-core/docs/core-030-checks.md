@@ -16,9 +16,9 @@
 
 | คำสั่ง | ผลจริง |
 | --- | --- |
-| `cargo test --locked -p automata-core --test validation --test diagnostics --test matrix` | ผ่าน 34 ตก 0 ข้าม T1 ภายนอก 2 |
+| `cargo test --locked -p automata-core --test validation --test diagnostics --test matrix` | ผ่าน 37 ตก 0 ข้าม T1 ภายนอก 2 |
 | `cargo fmt --all -- --check` | ผ่าน |
-| `cargo test --workspace --locked` | ผ่าน 80 ตก 0 ข้าม 3 โดย Core ผ่าน 45 และ API ผ่าน 35 |
+| `cargo test --workspace --locked` | ผ่าน 83 ตก 0 ข้าม 3 โดย Core ผ่าน 48 และ API ผ่าน 35 |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | ผ่าน |
 | `cargo test --locked -p automata-core --test validation t1_ -- --ignored` เมื่อกำหนด T1_DIR | ผ่านเพิ่ม 2 ตก 0 เหลือ live_home_scenarios ที่ต้องใช้ API แยกและอยู่นอกขอบเขต Core |
 | `cargo test --locked -p automata-core --test matrix -- --nocapture --test-threads=1` | ผ่านทั้งตารางปกติและการฉีด CE16 แยกกัน |
@@ -30,6 +30,23 @@ export T1_DIR="$(realpath ../safeflow-rust-core/docs/experiments/0.3.0/core)"
 (cd "$T1_DIR" && sha256sum -c SHA256SUMS.txt)
 cargo test --locked -p automata-core --test validation t1_ -- --ignored
 ```
+
+### ตรวจซ้ำตาม [PR #32](https://github.com/PavaritPramual/safeflow-studio/pull/32#pullrequestreview-6528052097) · R01 และ R02
+
+เพิ่มการทดสอบ 3 ข้อใน [validation.rs](../tests/validation.rs) และ [diagnostics.rs](../tests/diagnostics.rs) รันกับโค้ดเดิมที่ `f9dacb3` ตกทั้ง 3 ข้อ หลังแก้ผ่านทั้ง 3 ข้อ รันซ้ำจากราก repo ได้ด้วยคำสั่งนี้
+
+```sh
+cargo test --locked -p automata-core --test validation --test diagnostics --no-fail-fast -- direct_request_must duplicate_key_
+```
+
+| กรณี | สิ่งที่คาด | ผลที่ตรวจได้ |
+| --- | --- | --- |
+| R01 · เพิ่ม `fan-block@1` ในโมเดล ทดสอบ `decide_with` ที่ `000 / fan.on / 50 ms` | นโยบายอนุมัติเฉพาะ `window-ac@1` ต้องยอมรับเฉพาะชุดนั้น | ชุดตรงได้ Allow → 001 ชุดเกินทั้งสองลำดับได้ Invalid / RULE_NOT_FOUND ระบุ `fan-block` ไม่มี transition, next state หรือ reset |
+| R01 · ให้นโยบายอนุมัติทั้งสองกฎ | ผลต้องเหมือนกันเมื่อสลับลำดับคำขอ และต้องตรวจ revision | ทั้งสองลำดับได้ Deny / POST_STATE_VIOLATION เมื่อเปลี่ยนคำขอเป็น `fan-block@2` ได้ Invalid / RULE_NOT_FOUND |
+| R02 · สลับ `model` กับ `initial` โดยเก็บคีย์ `acOn` ซ้ำ | code, path และ elementId ต้องคงเดิม | ได้ DUPLICATE_KEY ที่ `/definition/initial/acOn` และ `smart-home` ทั้งสองลำดับ ตรวจซ้ำกับสำเนา T1 `models/KEY.json` โดยย้ายบล็อก `model` ไปก่อน `locations` แล้วรัน `t1_manifest_matches_raw_bytes_and_diagnostics` ผ่าน 21/21 |
+| R02 · พบ `model.id` สองค่า | ห้ามเลือก ID ที่กำกวม | ได้ DUPLICATE_KEY ที่ `/definition/model/id` และ elementId ว่าง |
+
+การตรวจนี้ครอบคลุม Core โดยตรงและตัวอ่านไฟล์ T1 ส่วน J2 ใช้ตัวอย่างอีกสาขา รอบนี้ตรวจ S7 ซ้ำจากไฟล์หลักฐานเดิมเท่านั้น
 
 ### S1 และ S2
 

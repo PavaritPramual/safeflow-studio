@@ -21,11 +21,10 @@ fn token(key: &str) -> String {
 struct Read<'a> {
     path: String,
     issue: &'a mut Option<Issue>,
-    model_id: &'a mut String,
 }
 impl Read<'_> {
     fn error<E: de::Error>(&mut self, code: &'static str) -> E {
-        *self.issue = Some(Issue::new(code, &self.path, self.model_id));
+        *self.issue = Some(Issue::new(code, &self.path, ""));
         E::custom(code)
     }
 }
@@ -46,7 +45,6 @@ impl<'de> Visitor<'de> for Read<'_> {
             let mut child = Read {
                 path: format!("{}/{}", self.path, token(&key)),
                 issue: self.issue,
-                model_id: self.model_id,
             };
             if obj.contains_key(&key) {
                 return Err(child.error("DUPLICATE_KEY"));
@@ -60,7 +58,6 @@ impl<'de> Visitor<'de> for Read<'_> {
         while let Some(item) = seq.next_element_seed(Read {
             path: format!("{}/{}", self.path, a.len()),
             issue: self.issue,
-            model_id: self.model_id,
         })? {
             a.push(item);
         }
@@ -89,9 +86,6 @@ impl<'de> Visitor<'de> for Read<'_> {
         Ok(b.into())
     }
     fn visit_str<E>(self, s: &str) -> Result<Value, E> {
-        if self.path == "/definition/model/id" {
-            s.clone_into(self.model_id);
-        }
         Ok(s.into())
     }
     fn visit_u64<E: de::Error>(mut self, n: u64) -> Result<Value, E> {
@@ -214,19 +208,60 @@ pub struct Fixture {
     pub semantic_hash: String,
 }
 
+// On failure, look up only the named path from the original bytes. Do not
+// infer an ID from positional arrays or choose between duplicate members.
+struct IdPath(&'static [&'static str]);
+
+impl<'de> DeserializeSeed<'de> for IdPath {
+    type Value = String;
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<String, D::Error> {
+        if self.0.is_empty() {
+            String::deserialize(d)
+        } else {
+            d.deserialize_map(self)
+        }
+    }
+}
+
+impl<'de> Visitor<'de> for IdPath {
+    type Value = String;
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("an object on the model ID path")
+    }
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<String, A::Error> {
+        let field = self.0[0];
+        let mut id = None;
+        while let Some(key) = map.next_key::<String>()? {
+            if key != field {
+                map.next_value::<de::IgnoredAny>()?;
+            } else if id.is_some() {
+                return Err(de::Error::duplicate_field(field));
+            } else {
+                id = Some(map.next_value_seed(IdPath(&self.0[1..]))?);
+            }
+        }
+        id.ok_or_else(|| de::Error::missing_field(field))
+    }
+}
+
 fn decode(bytes: &[u8]) -> Result<Value, Issue> {
     let mut decoder = serde_json::Deserializer::from_slice(bytes);
     let mut issue = None;
-    let mut model_id = String::new();
-    let raw = Read {
-        model_id: &mut model_id,
+    Read {
         path: String::new(),
         issue: &mut issue,
     }
     .deserialize(&mut decoder)
     .and_then(|v| decoder.end().map(|_| v))
-    .map_err(|_| issue.unwrap_or_else(|| Issue::new("INVALID_JSON", "", &model_id)))?;
-    Ok(raw)
+    .map_err(|_| {
+        let mut error = issue.unwrap_or_else(|| Issue::new("INVALID_JSON", "", ""));
+        let mut identity = serde_json::Deserializer::from_slice(bytes);
+        error.element_id = IdPath(&["definition", "model", "id"])
+            .deserialize(&mut identity)
+            .and_then(|id| identity.end().map(|_| id))
+            .unwrap_or_default();
+        error
+    })
 }
 
 fn revision(n: u64, path: &str, id: &str) -> Result<u32, Issue> {

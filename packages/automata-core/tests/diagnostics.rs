@@ -232,6 +232,33 @@ fn invalid_edges_report_their_original_index_before_sorting() {
 }
 
 #[test]
+fn duplicate_key_keeps_the_model_id_in_either_member_order() {
+    let model = r#""model":{"id":"smart-home","revision":1}"#;
+    let initial = r#""initial":{"windowOpen":false,"acOn":false,"acOn":true,"fanOn":false}"#;
+    for (first, second) in [(model, initial), (initial, model)] {
+        let raw = format!(r#"{{"definition":{{{first},{second},"locations":[]}}}}"#);
+        let issue = home::inspect_fixture(raw.as_bytes()).unwrap_err();
+        assert_eq!(issue.code, "DUPLICATE_KEY");
+        assert_eq!(issue.path, "/definition/initial/acOn");
+        assert_eq!(issue.element_id, "smart-home");
+    }
+}
+
+#[test]
+fn duplicate_key_does_not_attribute_an_ambiguous_model_id() {
+    let raw = br#"{"definition":{"model":{"id":"first","id":"second"}}}"#;
+    let issue = home::inspect_fixture(raw).unwrap_err();
+    assert_eq!(issue.code, "DUPLICATE_KEY");
+    assert_eq!(issue.path, "/definition/model/id");
+    assert!(issue.element_id.is_empty());
+
+    let positional = br#"{"definition":{"model":["not-an-id"]}}"#;
+    let issue = home::inspect_fixture(positional).unwrap_err();
+    assert_eq!(issue.code, "INVALID_SHAPE");
+    assert!(issue.element_id.is_empty());
+}
+
+#[test]
 fn malformed_json_reports_escaped_pointer_before_map_conversion() {
     for (raw, path, code) in [
         (
