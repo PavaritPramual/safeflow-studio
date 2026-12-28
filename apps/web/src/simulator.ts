@@ -3,9 +3,9 @@ import { AirVent, AppWindow, Fan } from 'lucide-react'
 import { isHomeState } from './home-state.ts'
 
 export const devices = [
-  { name: 'Window', field: 'windowOpen', on: 'Open', off: 'Closed', icon: AppWindow },
-  { name: 'Air conditioner', field: 'acOn', on: 'On', off: 'Off', icon: AirVent },
-  { name: 'Fan', field: 'fanOn', on: 'On', off: 'Off', icon: Fan },
+  { letter: 'W', name: 'Window', field: 'windowOpen', on: 'Open', off: 'Closed', icon: AppWindow },
+  { letter: 'A', name: 'Air conditioner', field: 'acOn', on: 'On', off: 'Off', icon: AirVent },
+  { letter: 'F', name: 'Fan', field: 'fanOn', on: 'On', off: 'Off', icon: Fan },
 ] as const
 
 export function preference(key: string) {
@@ -25,8 +25,9 @@ export function remember(key: string, value: string) {
   }
 }
 
-export function useHome() {
+export function useHome(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['standard-home'],
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/v1/home/state', {

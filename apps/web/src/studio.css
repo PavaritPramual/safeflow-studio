@@ -143,7 +143,7 @@ button.primary:hover:enabled {
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 23px;
+  gap: 16px;
   background: var(--panel);
   padding: 0 11px 14px;
   border-right: 1px solid var(--line);
@@ -165,7 +165,7 @@ button.primary:hover:enabled {
   gap: 10px;
 }
 .brand {
-  height: 54px;
+  height: 52px;
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.045em;
@@ -184,15 +184,14 @@ button.primary:hover:enabled {
 }
 .sidebar a[aria-current='page'] {
   font-weight: 550;
-  background: var(--hover);
+  background: color-mix(in srgb, var(--fg) 6%, var(--panel));
 }
 .connection {
   margin-top: auto;
-  font-size: 12px;
+  font-size: 13px;
   padding-inline: 10px;
   color: var(--muted);
 }
-.connection i,
 .device-state:before {
   content: '';
   width: 7px;
@@ -200,8 +199,22 @@ button.primary:hover:enabled {
   border-radius: 50%;
   background: var(--muted);
 }
-.connection i[data-ok='true'] {
-  background: var(--green);
+.connection [data-status='ok'] {
+  color: var(--green);
+}
+.connection [data-status='error'] {
+  color: var(--red);
+}
+[data-compact='true'] .desktop .connection:is(:focus, :hover) span {
+  display: block;
+  position: fixed;
+  left: 52px;
+  bottom: 8px;
+  z-index: 20;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 5px 8px;
+  border-radius: 6px;
 }
 .device-state[data-active='true']:before {
   background: var(--accent);
@@ -216,6 +229,9 @@ button.primary:hover:enabled {
   min-height: 0;
   display: grid;
   grid-template-rows: 48px minmax(0, 1fr);
+}
+.topbar .connection {
+  display: none;
 }
 .topbar {
   border-bottom: 1px solid var(--line);
@@ -250,7 +266,7 @@ main {
 }
 .board,
 .home-monitor,
-.editor .canvas {
+.rule-workspace {
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
@@ -278,8 +294,8 @@ main {
 .tile {
   border: 1px solid var(--dot);
   border-radius: 7px;
-  width: 274px;
-  height: 78px;
+  width: 292px;
+  height: 80px;
   padding: 12px 16px;
   display: flex;
   align-items: center;
@@ -288,26 +304,63 @@ main {
   cursor: pointer;
 }
 .tile strong {
-  font-size: 15px;
-  font-weight: 550;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.tile .device-state {
+  font-size: 14px;
 }
 .tile .device-icon {
-  width: 33px;
-  height: 33px;
-  stroke-width: 1.25;
+  width: 46px;
+  height: 46px;
+  stroke-width: 1.6;
+}
+.tile:hover {
+  border-color: var(--muted);
+}
+.canvas .react-flow__node.overlapping .tile {
+  outline: 2px dashed var(--red);
+  outline-offset: 2px;
+}
+.overlap-warning {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95%;
+  border: 1px solid currentColor;
+  background: var(--bg);
+  color: var(--red);
+  border-radius: 6px;
+  padding: 6px 10px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.tile > svg:last-child,
+.tile button {
+  margin-left: auto;
 }
 .tile:has(.grip) {
+  gap: 10px;
+  padding-inline: 10px;
   cursor: grab;
 }
 .grip {
   color: var(--muted);
 }
+.react-flow__node.dragging .grip {
+  color: var(--accent);
+}
+.react-flow__node.dragging .tile,
 .react-flow__node.selected .tile,
 .react-flow__node:focus-visible .tile {
   outline: 2px solid var(--accent);
 }
 .react-flow__node.dragging .tile {
-  box-shadow: 0 4px 18px #0001;
+  box-shadow: 0 8px 18px #0002;
   cursor: grabbing;
 }
 .react-flow {
@@ -444,9 +497,6 @@ dt {
 .run-lookup button {
   flex: none;
 }
-.run-events-heading {
-  margin: 20px 0 10px;
-}
 .run-device-states {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -470,6 +520,11 @@ dt {
 .result[data-outcome='deny'] {
   color: var(--red);
 }
+.result svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
 .result[data-outcome='invalid'] {
   color: var(--amber);
 }
@@ -490,17 +545,6 @@ dt {
 .comparison th {
   font-weight: 500;
   color: var(--muted);
-}
-.editor .toolbar {
-  padding: 8px 0;
-  border: none;
-  gap: 6px;
-}
-.editor .canvas {
-  min-height: 330px;
-}
-.editor .home-header {
-  margin: 0 0 10px;
 }
 .tool-state .react-flow__pane,
 .tool-transition .react-flow__node {
@@ -544,33 +588,6 @@ dt {
 .state-node:hover .react-flow__handle {
   opacity: 1;
 }
-.react-flow__edge-text {
-  fill: var(--fg);
-  font:
-    13px 'Geist Mono Variable',
-    monospace;
-}
-.react-flow__edge-textbg {
-  fill: var(--bg);
-}
-.properties {
-  position: absolute;
-  z-index: 5;
-  right: 12px;
-  top: 12px;
-  padding: 16px;
-  display: grid;
-  gap: 10px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--bg);
-  width: 220px;
-}
-.properties label {
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
-}
 @media (max-width: 1000px) {
   .experiment-grid {
     grid-template-columns: 1fr;
@@ -580,6 +597,11 @@ dt {
   .studio,
   .studio[data-compact='true'] {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .topbar .connection {
+    display: flex;
+    margin: 0 0 0 auto;
+    font-size: 12px;
   }
   .desktop,
   .updated {
@@ -612,13 +634,6 @@ dt {
   .run-device-states div {
     display: flex;
     justify-content: space-between;
-  }
-  .properties {
-    top: auto;
-    bottom: 6px;
-    right: 6px;
-    max-width: 95%;
-    padding: 9px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
