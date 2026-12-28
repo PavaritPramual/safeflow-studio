@@ -51,7 +51,51 @@ fn differences(model: &Model) -> Vec<(&'static str, &'static str)> {
 fn every_state_command_pair_matches_the_reviewed_table() {
     let unique: std::collections::BTreeSet<_> = CASES.iter().map(|r| (r.0, r.1)).collect();
     assert_eq!(unique.len(), 16);
-    assert!(differences(&home::model()).is_empty());
+    let model = home::model();
+    assert_eq!(differences(&model), []);
+    let mut counts = [0, 0];
+    for (bits, command, code, after) in CASES {
+        let d = decide_with(&model, &home::policy(), &request(bits, command, 0));
+        counts[match d.outcome() {
+            Outcome::Allow => 0,
+            Outcome::Deny => 1,
+            Outcome::Invalid => panic!("{bits}/{command}"),
+        }] += 1;
+        let edge = match (code, command) {
+            (ReasonCode::NoEnabledTransition, _) => None,
+            (_, "ac.off") => Some("switch-ac-off"),
+            _ => Some("switch-fan-on"),
+        };
+        assert_eq!(d.transition_id.as_deref(), edge);
+        assert!(!d.reason.trim().is_empty());
+        let violated = bits.starts_with("11");
+        assert_eq!(
+            d.violated_rule_ids,
+            if violated { vec!["window-ac"] } else { vec![] }
+        );
+        assert_eq!(
+            d.rule_id.as_deref(),
+            matches!(
+                code,
+                ReasonCode::RecoveryAllowed | ReasonCode::PostStateViolation
+            )
+            .then_some("window-ac")
+        );
+        assert_eq!(
+            d.reset,
+            if command == "ac.off" && bits != after {
+                vec!["acRestMs"]
+            } else {
+                vec![]
+            }
+        );
+        println!(
+            "{bits} {command} {:?} {} {after}",
+            d.outcome(),
+            d.reason_code.as_str()
+        );
+    }
+    assert_eq!(counts, [7, 9]);
 }
 
 #[test]
@@ -75,9 +119,16 @@ fn detects_the_disclosed_false_denial() {
             value: true,
         },
     ];
-    assert_eq!(differences(&mutant), [("000", "fan.on")]);
-    assert_eq!(
-        decide_with(&mutant, &home::policy(), &request("000", "fan.on", 0)).outcome(),
-        Outcome::Deny
-    );
+    for _ in 0..2 {
+        home::validate_candidate(&mutant, false).unwrap();
+        assert_eq!(differences(&mutant), [("000", "fan.on")]);
+        let d = decide_with(&mutant, &home::policy(), &request("000", "fan.on", 0));
+        assert_eq!(
+            (d.outcome(), d.reason_code),
+            (Outcome::Deny, ReasonCode::GuardNotSatisfied)
+        );
+        assert_eq!(d.transition_id, None);
+        assert!(d.reset.is_empty() && d.next_state.is_none());
+        mutant.transitions.reverse();
+    }
 }

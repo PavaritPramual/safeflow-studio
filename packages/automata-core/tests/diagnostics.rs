@@ -189,3 +189,74 @@ fn inactive_sources_do_not_blame_the_last_target() {
     assert_eq!(d.reason_code, NoEnabledTransition);
     assert_eq!(d.transition_id, None);
 }
+
+#[test]
+fn ce15_reports_the_overlapping_pair_and_rejects_direct_input() {
+    let mut m = guarded_fan();
+    m.transitions[1].guard = vec![equals("windowOpen", false)];
+    m.transitions[2].guard = vec![equals("acOn", false)];
+    let issue = home::validate_candidate(&m, false).unwrap_err();
+    assert_eq!(issue.code, "AMBIGUOUS_TRANSITION");
+    assert_eq!(issue.path, "/definition/transitions/2/guard");
+    assert_eq!(issue.element_id, "fan-with-ac");
+    assert_eq!(issue.related_paths, ["/definition/transitions/1/guard"]);
+    let d = decide_with(&m, &home::policy(), &request("000", "fan.on", 50));
+    assert_eq!(
+        (d.outcome(), d.reason_code),
+        (Outcome::Invalid, AmbiguousTransition)
+    );
+    assert!(d.transition_id.is_none() && d.reset.is_empty());
+}
+
+#[test]
+fn invalid_edges_report_their_original_index_before_sorting() {
+    for (index, code, field) in [
+        (0, "DUPLICATE_ID", "id"),
+        (1, "SOURCE_TARGET_MISMATCH", "targetId"),
+        (2, "MULTI_FIELD_UPDATE", "update"),
+        (3, "CONTRADICTORY_GUARD", "guard"),
+    ] {
+        let mut m = home::model();
+        let t = &mut m.transitions[1];
+        match index {
+            0 => t.id = "switch-ac-off".into(),
+            1 => t.target_id = "ac-off".into(),
+            2 => t.update = state("001"),
+            _ => t.guard.push(equals("fanOn", true)),
+        }
+        let issue = home::validate_candidate(&m, false).unwrap_err();
+        assert_eq!(issue.code, code);
+        assert_eq!(issue.path, format!("/definition/transitions/1/{field}"));
+        assert_eq!(issue.element_id, m.transitions[1].id);
+    }
+}
+
+#[test]
+fn malformed_json_reports_escaped_pointer_before_map_conversion() {
+    for (raw, path, code) in [
+        (
+            r#"{"definition":{"initial":{"acOn":false,"ac\u004fn":true}}}"#,
+            "/definition/initial/acOn",
+            "DUPLICATE_KEY",
+        ),
+        (r#"{"a/b":[{"~":1,"~":2}]}"#, "/a~1b/0/~0", "DUPLICATE_KEY"),
+        (
+            r#"{"definition":{"model":{"revision":9007199254740992}}}"#,
+            "/definition/model/revision",
+            "NUMBER_OUT_OF_RANGE",
+        ),
+        (
+            r#"{"definition":{"transitions":[{"guard":[{"minMs":-1}]}]}}"#,
+            "/definition/transitions/0/guard/0/minMs",
+            "NUMBER_OUT_OF_RANGE",
+        ),
+        (
+            r#"{"definition":{"a":1.5}}"#,
+            "/definition/a",
+            "NUMBER_OUT_OF_RANGE",
+        ),
+    ] {
+        let err = home::inspect_fixture(raw.as_bytes()).unwrap_err();
+        assert_eq!((err.path.as_str(), err.code), (path, code));
+    }
+}

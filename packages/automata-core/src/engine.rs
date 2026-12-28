@@ -21,7 +21,11 @@ pub fn decide_with(model: &Model, policy: &PolicyProfile, req: &DecisionRequest)
     if let Err((code, reason)) = model.validate(policy) {
         return Decision::new(code, reason);
     }
+    let mut requested = std::collections::BTreeSet::new();
     for reference in &req.rules {
+        if !requested.insert(&reference.id) {
+            return Decision::new(RuleNotFound, "Duplicate rule ID in request.");
+        }
         if !model.rules.iter().any(|r| r.reference == *reference) {
             let mut result = Decision::new(
                 RuleNotFound,
@@ -47,6 +51,12 @@ pub fn decide_with(model: &Model, policy: &PolicyProfile, req: &DecisionRequest)
             "Snapshot must contain exactly the declared state fields.",
         );
     }
+    if req.time_ms > crate::model::MAX_MS {
+        return Decision::new(
+            InvalidClock,
+            "Run time exceeds the exact millisecond range.",
+        );
+    }
     if req
         .clocks
         .iter()
@@ -58,11 +68,12 @@ pub fn decide_with(model: &Model, policy: &PolicyProfile, req: &DecisionRequest)
         );
     }
 
-    let rules: Vec<_> = model
+    let mut rules: Vec<_> = model
         .rules
         .iter()
         .filter(|r| req.rules.contains(&r.reference))
         .collect();
+    rules.sort_by_key(|r| &r.reference.id);
     let before: Vec<_> = rules
         .iter()
         .copied()
