@@ -1,0 +1,36 @@
+{
+  "caseId": "SOURCE",
+  "layer": "core-direct-fixture",
+  "definitionCaseId": "BASE",
+  "semanticHash": "e623087f6a8bacbd0f15bb96060b07dbeb70f44b7bfec7e14ab0d0864d4c133d",
+  "input": {
+    "state": {
+      "windowOpen": true,
+      "acOn": true,
+      "fanOn": true
+    },
+    "command": "fan.on",
+    "nowMs": 32,
+    "clocks": {},
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "deny",
+    "reasonCode": "NO_ENABLED_TRANSITION",
+    "reason": "พัดลมเปิดอยู่แล้ว ตรวจ source ก่อนข้อห้าม",
+    "evaluatedTransitionId": null,
+    "relatedTransitionIds": [],
+    "failedGuardIds": [],
+    "violatedBefore": [
+      "window-ac"
+    ],
+    "relatedRuleIds": [
+      "window-ac"
+    ],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": []
+  }
+}
