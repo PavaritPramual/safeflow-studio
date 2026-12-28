@@ -1,4 +1,4 @@
-import { ArrowRight, Circle, ListChecks, X } from 'lucide-react'
+import { ArrowRight, Circle, ListChecks, TriangleAlert, X } from 'lucide-react'
 import type { State, Transition } from './diagram'
 import { builtins, readDraft } from './draft-devices'
 import type { Graph } from './rule-draft'
@@ -22,31 +22,56 @@ function commandWarning(label: string, target?: ReturnType<typeof deviceChoices>
     return event + ' is not listed for ' + target.name + '. Check the device or choose a suggested command.'
 }
 
+type Finding = { message: string; kind: 'state' | 'transition'; ids: string[] }
+
 export function draftNotes(graph: Graph, targets: ReturnType<typeof deviceChoices>) {
-  const notes: string[] = []
+  const groups = new Map<string, Finding>()
+  function add(message: string, kind: Finding['kind'], id?: string) {
+    const item = groups.get(message) ?? { message, kind, ids: [] as string[] }
+    if (id) item.ids.push(id)
+    groups.set(message, item)
+  }
   const { nodes, edges, initial } = graph
-  if (!initial) notes.push('Choose an initial state.')
-  const names = new Set<string>()
+  if (!initial) add('Choose an initial state.', 'state')
+  const names = new Map<string, string[]>()
+  const outgoing = new Map(nodes.map(node => [node.id, [] as string[]]))
   for (const node of nodes) {
     const name = node.data.name.trim().toLowerCase()
-    if (!name) notes.push('Name each state.')
-    else if (names.has(name)) notes.push('Use distinct state names.')
-    names.add(name)
+    if (!name) add('Name each state.', 'state', node.id)
+    else names.set(name, [...(names.get(name) ?? []), node.id])
   }
-  const seen = new Set<string>()
+  for (const ids of names.values())
+    if (ids.length > 1) for (const id of ids) add('Use distinct state names.', 'state', id)
+
+  const triggers = new Map<string, string[]>()
   for (const edge of edges) {
-    if (!String(edge.label ?? '').trim()) notes.push('Add an event to each transition.')
-    if (edge.data?.deviceId && !targets.some((target) => target.id === edge.data?.deviceId))
-      notes.push('A referenced device is missing.')
+    outgoing.get(edge.source)?.push(edge.target)
     const event = String(edge.label ?? '').trim()
+    if (!event) add('Add an event to each transition.', 'transition', edge.id)
     const deviceId = edge.data?.deviceId ?? ''
-    const warning = commandWarning(event, targets.find((t) => t.id === deviceId))
-    if (warning) notes.push(warning)
+    const target = targets.find(t => t.id === deviceId)
+    if (deviceId && !target) add('A referenced device is missing.', 'transition', edge.id)
+    const warning = commandWarning(event, target)
+    if (warning) add(warning, 'transition', edge.id)
     const key = JSON.stringify([edge.source, deviceId, event, edge.data?.guard?.trim() ?? ''])
-    if (seen.has(key)) notes.push('Review transitions with the same source, device, event and guard.')
-    seen.add(key)
+    triggers.set(key, [...(triggers.get(key) ?? []), edge.id])
   }
-  return [...new Set(notes)]
+  for (const ids of triggers.values()) {
+    if (ids.length > 1) for (const id of ids)
+      add('Review transitions with the same source, device, event and guard.', 'transition', id)
+  }
+
+  // Structural paths only. A drawn edge says nothing about guard satisfiability.
+  if (initial) {
+    const reached = new Set([initial])
+    for (const id of reached)
+      for (const target of outgoing.get(id) ?? []) reached.add(target)
+    for (const node of nodes)
+      if (!reached.has(node.id)) add('No path from the initial state.', 'state', node.id)
+  }
+  const issues = [...groups.values()]
+  const marked = (kind: Finding['kind']) => new Set(issues.filter(i => i.kind === kind).flatMap(i => i.ids))
+  return { issues, states: marked('state'), transitions: marked('transition') }
 }
 
 type Props = {
@@ -59,11 +84,12 @@ type Props = {
   changeEdge: (patch: Partial<Transition>) => void
   select: (kind: 'state' | 'transition', id: string) => void
   clear: () => void
-  notes: string[]
+  notes: ReturnType<typeof draftNotes>
+  inspect: (kind: Finding['kind'], id: string) => void
 }
 
 export function RuleProperties({
-  graph, state, edge, targets, setName, changeState, changeEdge, select, clear, notes,
+  graph, state, edge, targets, setName, changeState, changeEdge, select, clear, notes, inspect,
 }: Props) {
   const { nodes, edges, name, initial } = graph
   const deviceId = edge?.data?.deviceId ?? ''
@@ -147,6 +173,26 @@ export function RuleProperties({
           <label>Rule name
             <input value={name} onChange={(e) => setName(e.target.value)} />
           </label>
+          {!!nodes.length && (
+            <section className="draft-notes">
+              <h3><ListChecks /> Draft checks · {notes.issues.length}</h3>
+              {notes.issues.map(({ message, kind, ids }) => (
+                <div className="finding" key={message}>
+                  <p><TriangleAlert aria-hidden /> {message}</p>
+                  {ids.map(id => {
+                    const i = (kind === 'state' ? nodes : edges).findIndex(item => item.id === id)
+                    const text = kind === 'state' ? stateName(id)
+                      : stateName(edges[i].source) + ' → ' + stateName(edges[i].target) + ' · ' + (edges[i].label || 'Event?')
+                    return <button key={id} title={id} onClick={() => inspect(kind, id)}>
+                      <span>{kind === 'state' ? 'State' : 'Edge'} {i + 1}</span> {text}
+                    </button>
+                  })}
+                </div>
+              ))}
+              {!notes.issues.length && <p>No structural issues found.</p>}
+              <small>Paths follow arrows only. Guards are not evaluated.</small>
+            </section>
+          )}
           <div className="diagram-index">
             <h3>States · {nodes.length}</h3>
             {nodes.map((node, i) => (
@@ -165,12 +211,6 @@ export function RuleProperties({
               </button>
             ))}
           </div>
-          {!!nodes.length && (
-            <section className="draft-notes">
-              <h3><ListChecks /> Draft checks</h3>
-              {notes.length ? notes.map((note) => <p key={note}>{note}</p>) : <p>No missing labels or references found.</p>}
-            </section>
-          )}
         </>
       )}
       <p className="draft-scope">Local draft only. The Core does not verify or run these edits.</p>

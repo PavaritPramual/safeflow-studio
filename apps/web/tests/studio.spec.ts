@@ -42,6 +42,24 @@ test('dashboard shows API failure and recovers with Retry at mobile width', asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
+test('API badge checks the simulator again when offline, recovers and rejects invalid success responses', async ({ page }) => {
+  const badge = page.locator('.desktop .connection')
+  await page.goto('/dashboard')
+  await expect(badge).toHaveText('API connected')
+  await expect(badge).toHaveAttribute('title', /Last valid home state/)
+  try {
+    await page.context().setOffline(true)
+    await expect(badge).toHaveText('API offline', { timeout: 12000 })
+    await expect(page.getByRole('alert')).toContainText('Showing the last known state')
+  } finally {
+    await page.context().setOffline(false)
+  }
+  await expect(badge).toHaveText('API connected', { timeout: 8000 })
+  await page.route('**/api/v1/home/state', route => route.fulfill({ json: { ok: true } }))
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(badge).toHaveText('API offline')
+})
+
 test('rule draft keeps the initial state and transition after navigating and reloading', async ({ page }) => {
   await page.goto('/dashboard')
   if (page.viewportSize()!.width <= 760) await page.getByRole('button', { name: 'Toggle navigation' }).click()

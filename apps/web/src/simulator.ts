@@ -29,6 +29,10 @@ export function useHome(enabled = true) {
   return useQuery({
     enabled,
     queryKey: ['standard-home'],
+    // Probe the local simulator even when the browser reports no Internet.
+    // A paused query would otherwise leave the last successful badge on screen.
+    networkMode: 'always',
+    refetchOnReconnect: true,
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/v1/home/state', {
         signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),

@@ -27,7 +27,15 @@ export function arrange({ nodes, edges, initial }: Graph): State[] {
       depth++
     }
     for (const id of seen) positions.get(id)!.y += (height - 1) * 140
-    top += height * 280
+    // Leave room between groups for the curved labels of parallel arrows.
+    const lanes = new Map<string, number>()
+    for (const id of seen) {
+      for (const target of outgoing.get(id) ?? []) {
+        const key = JSON.stringify([id, target])
+        lanes.set(key, (lanes.get(key) ?? 0) + 1)
+      }
+    }
+    top += height * 280 + (lanes.size ? 104 + (Math.max(...lanes.values()) - 1) * 108 : 0)
   }
   return nodes.map(node => ({ ...node, position: positions.get(node.id)! }))
 }

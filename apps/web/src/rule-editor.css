@@ -327,8 +327,58 @@
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
-.draft-notes p {
-  margin-top: 6px;
+.draft-notes p, .draft-notes small {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.draft-notes small {
+  font-size: 12px;
+}
+.finding p {
+  color: var(--amber);
+}
+.finding svg {
+  flex: none;
+  margin-top: 2px;
+}
+.finding button {
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  padding: 5px 7px;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.finding button span {
+  color: var(--muted);
+  font-size: 12px;
+  flex: none;
+}
+.react-flow__node.has-issue .state-node {
+  border-style: dashed;
+  border-color: var(--amber);
+}
+.react-flow__node.has-issue .state-node::after {
+  content: '!';
+  position: absolute;
+  top: 0;
+  right: 2px;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  text-align: center;
+  background: var(--bg);
+  border: 1px solid currentColor;
+  color: var(--amber);
+  font-weight: 700;
+}
+.react-flow__edge.has-issue .react-flow__edge-path {
+  stroke-dasharray: 6 4;
+}
+.react-flow__edge.has-issue:not(.selected) .edge-fields rect {
+  stroke: var(--amber);
+  stroke-dasharray: 4 3;
 }
 @media (max-width: 1120px) {
   .rule-workspace {

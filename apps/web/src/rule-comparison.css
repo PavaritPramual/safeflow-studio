@@ -1,0 +1,108 @@
+.rule-library:has(.revision-compare) {
+  width: min(100vw, 660px);
+}
+.revision-compare > button {
+  margin: -4px 0 10px -8px;
+}
+.revision-pickers {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 12px;
+  margin-block: 18px;
+}
+.revision-pickers label {
+  min-width: 0;
+  display: grid;
+  font-size: 13px;
+  gap: 5px;
+  font-weight: 550;
+}
+.revision-pickers select {
+  width: 100%;
+  min-height: 34px;
+  font: 13px 'Geist Variable', sans-serif;
+  text-overflow: ellipsis;
+}
+.revision-compare [role='status'] {
+  padding: 9px 12px;
+  color: var(--fg);
+  font-weight: 550;
+  background: var(--hover);
+  border-radius: 6px;
+}
+.revision-compare article {
+  padding-top: 14px;
+}
+.revision-compare h4 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.revision-compare [data-kind] {
+  color: var(--accent);
+  font-size: 12px;
+  padding: 2px 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.revision-compare [data-kind='Removed'] {
+  color: var(--red);
+}
+.revision-compare [data-kind='Added'] {
+  color: var(--green);
+}
+.revision-field {
+  display: grid;
+  grid-template-columns: 112px repeat(2, minmax(0, 1fr));
+  font-size: 13px;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 8px 0;
+}
+.revision-field strong {
+  font-weight: 500;
+}
+.revision-field code {
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+.revision-field span {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 3px;
+  font: 12px 'Geist Variable', sans-serif;
+}
+.revision-compare > p:last-child {
+  margin-top: 18px;
+}
+@media (max-width: 560px) {
+  .revision-pickers {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .revision-pickers button {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .revision-pickers button svg {
+    transform: rotate(90deg);
+  }
+  .revision-field {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .revision-field strong {
+    grid-column: 1 / -1;
+  }
+  .rule-library .revision {
+    flex-wrap: wrap;
+  }
+  .rule-library .revision > span {
+    flex-basis: 124px;
+  }
+}
