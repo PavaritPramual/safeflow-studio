@@ -9,6 +9,8 @@ EXPECTED = {1: True, 2: False}
 
 
 def parse(report):
+    # Remove ANSI erase-line sequences emitted by verifyta.
+    report = report.replace("\x1b[2K", "")
     results = {}
     pending = None
     for line in report.splitlines():
@@ -34,13 +36,21 @@ def self_test():
     second = "Verifying formula 2\n -- Formula is NOT satisfied.\n"
     if parse(first + second) != EXPECTED:
         raise ValueError("bad verdict parsing")
-    for broken in ("", first, second, first + second.splitlines()[0], first + first, first + second + second):
+    # UPPAAL 5 emits erase-line codes even when stdout is a pipe.
+    ansi_first = "\x1b[2K\nVerifying formula 1 at tiny.q:1\n\x1b[2K -- Formula is satisfied.\n"
+    ansi_second = "\x1b[2K\nVerifying formula 2 at tiny.q:2\n\x1b[2K -- Formula is NOT satisfied.\n"
+    if parse(ansi_first + ansi_second) != EXPECTED:
+        raise ValueError("ANSI verdict parsing failed")
+
+    broken_reports = ("", first, second, first + second.splitlines()[0],
+                      first + first, first + second + second)
+    for broken in broken_reports:
         try:
             parse(broken)
         except ValueError:
             continue
         raise ValueError("accepted incomplete or duplicate evidence")
-    print("Synthetic reports: valid 1/1, rejected 6/6")
+    print(f"Synthetic reports: valid 2/2, rejected {len(broken_reports)}/{len(broken_reports)}")
 
 
 if __name__ == "__main__":

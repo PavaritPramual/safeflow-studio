@@ -62,20 +62,43 @@ cargo test --locked -p automata-core --test validation t1_ -- --ignored
 
 การฉีด CE16 ผ่าน determinism ทั้งสองลำดับ พบผลต่างเดียวที่ 000/fan.on จากคาด allow → 001 ได้ deny / GUARD_NOT_SATISFIED คง 000 ไม่มี primary transition และไม่มี reset นับเป็น false denial ของตัวกลาย แยกจากผลฐาน
 
-### S7 · ติดขัดเรื่องสิทธิ์เครื่องมือ
+### S7 · ผ่านบนเครื่องทดสอบของ Teeramet
 
-ใช้ UPPAAL 5.0.0 rev. 714BA9DB36F49691 ตรวจรุ่นด้วย `verifyta -v` พบว่าดึงข้อมูลสิทธิ์ไม่ได้ รัน [ตัวตรวจ](../tests/verifyta/check.py) ด้วยพาธเต็มของ executable ที่ติดตั้ง คำสั่งหลังตัดพาธเครื่องออกมีดังนี้
+28 ธันวาคม 2569 · UPPAAL 5.0.0 rev. 714BA9DB36F49691 · ตรวจความพร้อมของ verifier ด้วย [tiny.xml](../tests/verifyta/tiny.xml) และ [tiny.q](../tests/verifyta/tiny.q) จาก `d9c5c14` โมเดลและสูตรคงเดิม การตรวจนี้ยังไม่ครอบคลุม XML บ้านหรือการตรวจรับ J3
+
+| สูตร | ผลที่คาดและเหตุผล | GUI | verifyta CLI | ตัวอ่านผล |
+| --- | --- | --- | --- | --- |
+| 1 · `E<> P.Done` | จริง เมื่อรอจน x ≥ 1 จะมีทางเดินจาก Idle ไป Done | เขียว | satisfied | True |
+| 2 · `A[] !P.Done` | เท็จ เส้นทางเดียวกันเป็นตัวอย่างค้านข้อความที่ว่าไม่ถึง Done ทุกเส้นทาง | แดง | NOT satisfied | False |
+
+![UPPAAL Verifier แสดงสูตร 1 สีเขียว และสูตร 2 สีแดง](evidence/s7/uppaal-gui.webp)
+
+#### ที่มาของหลักฐาน
+
+- **รันจริงโดย Teeramet** ภาพด้านบนมาจากหน้า Verifier ผล CLI ด้านล่างถอดจากข้อความ Terminal ที่ส่งให้ตรวจ เก็บข้อความที่แสดงผลโดยตัด prompt, พาธเครื่อง และข้อมูลผู้ถือสิทธิ์ออก ไฟล์ข้อความเป็น transcript ที่อ่านได้ จึงไม่มีรหัสควบคุมของ Terminal
+- [ผล verifyta โดยตรง](evidence/s7/verifyta.txt) ใช้ seed `1798434984` และ [ผลผ่าน check.py หลังแก้ ANSI](evidence/s7/check-user.txt) ใช้ seed `1798435599` ทั้งสองรอบใช้ค่าเริ่มต้น ค้นหาแบบ breadth first และเลือก Generating no trace จึงไม่มีไฟล์ trace ผลทั้งสองสูตรตรงกัน ตัวตรวจในรอบของ Teeramet ยังมีรายงานสังเคราะห์ที่ถูกต้อง 1 ชุดและกรณีปฏิเสธ 6 ชุด
+- **ทดสอบซ้ำแบบออฟไลน์** ตัวอ่านเดิมใน `d9c5c14` ปฏิเสธรายงานเมื่อเติมรหัสล้างบรรทัด `ESC[2K` ตามที่พบจาก `cat -A` หลังแก้ [check.py](../tests/verifyta/check.py) อ่านรูปแบบปกติและ ANSI ผ่าน 2/2 ปฏิเสธรายงานที่ไม่ครบหรือซ้ำ 6/6 และ [test_check.py](../tests/verifyta/test_check.py) ผ่าน 2/2 ทั้งการอ่าน transcript จริงสองรอบ และการจำลองลบคำตอบทีละสูตรเมื่อมีรหัส ANSI
+- **ข้อจำกัดการรันซ้ำ** การเรียก verifier ในสภาพแวดล้อมผู้ช่วยยังได้ exit 1 พร้อม `License does not cover verifier.` จึงใช้ผลจริงจากเครื่อง Teeramet สำหรับ S7 การทดสอบ parser แบบออฟไลน์ไม่ได้สร้างผลทวนสอบใหม่
+
+#### วิธีตรวจซ้ำ
+
+จากราก repo ให้ตรวจไฟล์และตัวอ่านโดยไม่ต้องใช้สิทธิ์ UPPAAL
 
 ```sh
-python3 packages/automata-core/tests/verifyta/check.py --self-test
-python3 packages/automata-core/tests/verifyta/check.py "$(command -v verifyta)"
+cd packages/automata-core
+sha256sum -c docs/evidence/s7/SHA256SUMS.txt
+python3 -B tests/verifyta/check.py --self-test
+python3 -B tests/verifyta/test_check.py -v
 ```
 
-ตัวตรวจเรียก `verifyta tiny.xml tiny.q` ใน [tests/verifyta](../tests/verifyta/) โดยใช้ options เริ่มต้น รอไม่เกิน 60 วินาที ผลจริง exit 1 พร้อมข้อความ `License does not cover verifier.` ไม่มีผลรายสูตรหรือ trace ที่ใช้ยืนยันได้
+สำหรับเครื่องที่มีสิทธิ์ ให้รันต่อจากโฟลเดอร์เดียวกัน กำหนด `VERIFYTA` เป็นพาธ executable หากไม่ได้อยู่ใน PATH คำสั่งแรกเก็บเฉพาะรุ่นของเครื่องมือ ตรวจเนื้อหาก่อนเผยแพร่ทุกครั้ง
 
-| สูตร | คาดจากโมเดลเล็ก | ผลจริง |
-| --- | --- | --- |
-| 1 · `E<> P.Done` | จริง รอ x ≥ 1 แล้วข้ามจาก Idle ได้ | ติดขัด |
-| 2 · `A[] !P.Done` | เท็จ มีทางไป Done | ติดขัด |
+```sh
+cd tests/verifyta
+VERIFYTA="${VERIFYTA:-verifyta}"
+"$VERIFYTA" -v 2>&1 | grep '^UPPAAL ' | head -1
+"$VERIFYTA" tiny.xml tiny.q
+python3 check.py "$VERIFYTA"
+```
 
-รายงานสังเคราะห์ครบผ่าน 1/1 และตรวจจับรายงานว่าง ผลหาย หรือผลซ้ำครบ 6/6 การตรวจ parser แยกจากการยืนยันด้วยเครื่องมือ ต้องรันสองสูตรใหม่ในสภาพแวดล้อมที่มีสิทธิ์ก่อนปิด S7
+ตัวตรวจรอไม่เกิน 60 วินาที ต้องได้ผลครบสองสูตรตามตารางและจบด้วย `S7 verified formula 1 true and formula 2 false` จึงถือว่าผ่าน
