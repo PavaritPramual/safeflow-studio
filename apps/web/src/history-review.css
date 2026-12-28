@@ -1,0 +1,36 @@
+.history-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.recorded-flow {
+  min-height: auto;
+}
+.recorded-flow .flow-meta span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.recorded-flow .flow-scroll {
+  max-height: 560px;
+}
+@media (min-width: 1061px) {
+  .recorded-flow .flow-scroll {
+    contain: size;
+  }
+}
+@media (max-width: 1060px) {
+  .recorded-flow .flow-scroll {
+    max-height: 275px;
+  }
+}
+@media (max-width: 560px) {
+  .history-views .flow-switch {
+    width: 100%;
+  }
+  .history-views .flow-switch button {
+    flex: 1;
+    justify-content: center;
+  }
+}

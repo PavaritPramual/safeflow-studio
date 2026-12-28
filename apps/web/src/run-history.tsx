@@ -1,156 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HomeState } from '../../../packages/contracts/home'
 import { devices } from './simulator'
-import { isHomeState } from './home-state'
+import { firstGap, readRun, readRunFile, type Reference, type Result, type Run, type RunEntry } from './run-data'
+import { FlowRun, resultIcons } from './state-flow'
+import './history-review.css'
 import { StateCode } from './state-code'
 import { StepEvidence } from './step-evidence'
 import { RecentRuns } from './recent-runs'
-import { Ban, CircleCheck, CirclePause, Download, FolderOpen, Search, TriangleAlert } from 'lucide-react'
-
-type DeviceEntry = {
-  sequence: number
-  requestId?: string
-  stateBefore: HomeState
-  stateAfter: HomeState | null
-}
-
-type Reference = { id: string; version: number }
-export type RunEntry = DeviceEntry &
-  (
-    | { source: 'external-event'; event: string; stateAfter: HomeState }
-    | {
-        source: 'controlled-command'
-        command: string
-        outcome: 'allow' | 'deny' | 'invalid'
-        reason: string
-        ruleId?: string
-        execution?: 'applied' | 'skipped' | 'predictionMismatch' | 'unknown' | 'failed'
-        runStatus?: 'running' | 'halted'
-        failureReason?: string | null
-        attemptCount?: number
-        readStatus?: 'observed' | 'notRead' | 'unknown'
-        reasonCode?: string
-        transitionId?: string | null
-        evaluatedTransitionId?: string | null
-        appliedTransitionId?: string | null
-        model?: Reference
-        rules?: Reference[]
-        predictedState?: Omit<HomeState, 'timeMs'>
-        observedState?: Omit<HomeState, 'timeMs'> | null
-      }
-  )
-
-export type Run = { runId: string; initialState: HomeState; halted?: boolean; entries: RunEntry[] }
-type Result = { run: Run } | { error: string }
-
-function reference(x: unknown): x is Reference {
-  return (
-    !!x &&
-    typeof x === 'object' &&
-    'id' in x &&
-    typeof x.id === 'string' &&
-    'version' in x &&
-    Number.isSafeInteger(x.version)
-  )
-}
-
-function snapshot(x: unknown) {
-  return (
-    !!x &&
-    typeof x === 'object' &&
-    'acOn' in x &&
-    typeof x.acOn === 'boolean' &&
-    'fanOn' in x &&
-    typeof x.fanOn === 'boolean' &&
-    'windowOpen' in x &&
-    typeof x.windowOpen === 'boolean'
-  )
-}
-
-function validReadback(value: object) {
-  const observed = 'observedState' in value ? value.observedState : undefined
-  if (!('readStatus' in value)) return observed === undefined || snapshot(observed)
-  if (value.readStatus === 'observed') return snapshot(observed)
-  return (value.readStatus === 'notRead' || value.readStatus === 'unknown') && observed === null
-}
-
-export function isEntry(value: unknown): value is RunEntry {
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    ('requestId' in value && typeof value.requestId !== 'string') ||
-    !(
-      'sequence' in value &&
-      typeof value.sequence === 'number' &&
-      Number.isSafeInteger(value.sequence) &&
-      value.sequence > 0
-    ) ||
-    !('stateBefore' in value && isHomeState(value.stateBefore)) ||
-    !('stateAfter' in value) ||
-    !('source' in value)
-  )
-    return false
-  if (value.source === 'external-event')
-    return 'event' in value && typeof value.event === 'string' && isHomeState(value.stateAfter)
-  const unknown = 'execution' in value && value.execution === 'unknown'
-  return (
-    value.source === 'controlled-command' &&
-    (unknown
-      ? value.stateAfter === null && 'readStatus' in value && value.readStatus === 'unknown'
-      : isHomeState(value.stateAfter)) &&
-    (!('runStatus' in value) || value.runStatus === 'running' || value.runStatus === 'halted') &&
-    (!('failureReason' in value) || value.failureReason === null || typeof value.failureReason === 'string') &&
-    (!('attemptCount' in value) ||
-      (Number.isSafeInteger(value.attemptCount) && 'attempts' in value &&
-        Array.isArray(value.attempts) && value.attemptCount === value.attempts.length)) &&
-    'command' in value &&
-    typeof value.command === 'string' &&
-    'outcome' in value &&
-    (value.outcome === 'allow' || value.outcome === 'deny' || value.outcome === 'invalid') &&
-    'reason' in value &&
-    typeof value.reason === 'string' &&
-    (!('model' in value) || reference(value.model)) &&
-    (!('rules' in value) || (Array.isArray(value.rules) && value.rules.every(reference))) &&
-    (!('reasonCode' in value) || typeof value.reasonCode === 'string') &&
-    (!('execution' in value) ||
-      value.execution === 'applied' ||
-      value.execution === 'skipped' ||
-      unknown ||
-      value.execution === 'failed' ||
-      value.execution === 'predictionMismatch') &&
-    (!('predictedState' in value) || snapshot(value.predictedState)) &&
-    validReadback(value) &&
-    (!('ruleId' in value) || typeof value.ruleId === 'string')
-  )
-}
-
-function isRun(value: unknown): value is Run {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'runId' in value &&
-    typeof value.runId === 'string' && value.runId.trim().length > 0 &&
-    'initialState' in value &&
-    isHomeState(value.initialState) &&
-    'entries' in value &&
-    Array.isArray(value.entries) &&
-    value.entries.every((v, i) => isEntry(v) && v.sequence === i + 1 &&
-      (!('runId' in v) || v.runId === value.runId)) &&
-    (!('halted' in value) || typeof value.halted === 'boolean')
-  )
-}
-
-export async function readRun(runId: string, signal: AbortSignal) {
-  const response = await fetch(`/api/v1/home/runs/${encodeURIComponent(runId)}`, {
-    signal,
-    cache: 'no-store',
-  })
-  if (response.status === 404) return null
-  if (!response.ok) throw new Error('History request failed')
-  const run: unknown = await response.json()
-  if (!isRun(run) || run.runId !== runId) throw new Error('Invalid run history')
-  return run
-}
+import { Activity, CircleCheck, CirclePause, Download, FolderOpen, Search, List } from 'lucide-react'
 
 function time(ms: number) {
   return `${ms.toLocaleString('en-US')} ms`
@@ -220,7 +77,22 @@ function isHalted(entry: Extract<RunEntry, { source: 'controlled-command' }>) {
   return entry.runStatus === 'halted' || entry.execution === 'predictionMismatch'
 }
 
+function RecordedFlow({ run }: { run: Run }) {
+  const [graph, setGraph] = useState(true)
+  const gap = firstGap(run)
+  if (gap) return <p role="alert" className="home-error">
+    State gap at step {gap}. Review the recorded events before replaying this run.
+  </p>
+  return (
+    <section className="state-flow recorded-flow" aria-label="Recorded state flow">
+      <FlowRun run={run} graph={graph} setGraph={setGraph} recorded />
+      <footer>Recorded WAF · Window, Air conditioner, Fan. Replay follows step order at a fixed pace.</footer>
+    </section>
+  )
+}
+
 function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
+  const [view, setView] = useState<'events' | 'flow'>('events')
   const [expanded, setExpanded] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
@@ -243,6 +115,15 @@ function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
 
   return (
     <>
+      <div className="history-views">
+        <div className="flow-switch" role="group" aria-label="History view">
+          <button aria-pressed={view === 'events'} onClick={() => setView('events')}><List /> Events</button>
+          <button aria-pressed={view === 'flow'} onClick={() => setView('flow')}><Activity /> State flow</button>
+        </div>
+        {refresh && <button onClick={refresh}>Refresh history</button>}
+        <button onClick={download}><Download aria-hidden /> Export JSON</button>
+      </div>
+      {view === 'flow' ? <RecordedFlow run={run} /> : <>
       {run.halted && <p className="home-error" role="status">Run halted</p>}
       <section className="home-monitor run-summary" aria-labelledby="run-start">
         <div className="monitor-header">
@@ -250,12 +131,6 @@ function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
             Initial state <span>{time(run.initialState.timeMs)}</span>
           </h2>
           <StateCode state={run.initialState} label="Initial state" />
-          {refresh && (
-            <button type="button" className="studio-button ml-auto" onClick={refresh}>
-              Refresh history
-            </button>
-          )}
-          <button onClick={download}><Download aria-hidden /> Export JSON</button>
         </div>
         <DeviceStates after={run.initialState} />
       </section>
@@ -310,11 +185,10 @@ function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
           </>
         )}
       </section>
+      </>}
     </>
   )
 }
-
-export const resultIcons = { allow: CircleCheck, deny: Ban, invalid: TriangleAlert }
 
 export function Decision({ entry }: { entry: Extract<RunEntry, { source: 'controlled-command' }> }) {
   const Icon = resultIcons[entry.outcome]
@@ -466,9 +340,7 @@ export function RunHistoryPage() {
     input.value = ''
     setFile('loading')
     try {
-      const data: unknown = JSON.parse(await selected.text())
-      if (!isRun(data)) throw new Error('Invalid evidence')
-      setFile({ run: data })
+      setFile({ run: await readRunFile(selected) })
     } catch {
       setFile({ error: 'Could not read this file. Choose a complete run JSON with steps in order.' })
     }
@@ -478,7 +350,7 @@ export function RunHistoryPage() {
     <section className="home-dashboard" aria-labelledby="history-title">
       <header className="home-header">
         <h1 id="history-title">Run History</h1>
-        <input ref={picker} type="file" hidden accept=".json,application/json"
+        <input ref={picker} type="file" aria-label="Run file" hidden accept=".json,application/json"
           onChange={event => void openFile(event.currentTarget)} />
         <button className="studio-button" disabled={file === 'loading'} onClick={() => picker.current?.click()}>
           <FolderOpen aria-hidden /> Open JSON

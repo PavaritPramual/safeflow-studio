@@ -1,4 +1,4 @@
-import type { RunEntry } from './run-history'
+import type { RunEntry } from './run-data'
 import { stateCode } from './state-code'
 
 const timing = [

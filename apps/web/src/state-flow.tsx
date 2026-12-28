@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Activity, ArrowRight, ArrowUpRight, CirclePause, LayoutGrid, Radio, RotateCw, Zap } from 'lucide-react'
-import { readRun, resultIcons, type Run, type RunEntry } from './run-history'
+import { Activity, ArrowRight, ArrowUpRight, Ban, CircleCheck, CirclePause, LayoutGrid, Radio, RotateCw, TriangleAlert, Zap } from 'lucide-react'
+import { firstGap, readRun, type Run, type RunEntry } from './run-data'
 import { devices, readSnapshot, sameEvidence } from './simulator'
 import { runHistoryUrl } from './recent-runs'
 import { stateCode } from './state-code'
@@ -19,16 +19,13 @@ async function readFlow({ signal }: { signal: AbortSignal }) {
   if (!history) throw new Error('Run unavailable')
   const current = await readSnapshot(timeout)
   if (current.runId !== runId) throw new Error('Run changed')
-  let previous: RunEntry['stateAfter'] = history.initialState
-  for (const entry of history.entries) {
-    // The simulator advances time before each step. Compare only device bits here.
-    if (!previous || stateCode(previous) !== stateCode(entry.stateBefore)) throw new Error('Incomplete history')
-    previous = entry.stateAfter
-  }
+  if (firstGap(history)) throw new Error('Incomplete history')
+  const previous = history.entries.length ? history.entries.at(-1)!.stateAfter : history.initialState
   if (previous && !sameEvidence(previous, current.home)) throw new Error('State changed during read')
   return history
 }
 
+export const resultIcons = { allow: CircleCheck, deny: Ban, invalid: TriangleAlert }
 const action = (step: RunEntry) => step.source === 'external-event' ? step.event : step.command
 const outcome = (step: RunEntry) => step.source === 'external-event' ? 'External event'
   : { allow: 'Allowed', deny: 'Denied', invalid: 'Invalid' }[step.outcome]
@@ -89,7 +86,7 @@ function StepDiagram({ run, step, graph, compact }: { run: Run; step?: RunEntry;
           {graph && step && <strong>{from} → {to ?? 'Unknown'}{from === to && ' · No state change'}</strong>}
           {command ? <>{command.reason}
             {typeof applied === 'string' && <small>Applied transition · <code>{applied}</code></small>}
-          </> : step ? 'External event recorded by the simulator.' : run.entries.length ? 'Initial state' : 'Waiting for the first event or command.'}
+          </> : step ? 'External event recorded by the simulator.' : run.entries.length ? 'Initial state' : 'No recorded steps yet.'}
         </div>
       </div>
       <div className="flow-devices">
@@ -107,7 +104,9 @@ function StepDiagram({ run, step, graph, compact }: { run: Run; step?: RunEntry;
   )
 }
 
-function FlowRun({ run, graph, setGraph }: { run: Run; graph: boolean; setGraph: (value: boolean) => void }) {
+export function FlowRun({ run, graph, setGraph, recorded = false }: {
+  run: Run; graph: boolean; setGraph: (value: boolean) => void; recorded?: boolean
+}) {
   const player = usePlayback(run.entries.length)
   const { index, total, following, playing, seek } = player
   const step = run.entries[index - 1]
@@ -133,7 +132,8 @@ function FlowRun({ run, graph, setGraph }: { run: Run; graph: boolean; setGraph:
       <div className="flow-meta">
         <span>Run <code>{run.runId}</code></span>
         {run.halted && <strong><CirclePause /> Run halted</strong>}
-        <a href={runHistoryUrl(run.runId)}>View history <ArrowUpRight /></a>
+        {recorded ? <span className="ml-auto">Recorded · Read-only</span>
+          : <a href={runHistoryUrl(run.runId)}>View history <ArrowUpRight /></a>}
       </div>
       <div className="flow-body">
         <div className="flow-visual" ref={visual} data-graph={graph}>
@@ -142,17 +142,17 @@ function FlowRun({ run, graph, setGraph }: { run: Run; graph: boolean; setGraph:
               <button aria-pressed={!graph} onClick={() => { if (playing) seek(index); setGraph(false) }}>Step</button>
               <button aria-pressed={graph} onClick={() => setGraph(true)}>Graph</button>
             </div>
-            <span aria-live="polite">{!index ? 'Initial state' : (playing ? 'Playing' : following ? 'Latest' : 'Reviewing') + ' · Step ' + index}</span>
-            {!following && <button onClick={() => seek(null)}>Follow latest</button>}
+            <span aria-live="polite">{!index ? 'Initial state' : (playing ? 'Playing' : following && !recorded ? 'Latest' : 'Reviewing') + ' · Step ' + index}</span>
+            {!recorded && !following && <button onClick={() => seek(null)}>Follow latest</button>}
           </div>
-          {graph && <Playback player={player} />}
+          {(graph || recorded) && <Playback player={player} />}
           <StepDiagram key={graph ? 'graph' : index} run={run} step={step} graph={graph} compact={compact} />
         </div>
         <section className="flow-list" aria-label="Run steps">
-          <div className="flow-strip"><h3>Steps · {run.entries.length}</h3><span>Newest first</span></div>
-          {!total && <p>Start a run or send a command in Experiments to see the steps here.</p>}
+          <div className="flow-strip"><h3>Steps · {total}</h3><span>{recorded ? 'Oldest first' : 'Newest first'}</span></div>
+          {!total && <p>{recorded ? 'No recorded steps.' : 'Start a run or send a command in Experiments to see the steps here.'}</p>}
           <div className="flow-scroll" ref={list}>
-            {run.entries.slice().reverse().map((entry) => (
+            {(recorded ? run.entries : run.entries.slice().reverse()).map((entry) => (
               <button key={entry.sequence} aria-pressed={step?.sequence === entry.sequence}
                 onClick={() => seek(entry.sequence === total ? null : entry.sequence)}>
                 <span>#{entry.sequence}</span><code>{action(entry)}</code>
