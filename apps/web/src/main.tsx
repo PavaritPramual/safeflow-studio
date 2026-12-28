@@ -40,6 +40,9 @@ function Studio() {
   const position = useRef<number>(history.state?.studioIndex ?? 0)
   const home = useHome(!draft)
   const status = home.isError ? 'API offline' : home.data ? 'API connected' : 'Connecting…'
+  const statusHint = home.dataUpdatedAt
+    ? status + ' · Last valid home state ' + new Date(home.dataUpdatedAt).toLocaleTimeString('en-GB')
+    : status
   const StatusIcon = home.isError ? CircleAlert : home.data ? CircleCheck : Clock
 
   function enterPage() {
@@ -103,7 +106,7 @@ function Studio() {
       <FilePenLine /><span>Local draft</span>
     </div>
   ) : (
-    <div className="connection" role="img" title={status} aria-label={status} tabIndex={compact ? 0 : undefined}>
+    <div className="connection" role="img" title={statusHint} aria-label={status} tabIndex={compact ? 0 : undefined}>
       <StatusIcon aria-hidden data-status={home.isError ? 'error' : home.data ? 'ok' : 'pending'} />
       <span>{status}</span>
     </div>
