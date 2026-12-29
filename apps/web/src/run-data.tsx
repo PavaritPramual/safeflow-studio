@@ -1,6 +1,7 @@
 import type { HomeState } from '../../../packages/contracts/home'
 import { isHomeState } from './home-state'
 import { stateCode } from './state-code'
+import { snapshot, validDetails, type DecisionFields } from './decision-data'
 
 type DeviceEntry = {
   sequence: number
@@ -13,20 +14,18 @@ export type Reference = { id: string; version: number }
 export type RunEntry = DeviceEntry &
   (
     | { source: 'external-event'; event: string; stateAfter: HomeState }
-    | {
+    | DecisionFields & {
         source: 'controlled-command'
         command: string
-        outcome: 'allow' | 'deny' | 'invalid'
-        reason: string
+        violatedRuleIds?: string[]
+        confirmedReset?: string[]
         ruleId?: string
         execution?: 'applied' | 'skipped' | 'predictionMismatch' | 'unknown' | 'failed'
         runStatus?: 'running' | 'halted'
         failureReason?: string | null
         attemptCount?: number
         readStatus?: 'observed' | 'notRead' | 'unknown'
-        reasonCode?: string
         transitionId?: string | null
-        evaluatedTransitionId?: string | null
         appliedTransitionId?: string | null
         model?: Reference
         rules?: Reference[]
@@ -46,19 +45,6 @@ function reference(x: unknown): x is Reference {
     typeof x.id === 'string' &&
     'version' in x &&
     Number.isSafeInteger(x.version)
-  )
-}
-
-function snapshot(x: unknown) {
-  return (
-    !!x &&
-    typeof x === 'object' &&
-    'acOn' in x &&
-    typeof x.acOn === 'boolean' &&
-    'fanOn' in x &&
-    typeof x.fanOn === 'boolean' &&
-    'windowOpen' in x &&
-    typeof x.windowOpen === 'boolean'
   )
 }
 
@@ -90,6 +76,7 @@ export function isEntry(value: unknown): value is RunEntry {
   const unknown = 'execution' in value && value.execution === 'unknown'
   return (
     value.source === 'controlled-command' &&
+    validDetails(value) &&
     (unknown
       ? value.stateAfter === null && 'readStatus' in value && value.readStatus === 'unknown'
       : isHomeState(value.stateAfter)) &&
@@ -119,7 +106,7 @@ export function isEntry(value: unknown): value is RunEntry {
   )
 }
 
-function isRun(value: unknown): value is Run {
+export function isRun(value: unknown): value is Run {
   return (
     typeof value === 'object' &&
     value !== null &&

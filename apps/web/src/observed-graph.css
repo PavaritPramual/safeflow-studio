@@ -90,6 +90,9 @@
   font-weight: 750;
   text-decoration: underline;
 }
+.observed-block .observed-stop {
+  fill: var(--red);
+}
 .observed-motion {
   fill: none;
   opacity: 0;
@@ -114,6 +117,31 @@
   gap: 8px;
   padding: 8px 14px;
   border-bottom: 1px solid var(--line);
+}
+.flow-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.flow-review label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.flow-review input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+}
+.flow-review button {
+  padding: 4px 8px;
+  font-size: inherit;
 }
 .flow-playback button {
   height: 34px;
