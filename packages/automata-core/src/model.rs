@@ -1,6 +1,8 @@
 use crate::ReasonCode;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(crate) const MAX_MS: u64 = 9_007_199_254_740_991;
+
 pub type State = BTreeMap<String, bool>;
 /// Elapsed milliseconds, not shutdown timestamps.
 pub type Clocks = BTreeMap<String, u64>;
@@ -109,6 +111,12 @@ impl Model {
     }
 
     pub fn validate(&self, policy: &PolicyProfile) -> Result<(), Problem> {
+        self.validate_structure(policy)?;
+        self.validate_edges()
+            .map_err(|issue| (issue.reason, issue.message()))
+    }
+
+    pub(crate) fn validate_structure(&self, policy: &PolicyProfile) -> Result<(), Problem> {
         use ReasonCode::*;
         if self.reference != policy.model || self.reference.id.trim().is_empty() {
             return Err((ModelNotFound, "Model does not match the policy profile."));
@@ -175,72 +183,121 @@ impl Model {
             ));
         }
 
-        // Only Boolean equalities and lower clock bounds are supported. Two sets
-        // of lower bounds always overlap at a sufficiently late time.
+        Ok(())
+    }
+
+    // Boolean facts include the source. All lower clock bounds can hold together.
+    pub(crate) fn validate_edges(&self) -> Result<(), Issue> {
         let mut conditions: Vec<(&str, State)> = Vec::new();
-        for t in &self.transitions {
-            let facts = self.transition_conditions(t)?;
-            for (event, earlier) in &conditions {
+        for (i, t) in self.transitions.iter().enumerate() {
+            let fail = |field: &str, code, reason| Issue {
+                reason,
+                ..Issue::new(code, format!("/definition/transitions/{i}/{field}"), &t.id)
+            };
+            use ReasonCode::*;
+            if t.event.trim().is_empty() {
+                return Err(fail("event", "UNKNOWN_COMMAND", UnknownCommand));
+            }
+            let source = self
+                .location(&t.source_id)
+                .ok_or_else(|| fail("sourceId", "UNKNOWN_SOURCE", InvalidState))?;
+            let target = self
+                .location(&t.target_id)
+                .ok_or_else(|| fail("targetId", "UNKNOWN_TARGET", InvalidState))?;
+            if source.field != target.field || source.value == target.value {
+                return Err(fail("targetId", "SOURCE_TARGET_MISMATCH", InvalidState));
+            }
+            if t.update.len() > 1 {
+                return Err(fail("update", "MULTI_FIELD_UPDATE", InvalidState));
+            }
+            if !target.is_active(&t.update) {
+                return Err(fail("update", "INVALID_UPDATE", InvalidState));
+            }
+            if !unique_names(t.reset.iter().map(String::as_str)) {
+                return Err(fail("reset", "DUPLICATE_RESET", InvalidClock));
+            }
+            if t.reset.iter().any(|c| !self.clocks.contains(c)) {
+                return Err(fail("reset", "INVALID_CLOCK", InvalidClock));
+            }
+            let mut facts = State::from([(source.field.clone(), source.value)]);
+            for term in &t.guard {
+                match term {
+                    Guard::Equals { field, value } => {
+                        if !self.initial_state.contains_key(field)
+                            || facts
+                                .insert(field.clone(), *value)
+                                .is_some_and(|v| v != *value)
+                        {
+                            return Err(fail("guard", "CONTRADICTORY_GUARD", InvalidState));
+                        }
+                    }
+                    Guard::ClockAtLeast { clock, min_ms } => {
+                        if !self.clocks.contains(clock) {
+                            return Err(fail("guard", "INVALID_CLOCK", InvalidClock));
+                        }
+                        if *min_ms > MAX_MS {
+                            return Err(fail("guard", "NUMBER_OUT_OF_RANGE", InvalidClock));
+                        }
+                    }
+                }
+            }
+            for (j, (event, earlier)) in conditions.iter().enumerate() {
                 if *event == t.event
                     && earlier
                         .iter()
                         .all(|(k, v)| facts.get(k).is_none_or(|x| x == v))
                 {
-                    return Err((
-                        AmbiguousTransition,
-                        "Two transitions can accept the same command.",
-                    ));
+                    let mut issue = fail("guard", "AMBIGUOUS_TRANSITION", AmbiguousTransition);
+                    issue
+                        .related_paths
+                        .push(format!("/definition/transitions/{j}/guard"));
+                    return Err(issue);
                 }
             }
             conditions.push((&t.event, facts));
         }
         Ok(())
     }
+}
 
-    fn transition_conditions(&self, t: &Transition) -> Result<State, Problem> {
-        use ReasonCode::*;
-        if t.event.trim().is_empty() {
-            return Err((UnknownCommand, "A transition must name its command."));
-        }
-        let source = self
-            .location(&t.source_id)
-            .ok_or((InvalidState, "Unknown source location."))?;
-        let target = self
-            .location(&t.target_id)
-            .ok_or((InvalidState, "Unknown target location."))?;
-        if source.field != target.field
-            || source.value == target.value
-            || t.update.len() != 1
-            || !target.is_active(&t.update)
-        {
-            return Err((
-                InvalidState,
-                "Update must switch only the target device to its declared value.",
-            ));
-        }
-        if !unique_names(t.reset.iter().map(String::as_str))
-            || t.reset.iter().any(|c| !self.clocks.contains(c))
-        {
-            return Err((InvalidClock, "Unknown or repeated reset clock."));
-        }
-        let mut facts = State::from([(source.field.clone(), source.value)]);
-        for term in &t.guard {
-            match term {
-                Guard::Equals { field, value } => {
-                    if !self.initial_state.contains_key(field)
-                        || facts
-                            .insert(field.clone(), *value)
-                            .is_some_and(|v| v != *value)
-                    {
-                        return Err((InvalidState, "Unknown or contradictory guard condition."));
-                    }
-                }
-                Guard::ClockAtLeast { clock, .. } if !self.clocks.contains(clock) => {
-                    return Err((InvalidClock, "Unknown guard clock."));
-                }
-                _ => {}
+/// Registration failure at the original input position, before canonical ordering.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Issue {
+    pub path: String,
+    pub element_id: String,
+    pub code: &'static str,
+    pub related_paths: Vec<String>,
+    reason: ReasonCode,
+}
+
+impl Issue {
+    // Preserve v1 decision text while the registration API exposes structured issues.
+    fn message(&self) -> &'static str {
+        match self.code {
+            "UNKNOWN_COMMAND" => "A transition must name its command.",
+            "UNKNOWN_SOURCE" => "Unknown source location.",
+            "UNKNOWN_TARGET" => "Unknown target location.",
+            "SOURCE_TARGET_MISMATCH" | "INVALID_UPDATE" | "MULTI_FIELD_UPDATE" => {
+                "Update must switch only the target device to its declared value."
             }
+            "DUPLICATE_RESET" | "INVALID_CLOCK" if self.path.ends_with("/reset") => {
+                "Unknown or repeated reset clock."
+            }
+            "INVALID_CLOCK" => "Unknown guard clock.",
+            "NUMBER_OUT_OF_RANGE" => "Clock threshold exceeds the exact millisecond range.",
+            "CONTRADICTORY_GUARD" => "Unknown or contradictory guard condition.",
+            "AMBIGUOUS_TRANSITION" => "Two transitions can accept the same command.",
+            _ => self.code,
         }
-        Ok(facts)
+    }
+
+    pub(crate) fn new(code: &'static str, path: impl Into<String>, id: &str) -> Self {
+        Self {
+            code,
+            path: path.into(),
+            element_id: id.into(),
+            related_paths: vec![],
+            reason: ReasonCode::InvalidState,
+        }
     }
 }

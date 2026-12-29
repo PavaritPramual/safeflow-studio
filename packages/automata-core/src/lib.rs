@@ -7,7 +7,7 @@ mod model;
 pub use decision::Decision;
 pub use engine::{decide, decide_with};
 pub use model::{
-    Clocks, DecisionRequest, Guard, Location, Model, PolicyProfile, Reference, Rule, State,
+    Clocks, DecisionRequest, Guard, Issue, Location, Model, PolicyProfile, Reference, Rule, State,
     Transition,
 };
 

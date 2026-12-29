@@ -1,11 +1,17 @@
 # Automata Core 0.2.0 · จุดเชื่อม SafeFlow Studio
 
-ไลบรารี Rust แบบ synchronous ไม่มี dependency ภายนอก รับสถานะหนึ่งครั้งแล้วคืนคำตัดสินและผลทำนาย
+ไลบรารี Rust แบบ synchronous รับสถานะหนึ่งครั้งแล้วคืนคำตัดสินและผลทำนาย
 API เป็นเจ้าของเวลา ประวัติ การเรียงคำขอ และการเปลี่ยนอุปกรณ์จริง
+
+## เตรียม 0.3.0 · T2 และ T3
+
+- `home::inspect_fixture` ใช้ตรวจไฟล์ T1 แบบออฟไลน์เท่านั้น ใช้ Serde อ่านข้อมูลและ sha2 ตรวจ SHA-256 ของนิยามหลังจัดรูป ขอบเขต JCS จำกัดเฉพาะนิยาม ASCII และจำนวนเต็มที่แทนได้ตรง ไม่มีการใช้ค่า semanticHash แทน oracleHash หรือ digest ของ trace
+- `home::validate_candidate` ตรวจโมเดลที่สร้างใน Rust เทียบกับทะเบียนบ้าน รวม initial, binding, reset และเนื้อหากฎ ใช้ก่อนนำตัวอย่างเข้าทดสอบ ส่วน `decide_with` ยังเป็นทางป้อนโมเดลทดลองโดยตรงเพื่อทดสอบการกลายพันธุ์ ห้ามใช้เป็นการรับรองฉบับหรือเปิดให้ผู้เรียกภายนอกเลือกโมเดล
+- [ผลตรวจและวิธีรันซ้ำ](docs/core-030-checks.md) มีขั้นตอนตรวจ T1 จากสาขาตัวอย่างแยก และหลักฐาน S7 จาก UPPAAL บนเครื่องทดสอบ คง API v1 ระหว่างรอข้อยุติ J2
 
 ## รันทดสอบโดยไม่แก้ workspace
 
-จากโฟลเดอร์ `packages/automata-core` ใช้ Rust 1.96 พร้อม rustfmt และ Clippy
+จากโฟลเดอร์ `packages/automata-core` ใช้ Rust 1.96 พร้อม rustfmt และ Clippy รัน `cargo fetch --locked` จากราก repo ครั้งแรกเพื่อเตรียม dependency ใน cache
 
 ```sh
 ./check-isolated.sh --nocapture --test-threads=1

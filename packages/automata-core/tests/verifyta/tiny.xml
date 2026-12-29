@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<nta>
+  <declaration>clock x;</declaration>
+  <template>
+    <name>Switch</name>
+    <location id="s0" x="0" y="0"><name x="0" y="-25">Idle</name></location>
+    <location id="s1" x="180" y="0"><name x="180" y="-25">Done</name></location>
+    <init ref="s0"/>
+    <transition>
+      <source ref="s0"/><target ref="s1"/>
+      <label kind="guard" x="50" y="-20">x &gt;= 1</label>
+    </transition>
+  </template>
+  <system>P = Switch();
+system P;</system>
+</nta>
