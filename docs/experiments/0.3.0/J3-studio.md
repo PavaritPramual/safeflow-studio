@@ -1,5 +1,7 @@
 # J3 · การตรวจร่วมระยะแรกของ Studio
 
+ผลติดตามอยู่ใน [รายงานตรวจอิสระ J3.1–J3.4](J3-independent-review.md) ซึ่งตรวจ R14 เพิ่มและระบุ A01–A04 ที่ต้องจัดการก่อนปิดรุ่น บันทึกด้านล่างคงผลรอบแรกไว้
+
 29 ธันวาคม 2569 · ฝั่ง Pavarit ตรวจด้วย Codex · โค้ดที่รัน [261e9c6](https://github.com/PavaritPramual/safeflow-studio/commit/261e9c6f8e7d26d1feec0abc37d86b8b33f8ff8e) หลังรวม [#33](https://github.com/PavaritPramual/safeflow-studio/pull/33) · [J2](J2-acceptance.md) · [เกณฑ์ S1–S7](../../test-plan.md#v030)
 
 ## ผลบนฐานที่รวมแล้ว

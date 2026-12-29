@@ -4,6 +4,8 @@
 
 ## 0.3.0 · ตรวจร่วม J3
 
+[ผลตรวจอิสระ J3.1–J3.4](experiments/0.3.0/J3-independent-review.md) พบว่า R14 ผ่านในชุดจำลองสิทธิ์ ยังต้องจัดการการรับและส่งออกประวัติ A01/A04 หลักฐานแฮช A02 และข้อมูลทดสอบ CE24–25 ใน A03 รวมถึงยืนยันขอบเขตการทดสอบสองเครื่องก่อนปิดรุ่น
+
 ปิด [J2 สำหรับตัวอย่างออฟไลน์](experiments/0.3.0/J2-acceptance.md) ผ่าน [#33](https://github.com/PavaritPramual/safeflow-studio/pull/33) หลังรวม Core และ Studio แล้ว ดู [ผลตรวจระยะแรกของ Studio](experiments/0.3.0/J3-studio.md) และงานค้างก่อนรับรุ่น
 
 <a id="v16"></a>
