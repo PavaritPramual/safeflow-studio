@@ -25,7 +25,7 @@ function projection(run: Run) {
     if (!step.stateAfter) continue
     const to = stateCode(step.stateAfter)
     states.add(to)
-    if (from === to) continue
+    if (from === to || (step.source === 'controlled-command' && step.outcome !== 'allow')) continue
     const key = from + '-' + to
     const existing = links.get(key)
     if (existing) {
@@ -71,7 +71,9 @@ function curve(a: Point, b: Point, paired: boolean) {
   }
 }
 
-export function ObservedGraph({ run, step, compact }: { run: Run; step?: RunEntry; compact: boolean }) {
+export function ObservedGraph({ run, step, compact, speed }: {
+  run: Run; step?: RunEntry; compact: boolean; speed: number
+}) {
   const marker = useId()
   const { states, blocked, links } = useMemo(() => projection(run), [run])
   const { positions, width, height } = layout(states, compact)
@@ -94,7 +96,8 @@ export function ObservedGraph({ run, step, compact }: { run: Run; step?: RunEntr
         </marker>
       </defs>
       {[...links].map(([key, edge]) => {
-        const selected = from === edge.from && active === edge.to
+        const selected = from === edge.from && active === edge.to &&
+          (step?.source !== 'controlled-command' || step.outcome === 'allow')
         const reverse = links.has(edge.to + '-' + edge.from)
         const { path, x, y, wide } = curve(positions.get(edge.from)!, positions.get(edge.to)!, reverse)
         const text = selected && step ? name(step) : edge.label
@@ -104,7 +107,8 @@ export function ObservedGraph({ run, step, compact }: { run: Run; step?: RunEntr
           <g key={key} data-route={key} data-selected={selected}>
             <title>{edge.from} → {edge.to} · {text || 'Multiple actions'}{suffix}</title>
             <path className="observed-link" d={path} markerEnd={'url(#' + marker + (selected ? '-selected' : '') + ')'} />
-            {selected && <path className="observed-motion" key={step?.sequence} d={path} pathLength="100" />}
+            {selected && <path className="observed-motion" key={step?.sequence} d={path} pathLength="100"
+              style={{ animationDuration: 800 / speed + 'ms' }} />}
             <text x={x} y={y + (wide ? (reverse && x > positions.get(edge.to)!.x ? 17 : -9) : 4)}>
               {label}{suffix}
             </text>
@@ -126,6 +130,7 @@ export function ObservedGraph({ run, step, compact }: { run: Run; step?: RunEntr
             </text>}
             {block && <g className="observed-block" data-blocked={code} data-current={denied && from === code}>
               <path d="M0 -36V-46" />
+              {denied && from === code && <rect className="observed-stop" x="-7" y="-46" width="14" height="3" rx="1" />}
               <text y="-56">Blocked{block.label && block.label.length <= 8 ? ' · ' + block.label : ''}
                 {block.count > 1 ? ' ×' + block.count : ''}</text>
             </g>}

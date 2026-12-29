@@ -6,6 +6,7 @@ import { devices, readSnapshot, sameEvidence } from './simulator'
 import { runHistoryUrl } from './recent-runs'
 import { stateCode } from './state-code'
 import { ObservedGraph } from './observed-graph'
+import { InspectButton } from './decision-inspector'
 import { Playback, usePlayback } from './flow-playback'
 import './state-flow.css'
 import './observed-graph.css'
@@ -44,7 +45,9 @@ function StateNode({ code, label, active = false }: { code: string; label: strin
   </div>
 }
 
-function StepDiagram({ run, step, graph, compact }: { run: Run; step?: RunEntry; graph: boolean; compact: boolean }) {
+function StepDiagram({ run, step, graph, compact, pin, speed }: {
+  run: Run; step?: RunEntry; graph: boolean; compact: boolean; pin: () => void; speed: number
+}) {
   const before = step?.stateBefore ?? run.initialState
   const after = step ? step.stateAfter : run.initialState
   const from = stateCode(before)
@@ -60,8 +63,9 @@ function StepDiagram({ run, step, graph, compact }: { run: Run; step?: RunEntry;
         {step && <div className="flow-summary">
           {graph && <code>{action(step)}</code>}
           <span>Step {step.sequence}</span><Outcome step={step} />{execution && <span>{execution}</span>}
+          {command && <InspectButton entry={command} pin={pin} />}
         </div>}
-        {graph ? <ObservedGraph run={run} step={step} compact={compact} /> : (
+        {graph ? <ObservedGraph run={run} step={step} compact={compact} speed={speed} /> : (
           <div className="flow-graph" role="img" aria-label={step
             ? 'WAF ' + from + ' · ' + action(step) + ' · ' + outcome(step) + ' · ' + (to ?? 'Unknown')
             : 'Initial WAF ' + from}>
@@ -107,7 +111,7 @@ function StepDiagram({ run, step, graph, compact }: { run: Run; step?: RunEntry;
 export function FlowRun({ run, graph, setGraph, recorded = false }: {
   run: Run; graph: boolean; setGraph: (value: boolean) => void; recorded?: boolean
 }) {
-  const player = usePlayback(run.entries.length)
+  const player = usePlayback(run.entries)
   const { index, total, following, playing, seek } = player
   const step = run.entries[index - 1]
   const visual = useRef<HTMLDivElement>(null)
@@ -146,7 +150,8 @@ export function FlowRun({ run, graph, setGraph, recorded = false }: {
             {!recorded && !following && <button onClick={() => seek(null)}>Follow latest</button>}
           </div>
           {(graph || recorded) && <Playback player={player} />}
-          <StepDiagram key={graph ? 'graph' : index} run={run} step={step} graph={graph} compact={compact} />
+          <StepDiagram key={graph ? 'graph' : index} run={run} step={step} graph={graph} compact={compact}
+            pin={() => seek(index)} speed={player.speed} />
         </div>
         <section className="flow-list" aria-label="Run steps">
           <div className="flow-strip"><h3>Steps · {total}</h3><span>{recorded ? 'Oldest first' : 'Newest first'}</span></div>

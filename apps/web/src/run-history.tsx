@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HomeState } from '../../../packages/contracts/home'
 import { devices } from './simulator'
-import { firstGap, readRun, readRunFile, type Reference, type Result, type Run, type RunEntry } from './run-data'
+import { firstGap, readRun, isRun, type Reference, type Result, type Run, type RunEntry } from './run-data'
+import { isDecisionExample, type DecisionExample } from './decision-data'
+import { ExampleInspector, InspectButton } from './decision-inspector'
 import { FlowRun, resultIcons } from './state-flow'
 import { RunCompare } from './run-compare'
 import './history-review.css'
@@ -67,6 +69,7 @@ function matchesStep(entry: RunEntry, query: string, filter: string) {
   const fields = event ? [entry.event] : [
     entry.command, entry.outcome, entry.execution, entry.ruleId, entry.reason, entry.reasonCode, entry.failureReason,
     entry.transitionId, entry.evaluatedTransitionId, entry.appliedTransitionId,
+    ...(entry.relatedTransitionIds ?? []), ...(entry.relatedRuleIds ?? []), ...(entry.failedGuardIds ?? []),
     entry.model?.id, ...(entry.rules?.map((rule) => rule.id) ?? []),
   ]
   return [entry.requestId, '#' + entry.sequence, entry.source, ...fields].some(
@@ -324,6 +327,7 @@ function RunEvent({ entry, open, toggle }: { entry: RunEntry; open: boolean; tog
       </button>
       <div className="record-body" hidden={!open}>
         {!event && <Decision entry={entry} />}
+        {!event && open && <InspectButton entry={entry} />}
         {entry.stateAfter && entry.stateBefore.timeMs !== entry.stateAfter.timeMs && (
           <p className="run-unchanged">State retained from {time(entry.stateAfter.timeMs)}.</p>
         )}
@@ -337,7 +341,7 @@ function RunEvent({ entry, open, toggle }: { entry: RunEntry; open: boolean; tog
 export function RunHistoryPage() {
   const runId = new URLSearchParams(location.search).get('runId')?.trim() ?? ''
   const picker = useRef<HTMLInputElement>(null)
-  const [file, setFile] = useState<Result | 'loading' | null>(null)
+  const [file, setFile] = useState<Result | {example: DecisionExample} | 'loading' | null>(null)
 
   async function openFile(input: HTMLInputElement) {
     const selected = input.files?.[0]
@@ -345,7 +349,11 @@ export function RunHistoryPage() {
     input.value = ''
     setFile('loading')
     try {
-      setFile({ run: await readRunFile(selected) })
+      const data: unknown = JSON.parse(await selected.text())
+      if (data && typeof data === 'object' && 'layer' in data && data.layer === 'studio-decision-fixture') {
+        setFile(isDecisionExample(data) ? {example:data} : {error:'Invalid Draft 3 decision example.'})
+      } else if (isRun(data)) setFile({ run: data })
+      else throw new Error('Invalid history')
     } catch {
       setFile({ error: 'Could not read this file. Choose a complete run JSON with steps in order.' })
     }
@@ -387,16 +395,18 @@ export function RunHistoryPage() {
           <div className="experiment-run">
             {'run' in file
               ? <span>Local file · Read-only · <code>{file.run.runId}</code></span>
+              : 'example' in file ? <span>Draft 3 · Offline example · Expected only</span>
               : <p role="alert">{file.error}</p>}
             <button className="studio-button" onClick={() => setFile(null)}>Close file</button>
           </div>
           {'run' in file && <HistoryDetails run={file.run} />}
+          {'example' in file && <ExampleInspector example={file.example} />}
         </>
       ) : runId ? (
         <RunHistory key={runId} runId={runId} />
       ) : (
         <>
-          <p className="run-source">Use a run ID from Experiments or open an exported JSON file on this device.</p>
+          <p className="run-source">Use a run ID from Experiments or open an exported JSON file on this device. You can also inspect a Draft 3 decision example.</p>
           <RecentRuns />
         </>
       )}

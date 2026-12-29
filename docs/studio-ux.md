@@ -123,6 +123,22 @@ Add device และ Create device type ใน F4 ใช้เฉพาะร่
 - Definition เทียบฟิลด์ของร่างตาม ID รวมชื่อ จุดเริ่ม invariant ต้นทาง ปลายทาง Device, Event, Guard, Update และ Reset clocks
 - Layout แสดงพิกัดของสถานะ ID เดิมที่ขยับเท่านั้น สถานะที่เพิ่มหรือลบจะอยู่ใต้ Definition การเทียบนี้ไม่รับรองความเทียบเท่าทางพฤติกรรมและไม่ส่งร่างเข้า Core
 
+## F13 · Decision inspector
+
+เลือกขั้นคำสั่งใน Dashboard → State flow หรือใน Run History → Events / State flow แล้วกด Inspect decision เพื่อหยุดดูขั้นนั้น กด Escape หรือปุ่มปิดเพื่อกลับไปอ่านต่อ เหตุการณ์จากภายนอกไม่มีคำตัดสินจาก Core
+
+- Before, Predicted และ Observed ใช้ลำดับ Window, Air conditioner, Fan เดียวกัน ผลอนุญาตไม่ได้ยืนยันว่าทำสำเร็จ ตรวจ Result, Device attempts, Applied transition, Confirmed reset และ State after ประกอบ
+- Not recorded หมายถึงข้อมูลเดิมไม่มีช่องนี้ ส่วน Failed guards แยก Not evaluated (`null`) จาก None (`[]`) หากไม่ได้อ่านอุปกรณ์จะแสดง Not read หากไม่ทราบผลจะแสดง Unknown
+- Run History → Open JSON อ่านตัวอย่างคำตัดสิน P1 Draft 3 ทีละไฟล์ในเครื่องได้ ป้าย Expected only ระบุผลคาดหมาย แสดงตำแหน่งที่ผิดและการเทียบกับนโยบายเมื่อมีข้อมูล หน้านี้ไม่ตรวจลายพิมพ์โมเดล ไม่รับรอง J2 และไม่สร้างรอบทดลองหรือส่งคำสั่ง
+
+## F14 · ทบทวนขั้นที่มีปัญหา
+
+เปิด Dashboard → State flow → Graph หรือ Run History → State flow แล้วเลือก Pause on issues ก่อนกด Replay ระบบจะหยุดที่คำสั่ง Denied, Invalid หรือคำสั่งที่มีปัญหาตอนทำงาน รวมถึงกรณีไม่ทราบผลและรอบหยุด กด Play เพื่อไปต่อ หรือใช้ Next issue เพื่อข้ามไปจุดถัดไป เมื่อไม่มีจุดถัดไปกด First issue เพื่อกลับจุดแรก ตัวเลขข้างปุ่มคือจำนวนขั้นที่พบปัญหาในรอบ
+
+กราฟรวมสถานะ WAF ที่มีหลักฐานในรอบนั้น เส้นแสดงการเปลี่ยนค่าที่บันทึกไว้ เครื่องหมายขีดหยุดและคำว่า Blocked แสดงการปฏิเสธที่สถานะเดิม การปรับความเร็วเปลี่ยนจังหวะการเล่นและลูกศรเท่านั้น ใช้ Follow latest เพื่อกลับไปดูข้อมูลล่าสุดบน Dashboard
+
+ตรวจด้วย [decision-playback.spec.ts](../apps/web/tests/decision-playback.spec.ts) ตั้ง `RUN_HISTORY_E2E=1` กับ Rust API แยกสำหรับทดสอบ และเลือกตั้ง `STUDIO_DRAFT_DIR` เป็นพาธเต็มของโฟลเดอร์ `studio/draft-3/decisions` เพื่อเปิดตัวอย่าง 12 ไฟล์จากสาขา P1
+
 ## ป้ายการเชื่อมต่อ
 
 API connected แสดงเมื่ออ่าน `GET /api/v1/home/state` สำเร็จและตรวจรูปแบบสถานะบ้านผ่าน ชี้ป้ายเพื่อดูเวลาล่าสุดที่อ่านสำเร็จ ตรวจทุกประมาณ 3 วินาทีเมื่อแท็บทำงานและให้เวลาคำขอละ 8 วินาที หากอ่านไม่สำเร็จจะแสดง API offline และแยกข้อมูลล่าสุดที่เคยได้รับออกจากการอ่านใหม่ ป้ายนี้ไม่ยืนยันบริการอื่นหรือการเชื่อมต่ออุปกรณ์จริง Experimental Home ใช้ Local draft

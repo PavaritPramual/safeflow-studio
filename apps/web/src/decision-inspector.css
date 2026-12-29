@@ -1,0 +1,64 @@
+.inspection {
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px 22px 22px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font: 14px/1.45 'Geist Variable', sans-serif;
+}
+dialog.inspection {
+  margin: auto;
+  height: fit-content;
+  width: min(500px, 94vw);
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  box-shadow: 0 22px 64px #10102033;
+}
+.inspection::backdrop { background: #11132355; }
+.inspection-example { max-width: 640px; width: 100%; align-self: center; }
+.inspection header, .inspection-top, .inspection-top strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.inspection header, .inspection-top { justify-content: space-between; }
+.inspection h2 { font-size: 17px; }
+.inspection-top { margin: 13px 0 7px; }
+.inspection-top > code { font-size: 17px; font-weight: 600; }
+.inspection [data-verdict=allow] { color: var(--green); }
+.inspection [data-verdict=deny] { color: var(--red); }
+.inspection [data-verdict=invalid], .inspection-warning { color: var(--amber); }
+.inspection .inspection-reason { display: block; margin: 4px 0; color: var(--muted); font-size: 12px; }
+.inspection-states {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 15px 0;
+  padding: 12px 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.inspection-states div { padding-inline: 4px; }
+.inspection-states div + div { border-left: 1px solid var(--line); }
+.inspection-states code { display: block; margin-top: 4px; font-size: 14px; color: var(--fg); }
+.inspection h3 { margin: 16px 0 9px; font-size: 14px; }
+.inspection dl { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 7px 12px; font-size: 13px; }
+.inspection dt, .inspection-note { color: var(--muted); }
+.inspection dd { display: flex; flex-wrap: wrap; align-content: start; gap: 4px; }
+.inspection dd code { font-size: 12px; padding: 1px 5px; background: var(--hover); border-radius: 4px; }
+.inspection dl + h3, .inspection-note { padding-top: 12px; border-top: 1px solid var(--line); }
+.inspection-note { margin-top: 16px; font-size: 13px; }
+.flow-summary .inspect-action { padding: 3px 7px; font-size: 12px; }
+.flow-summary .inspect-action svg { width: 14px; height: 14px; }
+.flow-stage .flow-summary { flex-wrap: wrap; justify-content: center; }
+.record-body > .inspect-action { margin-block: 10px; }
+@media (max-width: 560px) {
+  .inspection { padding: 14px; }
+  .inspection-states code { font-size: 12px; }
+  .flow-stage .flow-summary { gap: 5px 10px; }
+}
