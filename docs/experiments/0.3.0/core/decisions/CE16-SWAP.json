@@ -1,0 +1,48 @@
+{
+  "caseId": "CE16-SWAP",
+  "layer": "core-direct-fixture",
+  "definitionCaseId": "CE16-SWAP",
+  "semanticHash": "e1db124da70cb97c683b646ef640396e0e2bf5abfb2d1d716c41d5641809d10b",
+  "input": {
+    "state": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "fan.on",
+    "nowMs": 50,
+    "clocks": {},
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "deny",
+    "reasonCode": "GUARD_NOT_SATISFIED",
+    "reason": "ไม่มีเส้นที่ผ่านครบทั้งชุด ไม่ระบุผู้ชนะ",
+    "evaluatedTransitionId": null,
+    "relatedTransitionIds": [
+      "fan-a",
+      "fan-b"
+    ],
+    "failedGuardIds": [
+      "a1",
+      "w1"
+    ],
+    "violatedBefore": [],
+    "relatedRuleIds": [],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": []
+  },
+  "policyComparison": {
+    "reference": "HOME-030-S1/1",
+    "expectedOutcome": "allow",
+    "expectedState": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": true
+    },
+    "classification": "false-denial"
+  }
+}

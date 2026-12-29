@@ -1,0 +1,38 @@
+{
+  "caseId": "ALLOW",
+  "layer": "core-direct-fixture",
+  "definitionCaseId": "BASE",
+  "semanticHash": "e623087f6a8bacbd0f15bb96060b07dbeb70f44b7bfec7e14ab0d0864d4c133d",
+  "input": {
+    "state": {
+      "windowOpen": false,
+      "acOn": true,
+      "fanOn": false
+    },
+    "command": "fan.on",
+    "nowMs": 8,
+    "clocks": {},
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "allow",
+    "reasonCode": "TRANSITION_ALLOWED",
+    "reason": "พัดลมปิดอยู่ เปิดได้โดยไม่ละเมิด window-ac",
+    "evaluatedTransitionId": "switch-fan-on",
+    "relatedTransitionIds": [
+      "switch-fan-on"
+    ],
+    "failedGuardIds": [],
+    "violatedBefore": [],
+    "relatedRuleIds": [],
+    "candidateViolations": [],
+    "predictedState": {
+      "windowOpen": false,
+      "acOn": true,
+      "fanOn": true
+    },
+    "proposedReset": []
+  }
+}

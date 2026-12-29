@@ -1,0 +1,57 @@
+{
+  "contract": "0.3.0-studio-draft.3",
+  "layer": "studio-decision-fixture",
+  "caseId": "CE16",
+  "definitionCaseId": "CE16",
+  "model": {
+    "id": "ce16",
+    "revision": 1,
+    "semanticHash": "e1db124da70cb97c683b646ef640396e0e2bf5abfb2d1d716c41d5641809d10b"
+  },
+  "rules": [
+    {
+      "id": "window-ac",
+      "revision": 1
+    }
+  ],
+  "input": {
+    "stateBefore": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "fan.on",
+    "evaluatedAt": 50,
+    "clocks": {}
+  },
+  "expectedDecision": {
+    "outcome": "deny",
+    "reasonCode": "GUARD_NOT_SATISFIED",
+    "reason": "ไม่มีเส้นที่ผ่านครบทั้งชุด ไม่ระบุผู้ชนะ",
+    "evaluatedTransitionId": null,
+    "relatedTransitionIds": [
+      "fan-a",
+      "fan-b"
+    ],
+    "failedGuardIds": [
+      "a1",
+      "w1"
+    ],
+    "violatedBefore": [],
+    "relatedRuleIds": [],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": [],
+    "diagnostic": null
+  },
+  "policyComparison": {
+    "reference": "HOME-030-S1/1",
+    "expectedOutcome": "allow",
+    "expectedState": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": true
+    },
+    "classification": "false-denial"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "caseId": "BOUNDARY",
+  "layer": "core-direct-fixture",
+  "definitionCaseId": "TIME",
+  "semanticHash": "42eaba1bdeecf6770d97c4ab3b4c3976b63e68177be9643b1775b49ecb0f7e8c",
+  "input": {
+    "state": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "ac.on",
+    "nowMs": 180050,
+    "clocks": {
+      "acRestMs": 180000
+    },
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "allow",
+    "reasonCode": "TRANSITION_ALLOWED",
+    "reason": "หน้าต่างปิด พักครบ 180000 ms",
+    "evaluatedTransitionId": "switch-ac-on",
+    "relatedTransitionIds": [
+      "switch-ac-on"
+    ],
+    "failedGuardIds": [],
+    "violatedBefore": [],
+    "relatedRuleIds": [],
+    "candidateViolations": [],
+    "predictedState": {
+      "windowOpen": false,
+      "acOn": true,
+      "fanOn": false
+    },
+    "proposedReset": []
+  }
+}

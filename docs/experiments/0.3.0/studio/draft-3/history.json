@@ -1,0 +1,66 @@
+{
+  "contract": "0.3.0-studio-draft.3",
+  "schema": "home-history-p1-draft.3",
+  "layer": "studio-history-examples",
+  "previousContract": "0.3.0-studio-draft.2",
+  "legacy": "v1-h1.json",
+  "run": {
+    "evidenceKind": "expected",
+    "permission": {"runKind": "experiment", "governed": false, "activeEvidence": null},
+    "reference": {"policy": "HOME-030-S1/1", "oracleHash": null},
+    "rules": [{"id": "window-ac", "revision": 1}],
+    "traceDigest": null
+  },
+  "examples": [
+    {
+      "source": "ce28-retry.json",
+      "caseId": "CE28",
+      "definitionCaseId": "BASE",
+      "commands": [
+        {"runId": "R-CE28", "requestId": "K1", "reason": "ปิดแอร์แล้วแก้ window-ac ครบในก้าวเดียว", "relatedTransitionIds": ["switch-ac-off"], "diagnostic": null},
+        {"runId": "R-CE28", "requestId": "K2", "reason": "แอร์ปิดอยู่แล้ว ไม่มีเส้นจากสถานะปัจจุบัน", "relatedTransitionIds": [], "diagnostic": null}
+      ]
+    },
+    {
+      "source": "ce29-reset.json",
+      "caseId": "CE29",
+      "definitionCaseId": "BASE",
+      "commands": []
+    },
+    {
+      "source": "ce31-duplicate.json",
+      "caseId": "CE31",
+      "definitionCaseId": "BASE",
+      "commands": [
+        {"runId": "R-CE31", "requestId": "K1", "reason": "พัดลมปิดอยู่ เปิดได้โดยไม่ละเมิด window-ac", "relatedTransitionIds": ["switch-fan-on"], "diagnostic": null}
+      ]
+    },
+    {
+      "source": "m6-before.json",
+      "caseId": "M6-BEFORE",
+      "definitionCaseId": "TIME",
+      "commands": [
+        {"runId": "R-M6-BEFORE", "requestId": "K1", "reason": "แอร์เปิดอยู่ ปิดได้โดยไม่ละเมิด window-ac", "relatedTransitionIds": ["switch-ac-off"], "diagnostic": null},
+        {"runId": "R-M6-BEFORE", "requestId": "K2", "reason": "หน้าต่างปิด พักครบ 180000 ms", "relatedTransitionIds": ["switch-ac-on"], "diagnostic": null},
+        {"runId": "R-M6-BEFORE", "requestId": "K3", "reason": "แอร์เปิดอยู่ ปิดได้โดยไม่ละเมิด window-ac", "relatedTransitionIds": ["switch-ac-off"], "diagnostic": null}
+      ]
+    },
+    {
+      "source": "m6-after.json",
+      "caseId": "M6-AFTER",
+      "definitionCaseId": "TIME",
+      "commands": [
+        {"runId": "R-M6-AFTER", "requestId": "K1", "reason": "แอร์เปิดอยู่ ปิดได้โดยไม่ละเมิด window-ac", "relatedTransitionIds": ["switch-ac-off"], "diagnostic": null},
+        {"runId": "R-M6-AFTER", "requestId": "K2", "reason": "หน้าต่างปิด พักครบ 180000 ms", "relatedTransitionIds": ["switch-ac-on"], "diagnostic": null},
+        {"runId": "R-M6-AFTER", "requestId": "K3", "reason": "แอร์เปิดอยู่ ปิดได้โดยไม่ละเมิด window-ac", "relatedTransitionIds": ["switch-ac-off"], "diagnostic": null}
+      ]
+    }
+  ],
+  "readExamples": [
+    {"source": "M6-BEFORE", "readStatus": "notRead", "observedState": null, "stateAfter": {"windowOpen": false, "acOn": true, "fanOn": false}},
+    {"source": "CE25", "readStatus": "unknown", "observedState": null, "stateAfter": null},
+    {"source": "CE24", "readStatus": "observed", "observedState": {"windowOpen": true, "acOn": true, "fanOn": true}, "stateAfter": {"windowOpen": true, "acOn": true, "fanOn": true}},
+    {"source": "legacy-example", "readStatus": "notRecorded"},
+    {"source": "decision-only", "readStatus": "notApplicable"}
+  ]
+}

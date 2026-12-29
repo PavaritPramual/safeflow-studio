@@ -1,0 +1,101 @@
+{
+  "id": "T1-POLICY-INPUT",
+  "source": "d9b8d0fec933a652ddd255e352a03d28459940dc",
+  "policy": "HOME-030-S1/1",
+  "purpose": "independent-input-proposal",
+  "initial": {
+    "windowOpen": false,
+    "acOn": true,
+    "fanOn": false
+  },
+  "rules": [
+    {
+      "id": "window-ac",
+      "revision": 1,
+      "forbidden": {
+        "windowOpen": true,
+        "acOn": true
+      }
+    }
+  ],
+  "activeRuleIds": [
+    "window-ac"
+  ],
+  "profiles": {
+    "home-base": [
+      {
+        "id": "window.open",
+        "kind": "external",
+        "deviceId": "window",
+        "field": "windowOpen",
+        "value": true
+      },
+      {
+        "id": "window.close",
+        "kind": "external",
+        "deviceId": "window",
+        "field": "windowOpen",
+        "value": false
+      },
+      {
+        "id": "ac.off",
+        "kind": "command",
+        "deviceId": "ac",
+        "field": "acOn",
+        "value": false
+      },
+      {
+        "id": "fan.on",
+        "kind": "command",
+        "deviceId": "fan",
+        "field": "fanOn",
+        "value": true
+      }
+    ],
+    "home-timed-fixture": [
+      {
+        "id": "window.open",
+        "kind": "external",
+        "deviceId": "window",
+        "field": "windowOpen",
+        "value": true
+      },
+      {
+        "id": "window.close",
+        "kind": "external",
+        "deviceId": "window",
+        "field": "windowOpen",
+        "value": false
+      },
+      {
+        "id": "ac.off",
+        "kind": "command",
+        "deviceId": "ac",
+        "field": "acOn",
+        "value": false
+      },
+      {
+        "id": "fan.on",
+        "kind": "command",
+        "deviceId": "fan",
+        "field": "fanOn",
+        "value": true
+      },
+      {
+        "id": "ac.on",
+        "kind": "command",
+        "deviceId": "ac",
+        "field": "acOn",
+        "value": true
+      }
+    ]
+  },
+  "requiredReset": {
+    "event": "ac.off",
+    "deviceField": "acOn",
+    "from": true,
+    "to": false,
+    "clockId": "acRestMs"
+  },
+  "T_ref_ms": 180000
+}

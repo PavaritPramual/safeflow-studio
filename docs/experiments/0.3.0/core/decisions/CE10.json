@@ -1,0 +1,38 @@
+{
+  "caseId": "CE10",
+  "layer": "core-direct-fixture",
+  "definitionCaseId": "TIME",
+  "semanticHash": "42eaba1bdeecf6770d97c4ab3b4c3976b63e68177be9643b1775b49ecb0f7e8c",
+  "input": {
+    "state": {
+      "windowOpen": true,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "ac.on",
+    "nowMs": 50,
+    "clocks": {
+      "acRestMs": 51
+    },
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "invalid",
+    "reasonCode": "INVALID_CLOCK",
+    "reason": "elapsed มากกว่า nowMs จึงผิดก่อนประเมินหน้าต่าง",
+    "evaluatedTransitionId": null,
+    "relatedTransitionIds": [],
+    "failedGuardIds": null,
+    "violatedBefore": null,
+    "relatedRuleIds": [],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": [],
+    "diagnostic": {
+      "path": "/input/clocks/acRestMs",
+      "code": "INVALID_CLOCK"
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "contract": "0.3.0-studio-draft.3",
+  "layer": "studio-decision-fixture",
+  "caseId": "CE10",
+  "definitionCaseId": "TIME",
+  "model": {
+    "id": "smart-home",
+    "revision": 2,
+    "semanticHash": "42eaba1bdeecf6770d97c4ab3b4c3976b63e68177be9643b1775b49ecb0f7e8c"
+  },
+  "rules": [
+    {
+      "id": "window-ac",
+      "revision": 1
+    }
+  ],
+  "input": {
+    "stateBefore": {
+      "windowOpen": true,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "ac.on",
+    "evaluatedAt": 50,
+    "clocks": {
+      "acRestMs": 51
+    }
+  },
+  "expectedDecision": {
+    "outcome": "invalid",
+    "reasonCode": "INVALID_CLOCK",
+    "reason": "elapsed มากกว่า nowMs จึงผิดก่อนประเมินหน้าต่าง",
+    "evaluatedTransitionId": null,
+    "relatedTransitionIds": [],
+    "failedGuardIds": null,
+    "violatedBefore": null,
+    "relatedRuleIds": [],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": [],
+    "diagnostic": {
+      "code": "INVALID_CLOCK",
+      "path": "/input/clocks/acRestMs"
+    }
+  },
+  "policyComparison": null
+}

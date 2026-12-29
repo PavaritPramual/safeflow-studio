@@ -1,0 +1,5 @@
+# T1 checksums cover the exact bytes in Git, including line endings.
+core/*.md text eol=lf
+core/*.txt text eol=lf
+core/**/*.json text eol=lf
+core/*.json text eol=lf
