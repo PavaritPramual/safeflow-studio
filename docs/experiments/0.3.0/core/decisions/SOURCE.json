@@ -22,7 +22,7 @@
     "reason": "พัดลมเปิดอยู่แล้ว ตรวจ source ก่อนข้อห้าม",
     "evaluatedTransitionId": null,
     "relatedTransitionIds": [],
-    "failedGuardIds": [],
+    "failedGuardIds": null,
     "violatedBefore": [
       "window-ac"
     ],
