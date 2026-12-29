@@ -1,5 +1,7 @@
 # ตรวจรับ J3.1–J3.4 · Studio 0.3.0
 
+ติดตามการแก้ A01, A03, A04 และการตรวจ S4 ใน [J3.5–J3.7](J3-studio-followup.md) รายงานด้านล่างคงหลักฐานก่อนแก้ไว้
+
 29 ธันวาคม 2569 · ตรวจโดย Codex ฝั่ง Pavarit บน `feat/j3-studio-integration-0.3.0` ที่ `9be9e10` ฐาน [dev 261e9c6](https://github.com/PavaritPramual/safeflow-studio/commit/261e9c6f8e7d26d1feec0abc37d86b8b33f8ff8e) ไม่มีการเปลี่ยนโค้ด API, Core หรือเว็บระหว่างสอง commit
 
 **คำแนะนำให้คงสถานะกำลังตรวจรับ** ปิด J2 ได้ตามเดิม ก่อนรับรุ่นให้ปิด A01–A04 ด้านล่างและลงผลตรวจร่วมบน commit เดียวกัน อ้าง [Test Plan S1–S7](../../test-plan.md#v030), [Shared Contract](../../core-contract.md), [แผนพัฒนา](../../implementation-plan.md#milestones), [J2](J2-acceptance.md) และ [ผล J3 รอบแรก](J3-studio.md)
