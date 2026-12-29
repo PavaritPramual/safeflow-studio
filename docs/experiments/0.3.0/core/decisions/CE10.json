@@ -24,7 +24,7 @@
     "reason": "elapsed มากกว่า nowMs จึงผิดก่อนประเมินหน้าต่าง",
     "evaluatedTransitionId": null,
     "relatedTransitionIds": [],
-    "failedGuardIds": [],
+    "failedGuardIds": null,
     "violatedBefore": null,
     "relatedRuleIds": [],
     "candidateViolations": null,
