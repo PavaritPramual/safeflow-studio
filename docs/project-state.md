@@ -1,6 +1,12 @@
 # สถานะโครงงานสำหรับทีม
 
-25 ธันวาคม 2569 · [แผน v1.6](implementation-plan.md#milestones) · [Shared Contract](core-contract.md) · [Test Plan](test-plan.md#matrix)
+29 ธันวาคม 2569 · [แผน v1.6](implementation-plan.md#milestones) · [Shared Contract](core-contract.md) · [Test Plan](test-plan.md#matrix)
+
+## 0.3.0 · ตรวจร่วม J3
+
+[ผลติดตาม J3.5–J3.7](experiments/0.3.0/J3-studio-followup.md) แก้ A01/A04 และข้อมูลจำลอง A03 จาก [ผลตรวจอิสระ](experiments/0.3.0/J3-independent-review.md) แล้ว เพิ่มการตรวจ R14 ถาวรและทดสอบ S4 ด้วยสองลูกข่ายบน Docker host เดียว เหลือ A02 ขอบเขตสองเครื่องของ S4 และผลตรวจร่วมก่อนปิดรุ่น
+
+ปิด [J2 สำหรับตัวอย่างออฟไลน์](experiments/0.3.0/J2-acceptance.md) ผ่าน [#33](https://github.com/PavaritPramual/safeflow-studio/pull/33) หลังรวม Core และ Studio แล้ว ดู [ผลตรวจระยะแรกของ Studio](experiments/0.3.0/J3-studio.md) และงานค้างก่อนรับรุ่น
 
 <a id="v16"></a>
 
