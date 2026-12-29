@@ -48,18 +48,58 @@ function reference(x: unknown): x is Reference {
   )
 }
 
-function validReadback(value: object) {
+// Files and HTTP responses are exported verbatim. Allow only evidence fields,
+// including inside nested objects, so request credentials cannot round-trip.
+type Check = (value: unknown) => boolean
+const scalar: Check = value => value === null || typeof value !== 'object'
+const list = (check: Check): Check => value => Array.isArray(value) && value.every(check)
+function fields(names: string, nested: Record<string, Check> = {}): Check {
+  const flat = new Set(names.split(' '))
+  return value => !!value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.entries(value).every(([key, item]) => Object.hasOwn(nested, key)
+      ? nested[key](item) : flat.has(key) && scalar(item))
+}
+const optional = (check: Check): Check => value => value === null || check(value)
+const state = fields('windowOpen acOn fanOn timeMs')
+const ref = fields('id version revision semanticHash')
+const clock = fields('hasObservedOffHistory lastOffObservedMs hasModelReset modelResetAtMs')
+const strings = list(value => typeof value === 'string')
+const entryFields = fields(
+  'runId sequence requestId source event command outcome reasonCode reason execution ruleId ' +
+  'receivedAt evaluatedAt changedAt observedAt lastProcessedAt lastStateWriteAt lastChangeAt ' +
+  'attemptCount readStatus transitionId evaluatedTransitionId appliedTransitionId resetConsistency ' +
+  'runStatus failureReason', {
+    stateBefore: state, stateAfter: optional(state), nextState: state,
+    predictedState: state, observedState: optional(state), model: ref, rules: list(ref),
+    clockBefore: clock, clockAfter: clock,
+    attempts: list(fields('ordinal target command sentAt acknowledgment changed')),
+    reset: strings, proposedReset: strings, confirmedReset: strings,
+    violatedRuleIds: strings, relatedRuleIds: strings, relatedTransitionIds: strings,
+    failedGuardIds: optional(strings), violatedBefore: optional(strings), candidateViolations: optional(strings),
+    diagnostic: optional(fields('code path elementId', { relatedPaths: strings })),
+  },
+)
+const runFields = fields('runId halted semanticHash traceDigest', {
+  binding: fields('modelId modelVersion buildId governed semanticHash'),
+  initialState: state, entries: list(entryFields),
+})
+
+function validReadback(value: object & { stateAfter: unknown }) {
   const observed = 'observedState' in value ? value.observedState : undefined
-  if (!('readStatus' in value)) return observed === undefined || snapshot(observed)
-  if (value.readStatus === 'observed') return snapshot(observed)
-  return (value.readStatus === 'notRead' || value.readStatus === 'unknown') && observed === null
+  if ('readStatus' in value) {
+    if (value.readStatus === 'unknown') return observed === null && value.stateAfter === null
+    if (value.readStatus === 'notRead') return observed === null && value.stateAfter !== null
+    if (value.readStatus !== 'observed') return false
+  } else if (observed === undefined) return true
+  // Compare device values only. Read and write timestamps may differ.
+  return snapshot(observed) && snapshot(value.stateAfter) && stateCode(observed) === stateCode(value.stateAfter)
 }
 
 export function isEntry(value: unknown): value is RunEntry {
   if (
     typeof value !== 'object' ||
     value === null ||
-    ('requestId' in value && typeof value.requestId !== 'string') ||
+    ('requestId' in value && (typeof value.requestId !== 'string' || !value.requestId.trim())) ||
     !(
       'sequence' in value &&
       typeof value.sequence === 'number' &&
@@ -72,7 +112,8 @@ export function isEntry(value: unknown): value is RunEntry {
   )
     return false
   if (value.source === 'external-event')
-    return 'event' in value && typeof value.event === 'string' && isHomeState(value.stateAfter)
+    return 'event' in value && typeof value.event === 'string' && isHomeState(value.stateAfter) &&
+      validReadback(value)
   const unknown = 'execution' in value && value.execution === 'unknown'
   return (
     value.source === 'controlled-command' &&
@@ -107,17 +148,24 @@ export function isEntry(value: unknown): value is RunEntry {
 }
 
 export function isRun(value: unknown): value is Run {
+  const seen = new Set<string>()
   return (
     typeof value === 'object' &&
     value !== null &&
+    runFields(value) &&
     'runId' in value &&
     typeof value.runId === 'string' && value.runId.trim().length > 0 &&
     'initialState' in value &&
     isHomeState(value.initialState) &&
     'entries' in value &&
     Array.isArray(value.entries) &&
-    value.entries.every((v, i) => isEntry(v) && v.sequence === i + 1 &&
-      (!('runId' in v) || v.runId === value.runId)) &&
+    value.entries.every((v, i) => {
+      if (!isEntry(v) || v.sequence !== i + 1 || ('runId' in v && v.runId !== value.runId)) return false
+      if (v.requestId === undefined) return true // Legacy v1 histories may omit it.
+      if (seen.has(v.requestId)) return false
+      seen.add(v.requestId)
+      return true
+    }) &&
     (!('halted' in value) || typeof value.halted === 'boolean')
   )
 }

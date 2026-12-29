@@ -31,7 +31,8 @@ const failures = JSON.parse(readFileSync(
 for (const id of ['M6-BEFORE', 'M6-AFTER', 'CE31', 'CE24', 'CE25']) {
   test(id + ' keeps the failed execution visible in both views and the export', async ({ page }) => {
     const { status, ...row } = failures[id]
-    const start = id === 'CE24' || id === 'CE25' ? { ...bits('110'), timeMs: 0 } : initialState
+    const recovery = id === 'CE24' || id === 'CE25'
+    const start = recovery ? { ...bits('110'), timeMs: 0 } : initialState
     const after = row.stateAfter && { ...bits(row.stateAfter), timeMs: row.attempts[0]?.sentAt ?? 0 }
     await mockStart(page, runId, start)
     const history = { runId, initialState: start, entries: [] as object[], halted: true }
@@ -40,6 +41,11 @@ for (const id of ['M6-BEFORE', 'M6-AFTER', 'CE31', 'CE24', 'CE25']) {
       expect(request.command).toBe(row.command)
       const entry = {
         ...command, ...row, requestId: request.requestId, stateBefore: start, stateAfter: after,
+        // The pre-dispatch decision is unchanged by the subsequent device failure.
+        ...(recovery && {
+          reasonCode: 'RECOVERY_ALLOWED', reason: 'Turning off the AC restores the window-AC rule.',
+          ruleId: 'window-ac', violatedRuleIds: ['window-ac'], rules: [{ id: 'window-ac', version: 1 }],
+        }),
         transitionId: row.command === 'fan.on' ? 'switch-fan-on' : 'switch-ac-off',
         reset: row.proposedReset, predictedState: bits(row.predictedState),
         observedState: row.observedState && bits(row.observedState),
@@ -61,6 +67,16 @@ for (const id of ['M6-BEFORE', 'M6-AFTER', 'CE31', 'CE24', 'CE25']) {
       if (view === 'history') await page.getByRole('link', { name: 'View history' }).click()
       const decision = page.locator('.run-decision')
       await expect(decision).toContainText('Allowed')
+      if (id === 'CE24' || id === 'CE25') {
+        await expect(decision).toContainText('RECOVERY_ALLOWED')
+        await expect(decision.locator('dt', { hasText: 'Rule ID' }).locator('+ dd')).toHaveText('window-ac')
+        if (view === 'history') {
+          await page.getByRole('button', { name: 'Inspect decision' }).click()
+          const inspector = page.getByRole('dialog', { name: 'Decision inspector' })
+          await expect(inspector.getByText('Violations before', { exact: true }).locator('+ dd')).toHaveText('window-ac')
+          await page.keyboard.press('Escape')
+        }
+      }
       await expect(decision.getByRole('alert')).toContainText('Run halted · ' + row.failureReason)
       const execution = id === 'CE24' ? 'Prediction mismatch' : row.execution
       await expect(decision.locator('dd').first()).toHaveText(execution, { ignoreCase: true })
@@ -80,6 +96,12 @@ for (const id of ['M6-BEFORE', 'M6-AFTER', 'CE31', 'CE24', 'CE25']) {
       }
     }
     const data = await exported(page)
+    if (id === 'CE24' || id === 'CE25') {
+      expect(data.entries[0]).toMatchObject({
+        reasonCode: 'RECOVERY_ALLOWED', violatedRuleIds: ['window-ac'], outcome: 'allow',
+        execution: id === 'CE24' ? 'predictionMismatch' : 'unknown',
+      })
+    }
     expect(data).toEqual(history)
     if (process.env.STUDIO_EVIDENCE) {
       const folder = join(process.env.STUDIO_EVIDENCE, 'fixtures')
@@ -130,6 +152,61 @@ for (const field of ['key order', 'transitionId', 'reset', 'violatedRuleIds', 's
     }
   })
 }
+
+const recorded = { ...command, requestId: 'K1', readStatus: 'observed' }
+const goodRun = { runId, initialState, entries: [recorded] }
+const marker = 'SYNTHETIC_ONLY'
+const invalidRuns = {
+  'A01 reset token on run': { ...goodRun, resetToken: marker },
+  'A01 reset token on entry': { ...goodRun, entries: [{ ...recorded, resetToken: marker }] },
+  'A01 nested reset token in binding': {
+    ...goodRun, binding: { modelId: 'fixture', modelVersion: 1, governed: false, buildId: null, resetToken: marker },
+  },
+  'A01 nested credential': {
+    ...goodRun, entries: [{ ...recorded, attempts: [{ ordinal: 1, authorization: marker }], attemptCount: 1 }],
+  },
+  'A04 ID reused across command and event': {
+    ...goodRun, entries: [recorded, {
+      requestId: 'K1', source: 'external-event', sequence: 2, event: 'window.open',
+      stateBefore: recorded.stateAfter, stateAfter: { ...bits('100'), timeMs: 20 },
+    }],
+  },
+  'A04 duplicate command ID': { ...goodRun, entries: [recorded, { ...recorded, sequence: 2 }] },
+  'A04 contradictory readback': {
+    ...goodRun, entries: [{ ...recorded, observedState: bits('010') }],
+  },
+  'A04 legacy readback contradicts state after': {
+    ...goodRun, entries: [{ ...command, observedState: bits('010') }],
+  },
+}
+
+for (const [name, run] of Object.entries(invalidRuns)) {
+  test(name + ' prevents export from file and API', async ({ page }) => {
+    await page.goto('/run-history')
+    await page.getByLabel('Run file', { exact: true }).setInputFiles({
+      name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(run)),
+    })
+    await expect(page.getByRole('alert')).toContainText('Could not read this file')
+    await expect(page.getByRole('button', { name: 'Export JSON' })).toHaveCount(0)
+    await page.route('**/home/runs/' + runId, r => r.fulfill({ json: run }))
+    await page.goto('/run-history?runId=' + runId)
+    await expect(page.getByRole('alert')).toContainText('Could not load')
+    await expect(page.getByRole('button', { name: 'Export JSON' })).toHaveCount(0)
+  })
+}
+
+test('A04 legacy entries without IDs keep recorded bits and different timestamps', async ({ page }) => {
+  const run = { runId, initialState, entries: [
+    { ...command, observedState: { ...bits('000'), timeMs: 12 } },
+    { sequence: 2, source: 'external-event', event: 'window.open',
+      stateBefore: command.stateAfter, stateAfter: { ...bits('100'), timeMs: 20 } },
+  ] }
+  await page.goto('/run-history')
+  await page.getByLabel('Run file', { exact: true }).setInputFiles({
+    name: 'legacy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(run)),
+  })
+  expect(await exported(page)).toEqual(run)
+})
 
 test('history rejects a swapped sequence instead of sorting it', async ({ page }) => {
   const entries = [{ ...command, sequence: 2 }, command]

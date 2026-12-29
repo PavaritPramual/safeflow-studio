@@ -355,7 +355,7 @@ export function RunHistoryPage() {
       } else if (isRun(data)) setFile({ run: data })
       else throw new Error('Invalid history')
     } catch {
-      setFile({ error: 'Could not read this file. Choose a complete run JSON with steps in order.' })
+      setFile({ error: 'Could not read this file. Use a run export with steps in order, unique request IDs, matching device readings and no extra fields.' })
     }
   }
 
