@@ -237,6 +237,37 @@ mod tests {
         }
     }
 
+    // Include internal counters and clocks which are not visible in a reset response.
+    fn evidence(sim: &Simulator) -> serde_json::Value {
+        serde_json::json!({
+            "snapshot": sim.snapshot(),
+            "history": sim.current.history,
+            "completed": sim.completed,
+            "started": sim.current.started_at_ms,
+            "off": sim.current.ac_off_at_ms,
+            "reset": sim.current.model_reset_at_ms,
+            "processed": sim.current.last_processed_at,
+            "changed": sim.current.last_change_at,
+            "requests": sim.current.request_index,
+            "tokens": sim.resets.len(),
+        })
+    }
+
+    fn turn_off(sim: &mut Simulator, run_id: &str, now: u64) {
+        sim.submit_command(
+            crate::decision::HomeCommand::AcOff,
+            (now, now),
+            Some(super::super::RequestIds {
+                expected_run_id: run_id.into(),
+                request_id: "K1".into(),
+            }),
+            &crate::core_adapter::evaluate,
+        )
+        .unwrap();
+        assert_eq!(sim.current.ac_off_at_ms, Some(50));
+        assert_eq!(sim.current.model_reset_at_ms, Some(50));
+    }
+
     #[test]
     fn r14_rejects_unapproved_build_without_consuming_token_or_losing_state() {
         let mut sim = Simulator::new(0);
@@ -244,24 +275,31 @@ mod tests {
         sim.reset(tracked(&r0, "Z1"), || 10).unwrap();
         let r1 = sim.snapshot().current_run_id;
         assert!(!sim.current.history.binding.as_ref().unwrap().governed);
-        sim.submit_command(
-            crate::decision::HomeCommand::AcOff,
-            (60, 60),
-            Some(super::super::RequestIds {
-                expected_run_id: r1.clone(),
-                request_id: "K1".into(),
-            }),
-            &crate::core_adapter::evaluate,
-        )
-        .unwrap();
-        assert_eq!(sim.current.ac_off_at_ms, Some(50));
-        let before = to_value(&sim.current.history).unwrap();
+        turn_off(&mut sim, &r1, 60);
+        let before = evidence(&sim);
         let target = RunBinding {
             governed: true,
             build_id: Some("B"),
             ..Admission::pilot().target
         };
+        let no_build = RunBinding {
+            build_id: None,
+            ..target.clone()
+        };
         let not_admitted = [
+            Admission {
+                target: no_build.clone(),
+                validated: true,
+                active: Some(no_build),
+            },
+            Admission {
+                target: target.clone(),
+                validated: true,
+                active: Some(RunBinding {
+                    model_id: "other",
+                    ..target.clone()
+                }),
+            },
             Admission {
                 target: target.clone(),
                 validated: true,
@@ -300,9 +338,7 @@ mod tests {
                 || decision,
             );
             assert_eq!(result.unwrap_err(), ResetError::NotAuthorized);
-            assert_eq!(sim.snapshot().current_run_id, r1);
-            assert_eq!(sim.current.ac_off_at_ms, Some(50));
-            assert_eq!(to_value(&sim.current.history).unwrap(), before);
+            assert_eq!(evidence(&sim), before);
             assert!(!sim.resets.contains_key("Z2"));
         }
         // The same token can now create a run, but only with matching evidence.
@@ -322,26 +358,49 @@ mod tests {
         assert_eq!(sim.state(), HomeState::INITIAL);
         assert_eq!(sim.current.ac_off_at_ms, None);
         assert!(sim.current.history.entries.is_empty());
-        assert_eq!(to_value(sim.history(&r1).unwrap()).unwrap(), before);
+        assert_eq!(
+            to_value(sim.history(&r1).unwrap()).unwrap(),
+            before["history"]
+        );
 
-        let mut retry = |req| {
+        // Replaying even the current reset must return its original initial state
+        // without replacing the state reached by a later command.
+        turn_off(&mut sim, &r2, 150);
+        let after = evidence(&sim);
+
+        let retry = |sim: &mut Simulator, req| {
             sim.reset_with_admission(
                 req,
                 || panic!("replay advanced clock"),
                 || panic!("unexpected admission"),
             )
         };
-        assert_eq!(retry(tracked(&r1, "Z3")).unwrap_err(), ResetError::StaleRun);
         assert_eq!(
-            retry(tracked(&r2, "Z1")).unwrap_err(),
+            retry(&mut sim, tracked(&r1, "Z3")).unwrap_err(),
+            ResetError::StaleRun
+        );
+        assert_eq!(evidence(&sim), after);
+        assert_eq!(
+            retry(&mut sim, tracked(&r2, "Z1")).unwrap_err(),
             ResetError::TokenConflict
         );
+        assert_eq!(evidence(&sim), after);
         for (prior, token, created) in [(&r0, "Z1", &r1), (&r1, "Z2", &r2)] {
-            let replay = to_value(retry(tracked(prior, token)).unwrap()).unwrap();
+            let replay = to_value(retry(&mut sim, tracked(prior, token)).unwrap()).unwrap();
             assert_eq!(replay["createdRunId"], created.as_str());
             assert_eq!(replay["currentRunId"], r2);
             assert_eq!(replay["replayed"], true);
+            assert_eq!(replay["isCurrent"], created == &r2);
+            assert_eq!(replay["state"], to_value(HomeState::INITIAL).unwrap());
+            assert_eq!(evidence(&sim), after);
         }
         assert_eq!(sim.resets.len(), 2);
+        sim.reset(tracked(&r2, "Z3"), || 160).unwrap();
+        assert!(!sim.current.history.binding.as_ref().unwrap().governed);
+        assert_eq!(sim.resets.len(), 3);
+        assert_eq!(
+            to_value(sim.history(&r2).unwrap()).unwrap(),
+            after["history"]
+        );
     }
 }
