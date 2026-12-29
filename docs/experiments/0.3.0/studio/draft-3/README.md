@@ -84,6 +84,10 @@ node docs/experiments/0.3.0/studio/draft-3/history.mjs M6-BEFORE
 
 ## 5. รายการตรวจรับร่วม
 
+**29 ธันวาคม 2569** ปรับตาม [ผลตรวจของ Teeramet](https://github.com/PavaritPramual/safeflow-studio/pull/33#pullrequestreview-6528578432) เพิ่มการตรวจนโยบายและ caseId ต่อรอบ (J2-01) และผูก diagnostic.code กับ reasonCode พร้อมบังคับ elementId และ relatedPaths เมื่อเส้นทับกัน (J2-02) ตรวจในเครื่องผ่าน 33/33 ชุดตรวจ schema ผ่าน 12 ตัวอย่างและปฏิเสธกรณีผิด 17 แบบ
+
+ชุดทดสอบยอมรับความต่างเดิมเฉพาะ manifest ของ T1 ที่ `4f6623d` เมื่อเปลี่ยน manifest ต้องได้ null ตรงทั้งสามกรณีและข้อมูลเทียบครบ 12 คู่ สำเนาจำลองที่เปลี่ยนสามไฟล์และปรับ checksum ผ่าน 33/33 ผลนี้ยังต้องทวนกับ T1 ที่ Teeramet ส่งจริงก่อนลงผลร่วม
+
 - [ ] ทั้งสองฝ่ายยืนยันความหมาย failedGuardIds ในสามกรณีและระบุฉบับของ T1 ที่ใช้หลังตกลง
 - [ ] ยืนยันการเก็บ ID, diagnostic, สถานะอ่านกลับ, ชื่อ DUPLICATE_EXECUTION, การส่งออกและการผูกฉบับจริงก่อนต่อ API
 - [ ] ตรวจ [R01–R02](https://github.com/PavaritPramual/safeflow-studio/pull/32#pullrequestreview-6528052097) กับ commit ใหม่ของ Core โดยตรง แยกจากผลผ่านของข้อมูลตัวอย่าง

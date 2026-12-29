@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto'
 import {readFileSync, readdirSync} from 'node:fs'
 import test from 'node:test'
 import {isDeepStrictEqual} from 'node:util'
+import {archivedT1} from './t1-version.mjs'
 
 const bytes = path => readFileSync(new URL(path, import.meta.url))
 const read = path => JSON.parse(bytes(path))
@@ -100,7 +101,7 @@ const matrix = [
   ['THRESHOLD','THRESHOLD','000','ac.on',180050,180000,'deny','GUARD_NOT_SATISFIED',on,null,['rest-ready']],
 ]
 
-test('12 direct cases retain input, IDs, diagnostics and three unresolved guard representations', () => {
+test('12 direct cases retain input, IDs, diagnostics and versioned guard evidence', () => {
   assert.deepEqual(names('core/decisions'), matrix.map(r => r[0]).sort())
   const gaps = []
   for (const [id,model,bits,command,nowMs,elapsed,outcome,reasonCode,edge,predicted,failed] of matrix) {
@@ -129,7 +130,7 @@ test('12 direct cases retain input, IDs, diagnostics and three unresolved guard 
     if (!isDeepStrictEqual(failedGuardIds, failed)) gaps.push([id, failedGuardIds, failed])
   }
   // Characterize the disagreement. Update this assertion when both contracts are revised.
-  assert.deepEqual(gaps, ['SOURCE','CE15','CE10'].map(id => [id, [], null]))
+  assert.deepEqual(gaps, archivedT1 ? ['SOURCE','CE15','CE10'].map(id => [id, [], null]) : [])
   assert.deepEqual(core('CE16').expectedCore, core('CE16-SWAP').expectedCore)
   assert.deepEqual(core('THRESHOLD').input, core('BOUNDARY').input)
 })
@@ -173,7 +174,7 @@ test('P1 vs T1: only BOUNDARY matches every shared field, in both M6 histories',
   assert.deepEqual(differences(core('ALLOW'), body('ce31-duplicate',0)), ['nowMs'])
   assert.deepEqual(differences(core('RECOVER'), body('ce28-retry',1)), ['nowMs'])
   assert.deepEqual(differences(core('SOURCE'), body('ce28-retry',3)),
-    ['state','command','nowMs','clocks','violatedBefore','relatedRuleIds','failedGuardIds'])
+    ['state','command','nowMs','clocks','violatedBefore','relatedRuleIds', ...(archivedT1 ? ['failedGuardIds'] : [])])
   const legacy = body('v1-h1',2)
   const recovery = core('RECOVER').expectedCore
   assert.equal(legacy.transitionId, recovery.evaluatedTransitionId)

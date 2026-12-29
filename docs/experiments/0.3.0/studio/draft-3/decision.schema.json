@@ -141,6 +141,23 @@
       ],
       "allOf": [
         {
+          "if": {"properties": {"reasonCode": {"const": "INVALID_CLOCK"}}},
+          "then": {"properties": {"diagnostic": {"properties": {
+            "code": {"const": "INVALID_CLOCK"}, "path": {"const": "/input/clocks/acRestMs"}
+          }}}}
+        },
+        {
+          "if": {"properties": {"reasonCode": {"const": "AMBIGUOUS_TRANSITION"}}},
+          "then": {"properties": {"diagnostic": {
+            "required": ["elementId", "relatedPaths"],
+            "properties": {
+              "code": {"const": "AMBIGUOUS_TRANSITION"},
+              "path": {"pattern": "^/definition/"},
+              "relatedPaths": {"minItems": 1}
+            }
+          }}}
+        },
+        {
           "if": {
             "properties": {
               "reasonCode": {"enum": ["NO_ENABLED_TRANSITION", "AMBIGUOUS_TRANSITION", "INVALID_CLOCK"]},

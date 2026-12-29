@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import { historyExample } from './history.mjs'
+import { archivedT1 } from '../../t1-version.mjs'
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
 const files = path => readdirSync(new URL(path, import.meta.url)).sort()
@@ -23,7 +24,7 @@ function compare(id, example, t1) {
   assert.deepEqual(t1.input.activeRuleIds, def.activeRuleIds)
   const { state, nowMs, command, clocks } = t1.input
   const expectedDecision = { diagnostic: null, ...t1.expectedCore }
-  if (stopped.includes(id)) {
+  if (archivedT1 && stopped.includes(id)) {
     // This assertion records a raw disagreement. Do not silently mask future T1 changes.
     assert.deepEqual(t1.expectedCore.failedGuardIds, [])
     expectedDecision.failedGuardIds = null
@@ -48,7 +49,7 @@ test('Draft 3 covers every T1 case, including all eight missing Draft 2 pairs', 
   const withChanges = ids.filter(id =>
     studio(id).expectedDecision.failedGuardIds === null &&
     Array.isArray(core(id).expectedCore.failedGuardIds))
-  assert.deepEqual(withChanges.sort(), stopped.slice().sort())
+  assert.deepEqual(withChanges.sort(), archivedT1 ? stopped.slice().sort() : [])
 })
 
 for (const id of ids) {
@@ -94,6 +95,19 @@ test('CE09, CE10, boundary and mutants preserve clock precedence and independent
   }
 })
 
+function checkReference(run, caseId) {
+  assert.equal(run.caseId, caseId)
+  assert.deepEqual(run.reference, {policy:read('../../core/reference.json').policy, caseId, oracleHash:null})
+}
+
+test('J2-01 rejects a different policy revision or case even on an empty history', () => {
+  const run = historyExample('CE29').expectedHistory.R1
+  for (const change of [{policy:'HOME-030-S1/99'}, {caseId:'CE28'}]) {
+    const bad = {...run, reference:{...run.reference,...change}}
+    assert.throws(() => checkReference(bad, 'CE29'), assert.AssertionError)
+  }
+})
+
 test('Draft 3 preserves v1 and all 36 P1 exchanges, carries command evidence into history once', () => {
   const plan = read('history.json')
   const legacy = read('../v1-h1.json')
@@ -114,7 +128,7 @@ test('Draft 3 preserves v1 and all 36 P1 exchanges, carries command evidence int
       assert.deepEqual(h.build, old.expectedHistory[h.runId].build)
       assert.equal(h.runStatus, old.expectedHistory[h.runId].runStatus)
       assert.equal(h.traceDigest, null)
-      assert.equal(h.reference.oracleHash, null)
+      checkReference(h, item.caseId)
       assert.deepEqual(h.rules, [{id:'window-ac',revision:1}])
       const timed = item.caseId.startsWith('M6-')
       const model = studio(timed ? 'BOUNDARY' : 'ALLOW').model

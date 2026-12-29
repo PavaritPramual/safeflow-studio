@@ -32,3 +32,8 @@ Assert-InvalidDecision 'THRESHOLD' {param($o) $o.policyComparison=$null}
 Assert-InvalidDecision 'ALLOW' {param($o) $o.rules+=@{id='other';revision=1}}
 Assert-InvalidDecision 'RECOVER' {param($o) $o.input.evaluatedAt=9007199254740992}
 Assert-InvalidDecision 'BOUNDARY' {param($o) $o.expectedDecision.appliedTransitionId='switch-ac-on'}
+Assert-InvalidDecision 'CE10' {param($o) $o.expectedDecision.diagnostic.code='AMBIGUOUS_TRANSITION'}
+Assert-InvalidDecision 'CE15' {param($o) $o.expectedDecision.diagnostic.code='INVALID_CLOCK'}
+Assert-InvalidDecision 'CE15' {param($o) $o.expectedDecision.diagnostic.Remove('elementId')}
+Assert-InvalidDecision 'CE15' {param($o) $o.expectedDecision.diagnostic.Remove('relatedPaths')}
+Assert-InvalidDecision 'CE15' {param($o) $o.expectedDecision.diagnostic.relatedPaths=@()}
