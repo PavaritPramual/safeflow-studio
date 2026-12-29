@@ -1,5 +1,7 @@
 # J2 · ผลเทียบจากฝั่ง Studio
 
+บันทึกนี้เก็บผลก่อนแก้ ดู [ผลตรวจรับ J2 วันที่ 29 ธันวาคม 2569](J2-acceptance.md) สำหรับฉบับล่าสุด
+
 28 ธันวาคม 2569 · ฝั่ง Pavarit · สถานะ **ตรวจตัวอย่างแล้ว รอข้อยุติร่วม** · ฐาน dev `f4189ae`
 
 ตรวจ [P1 ร่าง 2](studio/README.md) ที่ [9977bec](https://github.com/PavaritPramual/safeflow-studio/commit/9977becf329e28a46a02c81de9e687805a1aab17) เทียบ [T1](core/README.md) ของ Teeramet ที่ [754b374](https://github.com/PavaritPramual/safeflow-studio/commit/754b374f0aeaa760cac544ee95627846c6f711db) และ [ผลเทียบฝั่ง Core](core/J2-comparison.md) ที่ [4f6623d](https://github.com/PavaritPramual/safeflow-studio/commit/4f6623dce92f2e0920d213cc77653ec5be43b3ea) สำเนารวมที่ `670ee94` เก็บต้นฉบับทั้งคู่ ข้อความเรื่องงานที่ยังรอในต้นฉบับอ้างถึงวันจัดทำแต่ละฉบับ

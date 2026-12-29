@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import { historyExample } from './history.mjs'
-import { archivedT1 } from '../../t1-version.mjs'
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
 const files = path => readdirSync(new URL(path, import.meta.url)).sort()
@@ -24,11 +23,6 @@ function compare(id, example, t1) {
   assert.deepEqual(t1.input.activeRuleIds, def.activeRuleIds)
   const { state, nowMs, command, clocks } = t1.input
   const expectedDecision = { diagnostic: null, ...t1.expectedCore }
-  if (archivedT1 && stopped.includes(id)) {
-    // This assertion records a raw disagreement. Do not silently mask future T1 changes.
-    assert.deepEqual(t1.expectedCore.failedGuardIds, [])
-    expectedDecision.failedGuardIds = null
-  }
   assert.deepEqual(example, {
     contract: version,
     layer: 'studio-decision-fixture',
@@ -46,10 +40,8 @@ test('Draft 3 covers every T1 case, including all eight missing Draft 2 pairs', 
   const names = ids.map(id => id + '.json').sort()
   assert.deepEqual(files('decisions/'), names)
   assert.deepEqual(files('../../core/decisions/'), names)
-  const withChanges = ids.filter(id =>
-    studio(id).expectedDecision.failedGuardIds === null &&
-    Array.isArray(core(id).expectedCore.failedGuardIds))
-  assert.deepEqual(withChanges.sort(), archivedT1 ? stopped.slice().sort() : [])
+  for (const id of stopped) assert.equal(core(id).expectedCore.failedGuardIds, null, id)
+  assert.deepEqual(core('CE09-MISSING').expectedCore.failedGuardIds, [])
 })
 
 for (const id of ids) {

@@ -83,7 +83,7 @@ function state(s) {
 }
 
 // Manually specified Studio-side expectations for direct Core inputs, including mutants.
-// The last column is the proposed failedGuardIds. null means evaluation stopped before guards.
+// The last column is failedGuardIds. null means evaluation stopped before guards.
 const fan = 'switch-fan-on', on = 'switch-ac-on', off = 'switch-ac-off'
 const matrix = [
   // case, model, WAF, command, now, elapsed, outcome, reason, primary edge, prediction, failed guards
@@ -103,7 +103,7 @@ const matrix = [
 
 test('12 direct cases retain input, IDs, diagnostics and versioned guard evidence', () => {
   assert.deepEqual(names('core/decisions'), matrix.map(r => r[0]).sort())
-  const gaps = []
+  assert.equal(archivedT1, false, 'T1 must include the accepted J2 guard corrections')
   for (const [id,model,bits,command,nowMs,elapsed,outcome,reasonCode,edge,predicted,failed] of matrix) {
     const d = core(id)
     assert.equal(d.caseId, id)
@@ -127,10 +127,9 @@ test('12 direct cases retain input, IDs, diagnostics and versioned guard evidenc
       if (id === 'CE15') assert.deepEqual(diagnostic, byId.get(id).expected.issues[0])
       else assert.equal(diagnostic.path, '/input/clocks/acRestMs')
     } else assert.equal(diagnostic, undefined)
-    if (!isDeepStrictEqual(failedGuardIds, failed)) gaps.push([id, failedGuardIds, failed])
+    assert.deepEqual(failedGuardIds, failed, id + ' failedGuardIds')
   }
   // Characterize the disagreement. Update this assertion when both contracts are revised.
-  assert.deepEqual(gaps, archivedT1 ? ['SOURCE','CE15','CE10'].map(id => [id, [], null]) : [])
   assert.deepEqual(core('CE16').expectedCore, core('CE16-SWAP').expectedCore)
   assert.deepEqual(core('THRESHOLD').input, core('BOUNDARY').input)
 })
@@ -174,7 +173,7 @@ test('P1 vs T1: only BOUNDARY matches every shared field, in both M6 histories',
   assert.deepEqual(differences(core('ALLOW'), body('ce31-duplicate',0)), ['nowMs'])
   assert.deepEqual(differences(core('RECOVER'), body('ce28-retry',1)), ['nowMs'])
   assert.deepEqual(differences(core('SOURCE'), body('ce28-retry',3)),
-    ['state','command','nowMs','clocks','violatedBefore','relatedRuleIds', ...(archivedT1 ? ['failedGuardIds'] : [])])
+    ['state','command','nowMs','clocks','violatedBefore','relatedRuleIds'])
   const legacy = body('v1-h1',2)
   const recovery = core('RECOVER').expectedCore
   assert.equal(legacy.transitionId, recovery.evaluatedTransitionId)
