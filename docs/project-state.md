@@ -1,6 +1,10 @@
 # สถานะโครงงานสำหรับทีม
 
-25 ธันวาคม 2569 · [แผน v1.6](implementation-plan.md#milestones) · [Shared Contract](core-contract.md) · [Test Plan](test-plan.md#matrix)
+29 ธันวาคม 2569 · [แผน v1.6](implementation-plan.md#milestones) · [Shared Contract](core-contract.md) · [Test Plan](test-plan.md#matrix)
+
+## 0.3.0 · ตรวจร่วม J3
+
+ปิด [J2 สำหรับตัวอย่างออฟไลน์](experiments/0.3.0/J2-acceptance.md) ผ่าน [#33](https://github.com/PavaritPramual/safeflow-studio/pull/33) หลังรวม Core และ Studio แล้ว ดู [ผลตรวจระยะแรกของ Studio](experiments/0.3.0/J3-studio.md) และงานค้างก่อนรับรุ่น
 
 <a id="v16"></a>
 
