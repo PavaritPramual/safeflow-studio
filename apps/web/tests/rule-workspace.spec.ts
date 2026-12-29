@@ -83,6 +83,27 @@ test('F8 · independent drafts, rename, switch and delete keep each home isolate
   expect(writes).toEqual([])
 })
 
+test('S2 · theme and diagram positions stay outside the exported draft definition', async ({ page }) => {
+  await openExample(page)
+  async function exportDraft() {
+    await drafts(page)
+    const download = page.waitForEvent('download')
+    await button(page, 'Export JSON').click()
+    const draft = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+    await page.keyboard.press('Escape')
+    return draft
+  }
+  const light = await exportDraft()
+  expect(light.definition).toEqual(example.definition)
+  await button(page, 'Dark mode').click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  expect(await exportDraft()).toEqual(light)
+  await button(page, 'Auto layout').click()
+  const arranged = await exportDraft()
+  expect(arranged.layout).not.toEqual(light.layout)
+  expect(arranged.definition).toEqual(light.definition)
+})
+
 test('F8 · JSON round trip exports one draft and rejects malformed or bundled imports', async ({ page }) => {
   await openExample(page)
   await drafts(page)

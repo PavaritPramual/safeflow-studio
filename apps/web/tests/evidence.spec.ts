@@ -155,6 +155,40 @@ for (const field of ['key order', 'transitionId', 'reset', 'violatedRuleIds', 's
 
 const recorded = { ...command, requestId: 'K1', readStatus: 'observed' }
 const goodRun = { runId, initialState, entries: [recorded] }
+
+// Transport check only. T1 values are offline expectations and the digest is a
+// marker. Neither establishes which definition the live Rust pilot evaluates.
+test('S2 · preserve supplied history hashes across download and offline reopen', async ({ page }) => {
+  const { cases } = JSON.parse(readFileSync(
+    join(import.meta.dirname, '../../../docs/experiments/0.3.0/core/cases.json'), 'utf8',
+  ))
+  const expected = (id: string) =>
+    cases.find((row: { caseId: string }) => row.caseId === id).expected.semanticHash
+  expect(expected('TIME')).toEqual(expected('LAYOUT'))
+  expect(expected('TIME')).not.toEqual(expected('THRESHOLD'))
+  const runs = ['TIME', 'THRESHOLD'].map((id, i) => ({
+    ...goodRun, runId: id, entries: [{ ...recorded, runId: id }],
+    binding: { modelId: 'fixture', modelVersion: 1, buildId: null, governed: false, semanticHash: expected(id) },
+    traceDigest: (i ? 'b' : 'a').repeat(64),
+  }))
+  for (const run of runs) {
+    await page.route('**/home/runs/' + run.runId, r => r.fulfill({ json: run }))
+    await page.goto('/run-history?runId=' + run.runId)
+    const file = await exported(page)
+    expect(file).toEqual(run)
+    await page.goto('/run-history')
+    await page.context().setOffline(true)
+    try {
+      await page.getByLabel('Run file', { exact: true }).setInputFiles({
+        name: run.runId + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)),
+      })
+      expect(await exported(page)).toEqual(run)
+    } finally {
+      await page.context().setOffline(false)
+    }
+  }
+})
+
 const marker = 'SYNTHETIC_ONLY'
 const invalidRuns = {
   'A01 reset token on run': { ...goodRun, resetToken: marker },
