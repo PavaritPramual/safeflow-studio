@@ -4,8 +4,8 @@ use crate::{
 };
 use std::sync::LazyLock;
 
-static HOME: LazyLock<Model> = LazyLock::new(home::model);
-static POLICY: LazyLock<PolicyProfile> = LazyLock::new(home::policy);
+pub(crate) static HOME: LazyLock<Model> = LazyLock::new(home::model);
+pub(crate) static POLICY: LazyLock<PolicyProfile> = LazyLock::new(home::policy);
 
 /// API entry point for the pilot. The API owns conversion to/from its DTOs.
 pub fn decide(request: DecisionRequest) -> Decision {
