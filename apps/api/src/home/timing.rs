@@ -54,7 +54,7 @@ struct ClockHistory {
 #[serde(rename_all = "camelCase")]
 pub(super) struct Evidence {
     received_at: u64,
-    evaluated_at: u64,
+    pub(super) evaluated_at: u64,
     changed_at: Option<u64>,
     observed_at: Option<u64>,
     last_processed_at: u64,
@@ -62,8 +62,8 @@ pub(super) struct Evidence {
     last_change_at: Option<u64>,
     clock_before: ClockHistory,
     clock_after: ClockHistory,
-    attempt_count: usize,
-    attempts: Vec<Attempt>,
+    pub(super) attempt_count: usize,
+    pub(super) attempts: Vec<Attempt>,
     #[serde(flatten)]
     command_evidence: Option<CommandEvidence>,
 }

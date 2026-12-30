@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 mod reset;
 mod timing;
+mod trace;
 pub(crate) use reset::{ResetError, ResetRequest, Snapshot};
 use reset::{ResetRecord, RunBinding};
 use timing::{Attempt, Evidence, StepTime};
@@ -102,6 +103,8 @@ enum Entry {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunHistory {
+    #[serde(flatten)]
+    trace: Option<trace::Trace>,
     run_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     binding: Option<RunBinding>,
@@ -202,6 +205,7 @@ impl Run {
             request_index: HashMap::new(),
             state: HomeState::INITIAL,
             history: RunHistory {
+                trace: None,
                 run_id: Uuid::new_v4().to_string(),
                 binding: None,
                 initial_state: HomeState::INITIAL,
@@ -213,14 +217,16 @@ impl Run {
 }
 
 pub struct Simulator {
+    pilot_hash: Option<&'static str>,
     current: Run,
     completed: HashMap<String, RunHistory>,
     resets: HashMap<String, ResetRecord>,
 }
 
 impl Simulator {
-    pub fn new(now_ms: u64) -> Self {
+    pub fn new(now_ms: u64, pilot_hash: Option<&'static str>) -> Self {
         Self {
+            pilot_hash,
             current: Run::new(now_ms, false),
             completed: HashMap::new(),
             resets: HashMap::new(),

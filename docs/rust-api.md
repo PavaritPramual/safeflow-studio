@@ -71,6 +71,12 @@ Invoke-RestMethod "$base/runs/$($before.currentRunId)"
 
 Backend ใช้โมเดลบ้านที่มากับโปรแกรม ตรวจ validation และสถานะตั้งต้นก่อนเริ่มรอบติดตาม ข้อมูล binding ในประวัติรอบนี้ระบุโมเดลและรุ่น โดย governed=false และ buildId=null เพราะยังไม่มีหลักฐานเปิดใช้งาน AI การตรวจ Active กับ build ที่ถูกหรือผิดใช้ fixture ภายในเทสต์ R14 เท่านั้น ผู้ส่ง HTTP กำหนดสิทธิ์ โมเดล หรือ build เองไม่ได้
 
+### หลักฐาน A02 ใน `GET /api/v1/home/runs/{run_id}`
+
+รอบติดตามที่ใช้ตัวประเมินมาตรฐานผูก `binding.semanticHash` จาก Rust Core ตอนเริ่มรอบ เมื่ออ่านประวัติ API คำนวณ `traceDigest` ของสำเนาที่ตอบกลับตาม `traceSchema` รุ่น `safeflow.home-trace/1` รวมถึงรอบว่างและรอบที่จบแล้ว หากขาดหลักฐานที่จำเป็นจะไม่ส่งคู่ schema และ digest รอบ v1 และตัวประเมินที่ฉีดเข้ามาเพื่อทดสอบไม่มีแฮชของ pilot
+
+[รูปแบบจาก Core](../packages/automata-core/docs/evidence/a02/README.md) ครอบคลุมแฮชนิยาม ลำดับ เวลา evaluatedAt สถานะอุปกรณ์ก่อนและหลัง เหตุการณ์หรือคำสั่ง รวม outcome, execution และ attemptCount ของคำสั่ง การตรวจใน Run History อาศัย Web Crypto และค่าที่มากับประวัติ ไม่ยืนยันแหล่งที่มา ข้อความเหตุผล รายละเอียดการ reset หรือรหัสคำขอ ไฟล์เดิมที่ไม่มี schema จะไม่ถูกคำนวณเติมย้อนหลัง
+
 รัน `cargo test --locked -p safeflow-api --test home_http` เพื่อตรวจ CE28, CE29 และการคืนผลเหตุการณ์เก่าใน R11 แล้วรัน `cargo test --locked -p safeflow-api --lib r14` เพื่อตรวจลำดับการตรวจสิทธิ์และการรักษาประวัติ หากต้องย้อนงานให้เก็บแฟ้มรอบก่อนหยุด process แล้วกลับไปใช้ client และ API รุ่นเดิมพร้อมกัน
 
 ## P3 · เวลาและหลักฐานของรอบติดตาม (ร่างก่อน J2)

@@ -139,14 +139,31 @@ fn require_write<T: DeserializeOwned>(
 }
 
 pub fn router(clock: impl Fn() -> u64 + Send + Sync + 'static) -> Router {
-    router_with_core(clock, core_adapter::evaluate)
+    build_router(clock, None)
 }
 
 pub fn router_with_core(
     clock: impl Fn() -> u64 + Send + Sync + 'static,
     decide: impl Fn(DecisionRequest) -> Decision + Send + Sync + 'static,
 ) -> Router {
-    let simulator = Simulator::new(clock());
+    build_router(clock, Some(Arc::new(decide)))
+}
+
+fn build_router(
+    clock: impl Fn() -> u64 + Send + Sync + 'static,
+    custom: Option<Arc<Decide>>,
+) -> Router {
+    // Only the bundled evaluator can attest to the fixed pilot definition.
+    let (decide, pilot_hash): (Arc<Decide>, _) = match custom {
+        Some(decide) => (decide, None),
+        None => (
+            Arc::new(core_adapter::evaluate),
+            automata_core::evidence::pilot_semantic_hash()
+                .inspect_err(|issue| eprintln!("Pilot evidence unavailable: {issue:?}"))
+                .ok(),
+        ),
+    };
+    let simulator = Simulator::new(clock(), pilot_hash);
     Router::new()
         .route("/api/v1/home/state", get(read_state))
         .route("/api/v1/home/snapshot", get(read_snapshot))
@@ -157,7 +174,7 @@ pub fn router_with_core(
         .with_state(AppState {
             simulator: Arc::new(Mutex::new(simulator)),
             clock: Arc::new(clock),
-            decide: Arc::new(decide),
+            decide,
         })
 }
 
@@ -235,10 +252,12 @@ async fn read_history(
     State(app): State<AppState>,
     Path(run_id): Path<String>,
 ) -> Result<Json<RunHistory>, ApiError> {
-    app.lock()?.history(&run_id).map(Json).ok_or((
+    let history = app.lock()?.history(&run_id).ok_or((
         StatusCode::NOT_FOUND,
         Json(ErrorBody::Message {
             message: "Experiment run not found.",
         }),
-    ))
+    ))?;
+    // Hash the immutable snapshot after releasing the simulator lock.
+    Ok(Json(history.with_trace()))
 }

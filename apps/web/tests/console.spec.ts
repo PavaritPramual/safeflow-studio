@@ -50,6 +50,11 @@ test.describe('Real simulator', () => {
       }
       const state = await (await request.get('/api/v1/home/state')).json()
       const history = await (await request.get('/api/v1/home/runs/' + runId)).json()
+      const core = JSON.parse(readFileSync(join(import.meta.dirname,
+        '../../../packages/automata-core/docs/evidence/a02/result.json'), 'utf8'))
+      expect(history.binding.semanticHash).toEqual(core.semanticHash)
+      expect(history.traceSchema).toEqual(core.schema)
+      expect(history.traceDigest).toMatch(/^[0-9a-f]{64}$/)
       expect(history.entries).toHaveLength(actions.length)
       expect(history.halted).toBe(false)
       expect(new Set(history.entries.map((e: { requestId: string }) => e.requestId)).size).toBe(
@@ -64,6 +69,7 @@ test.describe('Real simulator', () => {
         ])
       if (id === 'H2') await capture(page, 'experiments')
       await link.click()
+      await expect(page.getByText('Trace matches the recorded digest.')).toBeVisible()
       await expect(page.getByRole('listitem')).toHaveCount(actions.length)
       await expect(page.getByRole('listitem').last()).toContainText(reason)
       const download = page.waitForEvent('download')
@@ -75,6 +81,32 @@ test.describe('Real simulator', () => {
         await capture(page, 'history')
         await page.getByRole('button', { name: /window.open/ }).click()
         await expect(page.getByText('Closed → Open')).toBeVisible()
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.locator('.run-evidence summary').click()
+        await expect(page.getByText(core.semanticHash, { exact: true })).toBeVisible()
+        await expect(page.getByText(history.traceDigest, { exact: true })).toBeVisible()
+        await page.getByRole('button', { name: 'Dark mode' }).click()
+        await page.getByRole('button', { name: 'Refresh history' }).click()
+        await expect(page.getByText('Trace matches the recorded digest.')).toBeVisible()
+        const details = page.locator('.run-evidence')
+        if (!await details.evaluate(el => el.hasAttribute('open'))) await details.locator('summary').click()
+        await expect(details).toContainText(core.semanticHash)
+        await expect(details).toContainText(history.traceDigest)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+        await details.scrollIntoViewIfNeeded()
+        await capture(page, 'a02-mobile')
+        const change = (s: string) => (s[0] === 'a' ? 'b' : 'a') + s.slice(1)
+        await page.goto('/run-history')
+        for (const modified of [
+          { ...history, traceDigest: change(history.traceDigest) },
+          { ...history, binding: { ...history.binding, semanticHash: change(core.semanticHash) } },
+        ]) {
+          await page.getByLabel('Run file', { exact: true }).setInputFiles({
+            name: 'changed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(modified)),
+          })
+          await expect(page.getByText('Trace digest mismatch.')).toBeVisible()
+          await page.getByRole('button', { name: 'Close file' }).click()
+        }
       }
     })
 })

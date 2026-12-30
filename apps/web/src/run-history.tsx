@@ -9,6 +9,7 @@ import { RunCompare } from './run-compare'
 import './history-review.css'
 import { StateCode } from './state-code'
 import { StepEvidence } from './step-evidence'
+import { RunEvidence } from './run-evidence'
 import { RecentRuns } from './recent-runs'
 import { Activity, CircleCheck, CirclePause, Download, FolderOpen, Search, List, GitCompareArrows } from 'lucide-react'
 
@@ -129,6 +130,7 @@ function HistoryDetails({ run, refresh }: { run: Run; refresh?: () => void }) {
         {refresh && <button onClick={refresh}>Refresh history</button>}
         <button onClick={download}><Download aria-hidden /> {view === 'compare' ? 'Export run A' : 'Export JSON'}</button>
       </div>
+      {(run.binding?.semanticHash || run.traceDigest) && <RunEvidence run={run} />}
       {view === 'flow' && <RecordedFlow run={run} />}
       {view === 'compare' && <RunCompare run={run} other={other} setOther={setOther} />}
       {view === 'events' && <>
