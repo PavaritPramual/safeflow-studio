@@ -1,12 +1,14 @@
-//! Offline T1 reader. No activation, request deserialization or selection of a live policy.
-use super::{BINDINGS, check_id, validate_candidate};
+//! Validate and canonicalize the restricted home definition. No activation, request deserialization or selection of a live policy.
+use super::{
+    BASE_PROFILE, DECISION_ORDER, SCHEMA, binding_kind, bindings, check_id, validate_candidate,
+};
+use crate::evidence::{canonical_bytes, sha256};
 use crate::{Guard, Issue, Location, Model, Reference, State, Transition, model::MAX_MS};
 use serde::{
     Deserialize, Deserializer,
     de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor},
 };
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt,
@@ -275,34 +277,25 @@ impl Definition {
     fn compile(self) -> Result<Model, Issue> {
         let id = &self.model.id;
         let fail = |code, path| Issue::new(code, path, id);
-        if self.schema_version != "safeflow.model/0.3-draft.1" {
+        if self.schema_version != SCHEMA {
             return Err(fail("UNKNOWN_SCHEMA", "/definition/schemaVersion"));
         }
         let timed = match self.profile.as_str() {
-            "home-base" => false,
+            BASE_PROFILE => false,
             "home-timed-fixture" => true,
             _ => return Err(fail("UNKNOWN_PROFILE", "/definition/profile")),
         };
         if self.time_unit != "ms" {
             return Err(fail("INVALID_UNIT", "/definition/timeUnit"));
         }
-        if self.decision_order
-            != [
-                "integrity",
-                "source",
-                "boolean",
-                "history",
-                "clock",
-                "postState",
-            ]
-        {
+        if self.decision_order != DECISION_ORDER {
             return Err(fail("INVALID_ORDER", "/definition/decisionOrder"));
         }
         let reference = Reference::new(
             id,
             revision(self.model.revision, "/definition/model/revision", id)?,
         );
-        let registry = &BINDINGS[..if timed { 5 } else { 4 }];
+        let registry = bindings(timed);
         let mut seen = BTreeSet::new();
         for (i, b) in self.bindings.iter().enumerate() {
             let path = format!("/definition/bindings/{i}");
@@ -312,12 +305,7 @@ impl Definition {
                     && b.field == field
                     && b.device_id == device
                     && b.value == value
-                    && b.kind
-                        == if device == "window" {
-                            "external"
-                        } else {
-                            "command"
-                        }
+                    && b.kind == binding_kind(device)
             }) {
                 return Err(Issue::new("BINDING_MISMATCH", path, &b.id));
             }
@@ -473,12 +461,12 @@ pub fn inspect_fixture(bytes: &[u8]) -> Result<Fixture, Issue> {
         sort_set(&mut t["guard"]);
         sort_set(&mut t["reset"]);
     }
-    def.sort_all_objects();
+
     // Execute in the same order as the canonical definition. Indices in
     // errors above still refer to the original document.
     model.transitions.sort_by(|a, b| a.id.cmp(&b.id));
-    let canonical = serde_json::to_vec(def).expect("validated JSON value");
-    let semantic_hash = format!("{:x}", Sha256::digest(&canonical));
+    let canonical = canonical_bytes(def);
+    let semantic_hash = sha256(&canonical);
     Ok(Fixture {
         model,
         canonical,

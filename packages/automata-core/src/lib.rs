@@ -1,6 +1,7 @@
 //! Pure, synchronous command evaluation. No simulator calls or wall clock reads.
 mod decision;
 mod engine;
+pub mod evidence;
 pub mod home;
 mod model;
 
@@ -11,7 +12,8 @@ pub use model::{
     Transition,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Outcome {
     Allow,
     Deny,

@@ -62,14 +62,38 @@ pub fn model() -> Model {
 use crate::Issue;
 use std::collections::BTreeSet;
 
+pub(crate) const SCHEMA: &str = "safeflow.model/0.3-draft.1";
+pub(crate) const BASE_PROFILE: &str = "home-base";
+pub(crate) const DECISION_ORDER: [&str; 6] = [
+    "integrity",
+    "source",
+    "boolean",
+    "history",
+    "clock",
+    "postState",
+];
+
 // Canonical order of the trusted registry. Events never authorize command edges.
-pub(crate) const BINDINGS: [(&str, &str, &str, bool); 5] = [
+type Binding = (&'static str, &'static str, &'static str, bool);
+const BINDINGS: [Binding; 5] = [
     ("window.open", "window", "windowOpen", true),
     ("window.close", "window", "windowOpen", false),
     ("ac.off", "ac", "acOn", false),
     ("fan.on", "fan", "fanOn", true),
     ("ac.on", "ac", "acOn", true),
 ];
+
+pub(crate) fn bindings(timed: bool) -> &'static [Binding] {
+    if timed { &BINDINGS } else { &BINDINGS[..4] }
+}
+
+pub(crate) fn binding_kind(device: &str) -> &'static str {
+    if device == "window" {
+        "external"
+    } else {
+        "command"
+    }
+}
 
 pub(crate) fn check_id<'a>(
     id: &'a str,
@@ -160,7 +184,7 @@ pub fn validate_candidate(m: &Model, timed_fixture: bool) -> Result<(), Issue> {
     if m.clocks != ["acRestMs"] {
         return Err(fail("INVALID_CLOCK", "/definition/clocks"));
     }
-    let commands = &BINDINGS[2..if timed_fixture { 5 } else { 4 }];
+    let commands = &bindings(timed_fixture)[2..];
     let mut mismatch: Option<Issue> = None;
     for (i, t) in m.transitions.iter().enumerate() {
         if !commands.iter().any(|&(event, _, field, value)| {
