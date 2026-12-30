@@ -60,6 +60,8 @@ pub(super) struct ResetRecord {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct RunBinding {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) semantic_hash: Option<&'static str>,
     model_id: &'static str,
     model_version: u32,
     build_id: Option<&'static str>,
@@ -92,6 +94,7 @@ impl Admission {
             && model.initial_state == automata_core::home::state(false, true, false);
         Self {
             target: RunBinding {
+                semantic_hash: None,
                 model_id: HOME_MODEL.id,
                 model_version: HOME_MODEL.version,
                 build_id: None,
@@ -116,7 +119,12 @@ impl Simulator {
         request: ResetRequest,
         clock: impl FnOnce() -> u64,
     ) -> Result<ResetResponse, ResetError> {
-        self.reset_with_admission(request, clock, Admission::pilot)
+        let hash = self.pilot_hash;
+        self.reset_with_admission(request, clock, || {
+            let mut admission = Admission::pilot();
+            admission.target.semantic_hash = hash;
+            admission
+        })
     }
 
     fn replace_run(&mut self, next: Run) {
@@ -211,7 +219,7 @@ mod tests {
     #[test]
     fn conflicting_clock_histories_halt_without_repair_or_dispatch() {
         for (observed, model) in [(None, Some(50)), (Some(50), None), (Some(50), Some(51))] {
-            let mut sim = Simulator::new(0);
+            let mut sim = Simulator::new(0, None);
             let r0 = sim.snapshot().current_run_id;
             sim.reset(tracked(&r0, "Z1"), || 0).unwrap();
             sim.current.ac_off_at_ms = observed;
@@ -270,7 +278,7 @@ mod tests {
 
     #[test]
     fn r14_rejects_unapproved_build_without_consuming_token_or_losing_state() {
-        let mut sim = Simulator::new(0);
+        let mut sim = Simulator::new(0, None);
         let r0 = sim.snapshot().current_run_id;
         sim.reset(tracked(&r0, "Z1"), || 10).unwrap();
         let r1 = sim.snapshot().current_run_id;

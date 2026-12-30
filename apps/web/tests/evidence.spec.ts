@@ -156,6 +156,19 @@ for (const field of ['key order', 'transitionId', 'reset', 'violatedRuleIds', 's
 const recorded = { ...command, requestId: 'K1', readStatus: 'observed' }
 const goodRun = { runId, initialState, entries: [recorded] }
 
+test('A02 · missing dispatch facts never produce a matching trace', async ({ page }) => {
+  const run = {
+    ...goodRun, entries: [{ ...recorded, evaluatedAt: 0 }],
+    binding: { semanticHash: '1'.repeat(64) },
+    traceSchema: 'safeflow.home-trace/1', traceDigest: '2'.repeat(64),
+  }
+  await page.goto('/run-history')
+  await page.getByLabel('Run file', { exact: true }).setInputFiles({
+    name: 'missing-count.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(run)),
+  })
+  await expect(page.getByRole('alert')).toHaveText('Incomplete trace.')
+})
+
 // Transport check only. T1 values are offline expectations and the digest is a
 // marker. Neither establishes which definition the live Rust pilot evaluates.
 test('S2 · preserve supplied history hashes across download and offline reopen', async ({ page }) => {
@@ -174,6 +187,7 @@ test('S2 · preserve supplied history hashes across download and offline reopen'
   for (const run of runs) {
     await page.route('**/home/runs/' + run.runId, r => r.fulfill({ json: run }))
     await page.goto('/run-history?runId=' + run.runId)
+    await expect(page.getByText('Trace not checked.')).toBeVisible()
     const file = await exported(page)
     expect(file).toEqual(run)
     await page.goto('/run-history')
@@ -191,6 +205,9 @@ test('S2 · preserve supplied history hashes across download and offline reopen'
 
 const marker = 'SYNTHETIC_ONLY'
 const invalidRuns = {
+  'A02 malformed digest': { ...goodRun, traceDigest: '0'.repeat(63) },
+  'A02 missing identity': { ...goodRun, traceSchema: 'safeflow.home-trace/1', traceDigest: '0'.repeat(64) },
+  'A02 unknown schema': { ...goodRun, traceSchema: 'other', binding: { semanticHash: '1'.repeat(64) }, traceDigest: '0'.repeat(64) },
   'A01 reset token on run': { ...goodRun, resetToken: marker },
   'A01 reset token on entry': { ...goodRun, entries: [{ ...recorded, resetToken: marker }] },
   'A01 nested reset token in binding': {
@@ -294,6 +311,7 @@ if (offline) {
       const run = JSON.parse(readFileSync(path, 'utf8'))
       await page.locator('input[type=file]').setInputFiles(path)
       await expect(page.getByText(/Local file · Read-only/)).toContainText(run.runId)
+      await expect(page.getByText('Trace matches the recorded digest.')).toBeVisible()
       expect(await exported(page)).toEqual(run)
     }
     expect(calls).toEqual([])

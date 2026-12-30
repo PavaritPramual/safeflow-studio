@@ -5,6 +5,7 @@ import { snapshot, validDetails, type DecisionFields } from './decision-data'
 
 type DeviceEntry = {
   sequence: number
+  evaluatedAt?: number
   requestId?: string
   stateBefore: HomeState
   stateAfter: HomeState | null
@@ -34,7 +35,15 @@ export type RunEntry = DeviceEntry &
       }
   )
 
-export type Run = { runId: string; initialState: HomeState; halted?: boolean; entries: RunEntry[] }
+export type Run = {
+  runId: string
+  initialState: HomeState
+  halted?: boolean
+  entries: RunEntry[]
+  binding?: { semanticHash?: string | null }
+  traceSchema?: string
+  traceDigest?: string | null
+}
 export type Result = { run: Run } | { error: string }
 
 function reference(x: unknown): x is Reference {
@@ -79,8 +88,11 @@ const entryFields = fields(
     diagnostic: optional(fields('code path elementId', { relatedPaths: strings })),
   },
 )
-const runFields = fields('runId halted semanticHash traceDigest', {
-  binding: fields('modelId modelVersion buildId governed semanticHash'),
+const hash = optional(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value))
+const runFields = fields('runId halted', {
+  semanticHash: hash, traceDigest: hash,
+  traceSchema: value => value === 'safeflow.home-trace/1',
+  binding: fields('modelId modelVersion buildId governed', { semanticHash: hash }),
   initialState: state, entries: list(entryFields),
 })
 
@@ -153,6 +165,7 @@ export function isRun(value: unknown): value is Run {
     typeof value === 'object' &&
     value !== null &&
     runFields(value) &&
+    (!('traceSchema' in value) || (!!(value as Run).binding?.semanticHash && !!(value as Run).traceDigest)) &&
     'runId' in value &&
     typeof value.runId === 'string' && value.runId.trim().length > 0 &&
     'initialState' in value &&

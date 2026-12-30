@@ -1,3 +1,11 @@
+.run-evidence {
+  margin-bottom: 16px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.run-evidence summary { cursor: pointer; font-weight: 600; }
+.run-evidence dt { font-weight: 600; }
+.run-evidence dd { margin: 4px 0 12px; font-family: monospace; }
 .history-views {
   display: flex;
   flex-wrap: wrap;

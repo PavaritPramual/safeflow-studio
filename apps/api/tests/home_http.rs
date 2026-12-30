@@ -642,6 +642,73 @@ fn command_body(run: &str, id: &str, command: &str) -> String {
     json!({"expectedRunId":run, "requestId":id, "command":command}).to_string()
 }
 
+#[tokio::test]
+async fn a02_tracked_history_matches_the_core_vector_and_preserves_completed_runs() {
+    let clock = Arc::new(AtomicU64::new(100));
+    let now = clock.clone();
+    let app = safeflow_api::router(move || now.load(Ordering::Relaxed));
+    let report: Value = serde_json::from_str(include_str!(
+        "../../../packages/automata-core/docs/evidence/a02/result.json"
+    ))
+    .unwrap();
+    let first = snapshot(&app).await;
+    let r0 = first["currentRunId"].as_str().unwrap();
+    let legacy = history(&app, r0).await;
+    for key in ["binding", "traceDigest", "traceSchema"] {
+        assert!(legacy.get(key).is_none());
+    }
+    let (_, created) = request(&app, "POST", "reset", &reset_body(r0, "private")).await;
+    let run = created["createdRunId"].as_str().unwrap();
+    let empty = history(&app, run).await;
+    assert_eq!(empty["binding"]["semanticHash"], report["semanticHash"]);
+    assert_eq!(empty["binding"]["governed"], false);
+    assert_eq!(empty["traceSchema"], report["schema"]);
+    assert_eq!(
+        empty["traceDigest"],
+        automata_core::evidence::pilot_trace_digest(&[]).unwrap()
+    );
+    clock.store(112, Ordering::Relaxed);
+    let event = event_body(run, "event-id", "window.open");
+    assert_eq!(
+        request(&app, "POST", "events", &event).await.0,
+        StatusCode::OK
+    );
+    let one = history(&app, run).await;
+    assert_ne!(one["traceDigest"], empty["traceDigest"]);
+    clock.store(147, Ordering::Relaxed);
+    let command = command_body(run, "command-id", "ac.off");
+    let reply = request(&app, "POST", "commands", &command).await;
+    assert_eq!(reply.0, StatusCode::OK);
+    let two = history(&app, run).await;
+    assert_eq!(two["traceDigest"], report["traceDigestAB"]);
+    assert_ne!(two["traceDigest"], report["traceDigestBA"]);
+    assert!(!two.to_string().contains("private"));
+    clock.store(170, Ordering::Relaxed);
+    assert_eq!(request(&app, "POST", "commands", &command).await, reply);
+    assert_eq!(history(&app, run).await, two);
+    assert_eq!(
+        request(&app, "POST", "reset", &reset_body(run, "next"))
+            .await
+            .0,
+        StatusCode::OK
+    );
+    assert_eq!(history(&app, run).await, two);
+    assert_eq!(history(&app, r0).await, legacy);
+}
+
+#[tokio::test]
+async fn a02_injected_evaluator_does_not_claim_pilot_identity() {
+    let app = safeflow_api::router_with_core(|| 0, |_| panic!("unexpected decision"));
+    let initial = snapshot(&app).await;
+    let body = reset_body(initial["currentRunId"].as_str().unwrap(), "z");
+    let (_, created) = request(&app, "POST", "reset", &body).await;
+    let run = history(&app, created["createdRunId"].as_str().unwrap()).await;
+    assert!(run["binding"].is_object());
+    assert!(run["binding"].get("semanticHash").is_none());
+    assert!(run.get("traceDigest").is_none());
+    assert!(run.get("traceSchema").is_none());
+}
+
 async fn history(app: &Router, run: &str) -> Value {
     let (status, value) = request(app, "GET", &format!("runs/{run}"), "").await;
     assert_eq!(status, StatusCode::OK);
