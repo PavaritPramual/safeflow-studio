@@ -4,9 +4,9 @@
 
 ## 0.3.0 · ตรวจร่วม J3
 
-รวม J3.1–J3.7 เข้า dev ใน [#36](https://github.com/PavaritPramual/safeflow-studio/pull/36) แล้ว ดู [การเตรียมรับ A02 และการทวน S4](experiments/0.3.0/J3-studio-readiness.md) รุ่นยังอยู่ระหว่างตรวจร่วม
+รวม J3.1–J3.7 ใน [#36](https://github.com/PavaritPramual/safeflow-studio/pull/36) และเตรียมชุดทวนใน [#37](https://github.com/PavaritPramual/safeflow-studio/pull/37) แล้ว ตรวจ A02 จาก [#38](https://github.com/PavaritPramual/safeflow-studio/pull/38) กับ Studio `f71c5e1` ในเครื่อง ดู [ผล S2 และวิธีทวน S4](experiments/0.3.0/J3-studio-readiness.md) เหลือยืนยัน S4 และทวน J3.9 บน commit ที่รวมงานก่อนรับรุ่น
 
-[ผลติดตาม J3.5–J3.7](experiments/0.3.0/J3-studio-followup.md) แก้ A01/A04 และข้อมูลจำลอง A03 จาก [ผลตรวจอิสระ](experiments/0.3.0/J3-independent-review.md) แล้ว เพิ่มการตรวจ R14 ถาวรและทดสอบ S4 ด้วยสองลูกข่ายบน Docker host เดียว เหลือ A02 ขอบเขตสองเครื่องของ S4 และผลตรวจร่วมก่อนปิดรุ่น
+[ผลติดตาม J3.5–J3.7](experiments/0.3.0/J3-studio-followup.md) แก้ A01/A04 และข้อมูลจำลอง A03 จาก [ผลตรวจอิสระ](experiments/0.3.0/J3-independent-review.md) แล้ว เพิ่มการตรวจ R14 ถาวรและทดสอบ S4 ด้วยสองลูกข่ายบน Docker host เดียว
 
 ปิด [J2 สำหรับตัวอย่างออฟไลน์](experiments/0.3.0/J2-acceptance.md) ผ่าน [#33](https://github.com/PavaritPramual/safeflow-studio/pull/33) หลังรวม Core และ Studio แล้ว ดู [ผลตรวจระยะแรกของ Studio](experiments/0.3.0/J3-studio.md) และงานค้างก่อนรับรุ่น
 
