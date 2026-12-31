@@ -2,6 +2,10 @@
 
 31 ธันวาคม 2569 · [แผน v1.6](implementation-plan.md#milestones) · [Shared Contract](core-contract.md) · [Test Plan](test-plan.md#matrix)
 
+## สาขาหลักของโครงการ
+
+ทีมยังรวมงานผ่าน PR เข้า `dev` ตามเดิม หลังตรวจรับ 0.3.0 จึงนำรุ่นนี้จาก `dev` เข้า `main` เพื่อแสดงความคืบหน้าบน GitHub ข้อความที่สงวน `main` ไว้ส่งมอบในบันทึกตรวจรับอธิบายสถานะ ณ วันปิด J3 การเผยแพร่ต้นแบบครั้งนี้ยังไม่ใช่การส่งมอบ 1.0.0 ซึ่งต้อง [ทำซ้ำอีกเครื่องและรับรองร่วมกัน](implementation-plan.md#milestones)
+
 ## 0.3.0 · ปิด J3 และรับรุ่นบน dev
 
 [บันทึกตรวจรับ](acceptance-0.3.0.md) อ้างฐาน `ba983ef` หลังรวม [#38](https://github.com/PavaritPramual/safeflow-studio/pull/38) และ [#39](https://github.com/PavaritPramual/safeflow-studio/pull/39) ตรวจ A02 ผ่านในขอบเขต pilot ทั้งสองฝ่ายยืนยัน [ขอบเขต S4](acceptance-0.3.0.md#s4) ผ่าน [#40](https://github.com/PavaritPramual/safeflow-studio/pull/40) ใช้สอง IP บนเครื่องเดียวเฉพาะ 0.3.0 เหลือ [การทวนข้ามเครื่องจริง](experiments/0.3.0/J3-studio-readiness.md) เป็นงานติดตามแยก ขั้นถัดไปคือ [0.4.0](test-plan.md#verify)
