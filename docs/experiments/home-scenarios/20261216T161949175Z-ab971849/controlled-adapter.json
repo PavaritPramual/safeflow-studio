@@ -1,0 +1,1856 @@
+{
+  "bitOrder": [
+    "windowOpen",
+    "acOn",
+    "fanOn"
+  ],
+  "cases": [
+    {
+      "caseId": "H1",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "event": "window.open",
+              "requestId": "H1-1",
+              "sequence": 1,
+              "source": "external-event",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": false
+              }
+            },
+            {
+              "command": "ac.off",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "H1-2",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "bd359df0-2d1e-4ab9-9a1d-b37908a578e0",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "transitionId": "switch-ac-off",
+              "violatedRuleIds": []
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "bd359df0-2d1e-4ab9-9a1d-b37908a578e0"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "bd359df0-2d1e-4ab9-9a1d-b37908a578e0",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "passed",
+      "steps": [
+        {
+          "expected": {
+            "action": "window.open",
+            "after": "110",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "event",
+            "reason": "external event"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "expectedRunId": "bd359df0-2d1e-4ab9-9a1d-b37908a578e0",
+            "requestId": "H1-1",
+            "type": "window.open"
+          },
+          "response": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "ac.off",
+            "after": "100",
+            "atMs": 50,
+            "before": "110",
+            "measured": true,
+            "outcome": "allow",
+            "reason": "recover by stopping AC"
+          },
+          "readBack": {
+            "body": {
+              "acOn": false,
+              "fanOn": false,
+              "timeMs": 50,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "ac.off",
+            "expectedRunId": "bd359df0-2d1e-4ab9-9a1d-b37908a578e0",
+            "requestId": "H1-2"
+          },
+          "response": {
+            "body": {
+              "command": "ac.off",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "H1-2",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "bd359df0-2d1e-4ab9-9a1d-b37908a578e0",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "transitionId": "switch-ac-off",
+              "violatedRuleIds": []
+            },
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "caseId": "H2",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "event": "window.open",
+              "requestId": "H2-1",
+              "sequence": 1,
+              "source": "external-event",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": false
+              }
+            },
+            {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "deny",
+              "reason": "Window and AC would remain open",
+              "reasonCode": "SCRIPTED_DENY",
+              "requestId": "H2-2",
+              "ruleId": "window-ac",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "841f2b80-caab-415c-b980-10d5b127231f",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": [
+                "window-ac"
+              ]
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "841f2b80-caab-415c-b980-10d5b127231f"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "841f2b80-caab-415c-b980-10d5b127231f",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "passed",
+      "steps": [
+        {
+          "expected": {
+            "action": "window.open",
+            "after": "110",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "event",
+            "reason": "external event"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "expectedRunId": "841f2b80-caab-415c-b980-10d5b127231f",
+            "requestId": "H2-1",
+            "type": "window.open"
+          },
+          "response": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "110",
+            "atMs": 50,
+            "before": "110",
+            "measured": true,
+            "outcome": "deny",
+            "reason": "window-ac remains violated"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "841f2b80-caab-415c-b980-10d5b127231f",
+            "requestId": "H2-2"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "deny",
+              "reason": "Window and AC would remain open",
+              "reasonCode": "SCRIPTED_DENY",
+              "requestId": "H2-2",
+              "ruleId": "window-ac",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "841f2b80-caab-415c-b980-10d5b127231f",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": [
+                "window-ac"
+              ]
+            },
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "caseId": "H3",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "event": "window.open",
+              "requestId": "H3-1",
+              "sequence": 1,
+              "source": "external-event",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": false
+              }
+            },
+            {
+              "command": "ac.off",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "H3-2",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e07e0ac5-bb67-421b-92f3-683edeb5e89f",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "transitionId": "switch-ac-off",
+              "violatedRuleIds": []
+            },
+            {
+              "command": "fan.on",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "H3-3",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e07e0ac5-bb67-421b-92f3-683edeb5e89f",
+              "sequence": 3,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": true,
+                "timeMs": 75,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": false,
+                "fanOn": false,
+                "timeMs": 75,
+                "windowOpen": true
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": []
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "e07e0ac5-bb67-421b-92f3-683edeb5e89f"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "e07e0ac5-bb67-421b-92f3-683edeb5e89f",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "passed",
+      "steps": [
+        {
+          "expected": {
+            "action": "window.open",
+            "after": "110",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "event",
+            "reason": "external event"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "expectedRunId": "e07e0ac5-bb67-421b-92f3-683edeb5e89f",
+            "requestId": "H3-1",
+            "type": "window.open"
+          },
+          "response": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "ac.off",
+            "after": "100",
+            "atMs": 50,
+            "before": "110",
+            "measured": false,
+            "outcome": "allow",
+            "reason": "recover by stopping AC"
+          },
+          "readBack": {
+            "body": {
+              "acOn": false,
+              "fanOn": false,
+              "timeMs": 50,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "ac.off",
+            "expectedRunId": "e07e0ac5-bb67-421b-92f3-683edeb5e89f",
+            "requestId": "H3-2"
+          },
+          "response": {
+            "body": {
+              "command": "ac.off",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": false,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "H3-2",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e07e0ac5-bb67-421b-92f3-683edeb5e89f",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "transitionId": "switch-ac-off",
+              "violatedRuleIds": []
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "101",
+            "atMs": 75,
+            "before": "100",
+            "measured": true,
+            "outcome": "allow",
+            "reason": "AC off"
+          },
+          "readBack": {
+            "body": {
+              "acOn": false,
+              "fanOn": true,
+              "timeMs": 75,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "e07e0ac5-bb67-421b-92f3-683edeb5e89f",
+            "requestId": "H3-3"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "H3-3",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e07e0ac5-bb67-421b-92f3-683edeb5e89f",
+              "sequence": 3,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": true,
+                "timeMs": 75,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": false,
+                "fanOn": false,
+                "timeMs": 75,
+                "windowOpen": true
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": []
+            },
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "caseId": "H4",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "event": "window.open",
+              "requestId": "H4-1",
+              "sequence": 1,
+              "source": "external-event",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": false
+              }
+            },
+            {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "deny",
+              "reason": "Window and AC would remain open",
+              "reasonCode": "SCRIPTED_DENY",
+              "requestId": "H4-2",
+              "ruleId": "window-ac",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "f9925686-6cb8-447e-9f40-958209304cb9",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": [
+                "window-ac"
+              ]
+            },
+            {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "deny",
+              "reason": "Window and AC would remain open",
+              "reasonCode": "SCRIPTED_DENY",
+              "requestId": "H4-3",
+              "ruleId": "window-ac",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "f9925686-6cb8-447e-9f40-958209304cb9",
+              "sequence": 3,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 75,
+                "windowOpen": true
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": [
+                "window-ac"
+              ]
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "f9925686-6cb8-447e-9f40-958209304cb9"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "f9925686-6cb8-447e-9f40-958209304cb9",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "passed",
+      "steps": [
+        {
+          "expected": {
+            "action": "window.open",
+            "after": "110",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "event",
+            "reason": "external event"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "expectedRunId": "f9925686-6cb8-447e-9f40-958209304cb9",
+            "requestId": "H4-1",
+            "type": "window.open"
+          },
+          "response": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "110",
+            "atMs": 50,
+            "before": "110",
+            "measured": true,
+            "outcome": "deny",
+            "reason": "window-ac remains violated"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "f9925686-6cb8-447e-9f40-958209304cb9",
+            "requestId": "H4-2"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "deny",
+              "reason": "Window and AC would remain open",
+              "reasonCode": "SCRIPTED_DENY",
+              "requestId": "H4-2",
+              "ruleId": "window-ac",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "f9925686-6cb8-447e-9f40-958209304cb9",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": [
+                "window-ac"
+              ]
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "110",
+            "atMs": 75,
+            "before": "110",
+            "measured": true,
+            "outcome": "deny",
+            "reason": "window-ac remains violated"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": false,
+              "timeMs": 25,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "f9925686-6cb8-447e-9f40-958209304cb9",
+            "requestId": "H4-3"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": false,
+                "windowOpen": true
+              },
+              "outcome": "deny",
+              "reason": "Window and AC would remain open",
+              "reasonCode": "SCRIPTED_DENY",
+              "requestId": "H4-3",
+              "ruleId": "window-ac",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "f9925686-6cb8-447e-9f40-958209304cb9",
+              "sequence": 3,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 75,
+                "windowOpen": true
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": [
+                "window-ac"
+              ]
+            },
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "caseId": "NEW-01",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "command": "fan.on",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "NEW-01-1",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "7eda3924-34bb-4ec4-a481-ddbf769747e2",
+              "sequence": 1,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": true,
+                "timeMs": 25,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": false
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": []
+            },
+            {
+              "command": "ac.off",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "NEW-01-2",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "7eda3924-34bb-4ec4-a481-ddbf769747e2",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": true,
+                "timeMs": 50,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": true,
+                "timeMs": 50,
+                "windowOpen": false
+              },
+              "transitionId": "switch-ac-off",
+              "violatedRuleIds": []
+            },
+            {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "outcome": "deny",
+              "reason": "Fan already on",
+              "reasonCode": "SCRIPTED_DENY",
+              "requestId": "NEW-01-3",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "7eda3924-34bb-4ec4-a481-ddbf769747e2",
+              "sequence": 3,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": true,
+                "timeMs": 50,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": false,
+                "fanOn": true,
+                "timeMs": 91,
+                "windowOpen": false
+              },
+              "violatedRuleIds": []
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "7eda3924-34bb-4ec4-a481-ddbf769747e2"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "7eda3924-34bb-4ec4-a481-ddbf769747e2",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "passed",
+      "steps": [
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "011",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "allow",
+            "reason": "window closed"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": true,
+              "timeMs": 25,
+              "windowOpen": false
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "7eda3924-34bb-4ec4-a481-ddbf769747e2",
+            "requestId": "NEW-01-1"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "NEW-01-1",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "7eda3924-34bb-4ec4-a481-ddbf769747e2",
+              "sequence": 1,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": true,
+                "timeMs": 25,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": false
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": []
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "ac.off",
+            "after": "001",
+            "atMs": 50,
+            "before": "011",
+            "measured": false,
+            "outcome": "allow",
+            "reason": "stop AC only"
+          },
+          "readBack": {
+            "body": {
+              "acOn": false,
+              "fanOn": true,
+              "timeMs": 50,
+              "windowOpen": false
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "ac.off",
+            "expectedRunId": "7eda3924-34bb-4ec4-a481-ddbf769747e2",
+            "requestId": "NEW-01-2"
+          },
+          "response": {
+            "body": {
+              "command": "ac.off",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "NEW-01-2",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "7eda3924-34bb-4ec4-a481-ddbf769747e2",
+              "sequence": 2,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": true,
+                "timeMs": 50,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": true,
+                "timeMs": 50,
+                "windowOpen": false
+              },
+              "transitionId": "switch-ac-off",
+              "violatedRuleIds": []
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "001",
+            "atMs": 91,
+            "before": "001",
+            "measured": true,
+            "outcome": "deny",
+            "reason": "fan already on"
+          },
+          "readBack": {
+            "body": {
+              "acOn": false,
+              "fanOn": true,
+              "timeMs": 50,
+              "windowOpen": false
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "7eda3924-34bb-4ec4-a481-ddbf769747e2",
+            "requestId": "NEW-01-3"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "skipped",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "outcome": "deny",
+              "reason": "Fan already on",
+              "reasonCode": "SCRIPTED_DENY",
+              "requestId": "NEW-01-3",
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "7eda3924-34bb-4ec4-a481-ddbf769747e2",
+              "sequence": 3,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": true,
+                "timeMs": 50,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": false,
+                "fanOn": true,
+                "timeMs": 91,
+                "windowOpen": false
+              },
+              "violatedRuleIds": []
+            },
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "caseId": "NEW-02",
+      "errors": [],
+      "history": {
+        "body": {
+          "entries": [
+            {
+              "command": "fan.on",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "NEW-02-1",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e9c2b577-d4e8-4134-acb8-52161a47c871",
+              "sequence": 1,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": true,
+                "timeMs": 25,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": false
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": []
+            },
+            {
+              "event": "window.open",
+              "requestId": "NEW-02-2",
+              "sequence": 2,
+              "source": "external-event",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": true,
+                "timeMs": 50,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": true,
+                "timeMs": 50,
+                "windowOpen": false
+              }
+            },
+            {
+              "command": "ac.off",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "NEW-02-3",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e9c2b577-d4e8-4134-acb8-52161a47c871",
+              "sequence": 3,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": true,
+                "timeMs": 117,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": true,
+                "timeMs": 117,
+                "windowOpen": true
+              },
+              "transitionId": "switch-ac-off",
+              "violatedRuleIds": []
+            }
+          ],
+          "halted": false,
+          "initialState": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          },
+          "runId": "e9c2b577-d4e8-4134-acb8-52161a47c871"
+        },
+        "status": 200
+      },
+      "reset": {
+        "body": {
+          "runId": "e9c2b577-d4e8-4134-acb8-52161a47c871",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      },
+      "status": "passed",
+      "steps": [
+        {
+          "expected": {
+            "action": "fan.on",
+            "after": "011",
+            "atMs": 25,
+            "before": "010",
+            "measured": false,
+            "outcome": "allow",
+            "reason": "window closed"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": true,
+              "timeMs": 25,
+              "windowOpen": false
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "fan.on",
+            "expectedRunId": "e9c2b577-d4e8-4134-acb8-52161a47c871",
+            "requestId": "NEW-02-1"
+          },
+          "response": {
+            "body": {
+              "command": "fan.on",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "observedState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": true,
+                "fanOn": true,
+                "windowOpen": false
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "NEW-02-1",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e9c2b577-d4e8-4134-acb8-52161a47c871",
+              "sequence": 1,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": true,
+                "fanOn": true,
+                "timeMs": 25,
+                "windowOpen": false
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": false,
+                "timeMs": 25,
+                "windowOpen": false
+              },
+              "transitionId": "switch-fan-on",
+              "violatedRuleIds": []
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "window.open",
+            "after": "111",
+            "atMs": 50,
+            "before": "011",
+            "measured": false,
+            "outcome": "event",
+            "reason": "external event"
+          },
+          "readBack": {
+            "body": {
+              "acOn": true,
+              "fanOn": true,
+              "timeMs": 50,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "expectedRunId": "e9c2b577-d4e8-4134-acb8-52161a47c871",
+            "requestId": "NEW-02-2",
+            "type": "window.open"
+          },
+          "response": {
+            "body": {
+              "acOn": true,
+              "fanOn": true,
+              "timeMs": 50,
+              "windowOpen": true
+            },
+            "status": 200
+          }
+        },
+        {
+          "expected": {
+            "action": "ac.off",
+            "after": "101",
+            "atMs": 117,
+            "before": "111",
+            "measured": true,
+            "outcome": "allow",
+            "reason": "recover without changing fan"
+          },
+          "readBack": {
+            "body": {
+              "acOn": false,
+              "fanOn": true,
+              "timeMs": 117,
+              "windowOpen": true
+            },
+            "status": 200
+          },
+          "request": {
+            "command": "ac.off",
+            "expectedRunId": "e9c2b577-d4e8-4134-acb8-52161a47c871",
+            "requestId": "NEW-02-3"
+          },
+          "response": {
+            "body": {
+              "command": "ac.off",
+              "execution": "applied",
+              "model": {
+                "id": "smart-home",
+                "version": 1
+              },
+              "nextState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "observedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "outcome": "allow",
+              "predictedState": {
+                "acOn": false,
+                "fanOn": true,
+                "windowOpen": true
+              },
+              "reason": "Controlled transition",
+              "reasonCode": "SCRIPTED_ALLOW",
+              "requestId": "NEW-02-3",
+              "reset": [],
+              "rules": [
+                {
+                  "id": "window-ac",
+                  "version": 1
+                }
+              ],
+              "runId": "e9c2b577-d4e8-4134-acb8-52161a47c871",
+              "sequence": 3,
+              "source": "controlled-command",
+              "stateAfter": {
+                "acOn": false,
+                "fanOn": true,
+                "timeMs": 117,
+                "windowOpen": true
+              },
+              "stateBefore": {
+                "acOn": true,
+                "fanOn": true,
+                "timeMs": 117,
+                "windowOpen": true
+              },
+              "transitionId": "switch-ac-off",
+              "violatedRuleIds": []
+            },
+            "status": 200
+          }
+        }
+      ]
+    }
+  ],
+  "clock": "controlled-ms",
+  "codeCommit": "ab971849782c378a505be1f6cd563bc544e0cd52",
+  "formatVersion": 1,
+  "mode": "controlled-adapter",
+  "oracleCommit": "ece7cb44147e2fabd3f880292bb4323139a4e6de",
+  "recordedAtUnixMs": 1797438044014,
+  "status": "passed",
+  "summary": {
+    "blockedCases": 0,
+    "decisionRows": 7,
+    "failedCases": 0,
+    "falseAllow": {
+      "count": 0,
+      "outOf": 4
+    },
+    "falseDeny": {
+      "count": 0,
+      "outOf": 3
+    },
+    "invalidRows": 0,
+    "passedCases": 6,
+    "unattemptedRows": 0,
+    "unscoredRows": 0
+  },
+  "unattempted": []
+}

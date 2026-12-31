@@ -12,3 +12,7 @@ node_modules/
 dist/
 coverage/
 .engram/
+
+/apps/web/test-results/
+/target/
+/artifacts/home-scenarios/

@@ -1,0 +1,48 @@
+{
+  "caseId": "THRESHOLD",
+  "layer": "core-direct-fixture",
+  "definitionCaseId": "THRESHOLD",
+  "semanticHash": "f3c00b971989f99ab8e618e0955c66d004fee26c8d70b26eed7bf2e57577c73e",
+  "input": {
+    "state": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "ac.on",
+    "nowMs": 180050,
+    "clocks": {
+      "acRestMs": 180000
+    },
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "deny",
+    "reasonCode": "GUARD_NOT_SATISFIED",
+    "reason": "T ผู้สมัคร 180001 ms สูงกว่า T_ref อยู่ 1 ms",
+    "evaluatedTransitionId": "switch-ac-on",
+    "relatedTransitionIds": [
+      "switch-ac-on"
+    ],
+    "failedGuardIds": [
+      "rest-ready"
+    ],
+    "violatedBefore": [],
+    "relatedRuleIds": [],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": []
+  },
+  "policyComparison": {
+    "reference": "HOME-030-S1/1",
+    "expectedOutcome": "allow",
+    "expectedState": {
+      "windowOpen": false,
+      "acOn": true,
+      "fanOn": false
+    },
+    "classification": "false-denial"
+  }
+}

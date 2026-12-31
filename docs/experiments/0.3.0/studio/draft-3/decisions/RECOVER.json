@@ -1,0 +1,54 @@
+{
+  "contract": "0.3.0-studio-draft.3",
+  "layer": "studio-decision-fixture",
+  "caseId": "RECOVER",
+  "definitionCaseId": "BASE",
+  "model": {
+    "id": "smart-home",
+    "revision": 1,
+    "semanticHash": "e623087f6a8bacbd0f15bb96060b07dbeb70f44b7bfec7e14ab0d0864d4c133d"
+  },
+  "rules": [
+    {
+      "id": "window-ac",
+      "revision": 1
+    }
+  ],
+  "input": {
+    "stateBefore": {
+      "windowOpen": true,
+      "acOn": true,
+      "fanOn": false
+    },
+    "command": "ac.off",
+    "evaluatedAt": 47,
+    "clocks": {}
+  },
+  "expectedDecision": {
+    "outcome": "allow",
+    "reasonCode": "RECOVERY_ALLOWED",
+    "reason": "ปิดแอร์แล้วแก้ window-ac ครบในก้าวเดียว",
+    "evaluatedTransitionId": "switch-ac-off",
+    "relatedTransitionIds": [
+      "switch-ac-off"
+    ],
+    "failedGuardIds": [],
+    "violatedBefore": [
+      "window-ac"
+    ],
+    "relatedRuleIds": [
+      "window-ac"
+    ],
+    "candidateViolations": [],
+    "predictedState": {
+      "windowOpen": true,
+      "acOn": false,
+      "fanOn": false
+    },
+    "proposedReset": [
+      "acRestMs"
+    ],
+    "diagnostic": null
+  },
+  "policyComparison": null
+}

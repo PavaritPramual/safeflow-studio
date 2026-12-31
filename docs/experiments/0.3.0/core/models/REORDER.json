@@ -1,0 +1,172 @@
+{
+  "definition": {
+    "activeRuleIds": [
+      "window-ac"
+    ],
+    "rules": [
+      {
+        "id": "window-ac",
+        "revision": 1,
+        "forbidden": {
+          "windowOpen": true,
+          "acOn": true
+        }
+      }
+    ],
+    "transitions": [
+      {
+        "id": "switch-ac-on",
+        "event": "ac.on",
+        "sourceId": "ac-off",
+        "targetId": "ac-on",
+        "guard": [
+          {
+            "id": "rest-ready",
+            "op": "clockAtLeast",
+            "clockId": "acRestMs",
+            "minMs": 180000
+          },
+          {
+            "id": "w-closed",
+            "op": "equals",
+            "field": "windowOpen",
+            "value": false
+          }
+        ],
+        "update": {
+          "acOn": true
+        },
+        "reset": []
+      },
+      {
+        "id": "switch-fan-on",
+        "event": "fan.on",
+        "sourceId": "fan-off",
+        "targetId": "fan-on",
+        "guard": [],
+        "update": {
+          "fanOn": true
+        },
+        "reset": []
+      },
+      {
+        "id": "switch-ac-off",
+        "event": "ac.off",
+        "sourceId": "ac-on",
+        "targetId": "ac-off",
+        "guard": [],
+        "update": {
+          "acOn": false
+        },
+        "reset": [
+          "acRestMs"
+        ]
+      }
+    ],
+    "clocks": [
+      {
+        "id": "acRestMs",
+        "initialHistory": false
+      }
+    ],
+    "bindings": [
+      {
+        "id": "ac.on",
+        "kind": "command",
+        "deviceId": "ac",
+        "field": "acOn",
+        "value": true
+      },
+      {
+        "id": "fan.on",
+        "kind": "command",
+        "deviceId": "fan",
+        "field": "fanOn",
+        "value": true
+      },
+      {
+        "id": "ac.off",
+        "kind": "command",
+        "deviceId": "ac",
+        "field": "acOn",
+        "value": false
+      },
+      {
+        "id": "window.close",
+        "kind": "external",
+        "deviceId": "window",
+        "field": "windowOpen",
+        "value": false
+      },
+      {
+        "id": "window.open",
+        "kind": "external",
+        "deviceId": "window",
+        "field": "windowOpen",
+        "value": true
+      }
+    ],
+    "locations": [
+      {
+        "id": "window-closed",
+        "field": "windowOpen",
+        "value": false
+      },
+      {
+        "id": "window-open",
+        "field": "windowOpen",
+        "value": true
+      },
+      {
+        "id": "ac-off",
+        "field": "acOn",
+        "value": false
+      },
+      {
+        "id": "ac-on",
+        "field": "acOn",
+        "value": true
+      },
+      {
+        "id": "fan-off",
+        "field": "fanOn",
+        "value": false
+      },
+      {
+        "id": "fan-on",
+        "field": "fanOn",
+        "value": true
+      }
+    ],
+    "initial": {
+      "windowOpen": false,
+      "acOn": true,
+      "fanOn": false
+    },
+    "decisionOrder": [
+      "integrity",
+      "source",
+      "boolean",
+      "history",
+      "clock",
+      "postState"
+    ],
+    "timeUnit": "ms",
+    "model": {
+      "id": "smart-home",
+      "revision": 2
+    },
+    "profile": "home-timed-fixture",
+    "schemaVersion": "safeflow.model/0.3-draft.1"
+  },
+  "layout": {
+    "ac-on": {
+      "x": 40,
+      "y": 120
+    },
+    "fan-on": {
+      "x": 80,
+      "y": 200
+    }
+  }
+}

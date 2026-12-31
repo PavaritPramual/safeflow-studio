@@ -1,0 +1,213 @@
+{
+  "caseId": "V1-H1",
+  "contract": "0.2.0",
+  "provenance": "archived H1 controlled-core, runId normalized to R0; token rejection derived from ResetRequest",
+  "exchanges": [
+    {
+      "id": "start",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/reset",
+        "body": {
+          "requireRequestIds": true
+        }
+      },
+      "expectedResponse": {
+        "body": {
+          "runId": "R0",
+          "state": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 0,
+            "windowOpen": false
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "id": "open",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/events",
+        "body": {
+          "expectedRunId": "R0",
+          "requestId": "H1-1",
+          "type": "window.open"
+        }
+      },
+      "expectedResponse": {
+        "body": {
+          "acOn": true,
+          "fanOn": false,
+          "timeMs": 25,
+          "windowOpen": true
+        },
+        "status": 200
+      },
+      "fixtureTimeMs": 25
+    },
+    {
+      "id": "off",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/commands",
+        "body": {
+          "command": "ac.off",
+          "expectedRunId": "R0",
+          "requestId": "H1-2"
+        }
+      },
+      "expectedResponse": {
+        "body": {
+          "command": "ac.off",
+          "execution": "applied",
+          "model": {
+            "id": "smart-home",
+            "version": 1
+          },
+          "nextState": {"acOn": false, "fanOn": false, "windowOpen": true},
+          "observedState": {"acOn": false, "fanOn": false, "windowOpen": true},
+          "outcome": "allow",
+          "predictedState": {"acOn": false, "fanOn": false, "windowOpen": true},
+          "reason": "Turning off the AC restores the window-AC rule.",
+          "reasonCode": "RECOVERY_ALLOWED",
+          "requestId": "H1-2",
+          "reset": ["acRestMs"],
+          "ruleId": "window-ac",
+          "rules": [
+            {
+              "id": "window-ac",
+              "version": 1
+            }
+          ],
+          "runId": "R0",
+          "sequence": 2,
+          "source": "controlled-command",
+          "stateAfter": {
+            "acOn": false,
+            "fanOn": false,
+            "timeMs": 50,
+            "windowOpen": true
+          },
+          "stateBefore": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 50,
+            "windowOpen": true
+          },
+          "transitionId": "switch-ac-off",
+          "violatedRuleIds": ["window-ac"]
+        },
+        "status": 200
+      },
+      "fixtureTimeMs": 50
+    },
+    {
+      "id": "read",
+      "input": {
+        "method": "GET",
+        "path": "/api/v1/home/state"
+      },
+      "expectedResponse": {
+        "body": {
+          "acOn": false,
+          "fanOn": false,
+          "timeMs": 50,
+          "windowOpen": true
+        },
+        "status": 200
+      }
+    },
+    {
+      "id": "unsupported",
+      "input": {
+        "method": "POST",
+        "path": "/api/v1/home/reset",
+        "body": {
+          "expectedRunId": "R0",
+          "resetToken": "Z1",
+          "requireRequestIds": true
+        }
+      },
+      "expectedResponse": {
+        "status": 400,
+        "body": {
+          "message": "Invalid JSON request."
+        }
+      }
+    }
+  ],
+  "expectedHistory": {
+    "R0": {
+      "entries": [
+        {
+          "event": "window.open",
+          "requestId": "H1-1",
+          "sequence": 1,
+          "source": "external-event",
+          "stateAfter": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 25,
+            "windowOpen": true
+          },
+          "stateBefore": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 25,
+            "windowOpen": false
+          }
+        },
+        {
+          "command": "ac.off",
+          "execution": "applied",
+          "model": {
+            "id": "smart-home",
+            "version": 1
+          },
+          "nextState": {"acOn": false, "fanOn": false, "windowOpen": true},
+          "observedState": {"acOn": false, "fanOn": false, "windowOpen": true},
+          "outcome": "allow",
+          "predictedState": {"acOn": false, "fanOn": false, "windowOpen": true},
+          "reason": "Turning off the AC restores the window-AC rule.",
+          "reasonCode": "RECOVERY_ALLOWED",
+          "requestId": "H1-2",
+          "reset": ["acRestMs"],
+          "ruleId": "window-ac",
+          "rules": [
+            {
+              "id": "window-ac",
+              "version": 1
+            }
+          ],
+          "runId": "R0",
+          "sequence": 2,
+          "source": "controlled-command",
+          "stateAfter": {
+            "acOn": false,
+            "fanOn": false,
+            "timeMs": 50,
+            "windowOpen": true
+          },
+          "stateBefore": {
+            "acOn": true,
+            "fanOn": false,
+            "timeMs": 50,
+            "windowOpen": true
+          },
+          "transitionId": "switch-ac-off",
+          "violatedRuleIds": ["window-ac"]
+        }
+      ],
+      "halted": false,
+      "initialState": {
+        "acOn": true,
+        "fanOn": false,
+        "timeMs": 0,
+        "windowOpen": false
+      },
+      "runId": "R0"
+    }
+  }
+}

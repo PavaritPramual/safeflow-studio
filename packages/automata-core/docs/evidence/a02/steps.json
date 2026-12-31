@@ -1,0 +1,22 @@
+[
+  {
+    "sequence": 1,
+    "evaluatedAt": 12,
+    "stateBefore": {"windowOpen": false, "acOn": true, "fanOn": false},
+    "stateAfter": {"windowOpen": true, "acOn": true, "fanOn": false},
+    "action": {"kind": "event", "event": "window.open"}
+  },
+  {
+    "sequence": 2,
+    "evaluatedAt": 47,
+    "stateBefore": {"windowOpen": true, "acOn": true, "fanOn": false},
+    "stateAfter": {"windowOpen": true, "acOn": false, "fanOn": false},
+    "action": {
+      "kind": "command",
+      "command": "ac.off",
+      "outcome": "allow",
+      "execution": "applied",
+      "attemptCount": 1
+    }
+  }
+]

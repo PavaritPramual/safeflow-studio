@@ -1,0 +1,11 @@
+[package]
+name = "automata-core"
+version = "0.2.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_path_to_error = "0.1"
+sha2 = "0.10"

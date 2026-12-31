@@ -9,3 +9,7 @@
 **/dist
 **/coverage
 **/*.log
+
+**/target
+**/artifacts
+**/test-results

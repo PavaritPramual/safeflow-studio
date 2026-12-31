@@ -1,0 +1,8 @@
+case,step,controlled_ms,before,action,expected,observed_after,execution,Core_reason,Studio_Core,Studio_HTTP,Native_Core,Native_HTTP,Docker_Core,Docker_HTTP
+H1,2,50,110,ac.off,allow,100,applied,RECOVERY_ALLOWED,allow,allow,allow,allow,allow,allow
+H2,2,50,110,fan.on,deny,110,skipped,POST_STATE_VIOLATION,deny,deny,deny,deny,deny,deny
+H3,3,75,100,fan.on,allow,101,applied,TRANSITION_ALLOWED,allow,allow,allow,allow,allow,allow
+H4,2,50,110,fan.on,deny,110,skipped,POST_STATE_VIOLATION,deny,deny,deny,deny,deny,deny
+H4,3,75,110,fan.on,deny,110,skipped,POST_STATE_VIOLATION,deny,deny,deny,deny,deny,deny
+NEW-01,3,91,001,fan.on,deny,001,skipped,NO_ENABLED_TRANSITION,deny,deny,deny,deny,deny,deny
+NEW-02,3,117,111,ac.off,allow,101,applied,RECOVERY_ALLOWED,allow,allow,allow,allow,allow,allow

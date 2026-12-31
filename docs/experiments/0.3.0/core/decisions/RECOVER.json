@@ -1,0 +1,44 @@
+{
+  "caseId": "RECOVER",
+  "layer": "core-direct-fixture",
+  "definitionCaseId": "BASE",
+  "semanticHash": "e623087f6a8bacbd0f15bb96060b07dbeb70f44b7bfec7e14ab0d0864d4c133d",
+  "input": {
+    "state": {
+      "windowOpen": true,
+      "acOn": true,
+      "fanOn": false
+    },
+    "command": "ac.off",
+    "nowMs": 47,
+    "clocks": {},
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "allow",
+    "reasonCode": "RECOVERY_ALLOWED",
+    "reason": "ปิดแอร์แล้วแก้ window-ac ครบในก้าวเดียว",
+    "evaluatedTransitionId": "switch-ac-off",
+    "relatedTransitionIds": [
+      "switch-ac-off"
+    ],
+    "failedGuardIds": [],
+    "violatedBefore": [
+      "window-ac"
+    ],
+    "relatedRuleIds": [
+      "window-ac"
+    ],
+    "candidateViolations": [],
+    "predictedState": {
+      "windowOpen": true,
+      "acOn": false,
+      "fanOn": false
+    },
+    "proposedReset": [
+      "acRestMs"
+    ]
+  }
+}

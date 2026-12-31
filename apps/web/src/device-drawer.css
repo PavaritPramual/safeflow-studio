@@ -1,0 +1,282 @@
+.device-drawer {
+  width: min(100vw, 524px);
+  max-width: 100vw;
+  margin-left: auto;
+  overflow: hidden;
+  border-left: 1px solid var(--line);
+}
+.device-drawer form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+.device-drawer header,
+.device-drawer footer,
+.transition-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.device-drawer header,
+.device-drawer footer {
+  padding: 16px 24px;
+}
+.device-drawer h2 {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.device-drawer header button:last-child {
+  margin-left: auto;
+  margin-right: -8px;
+}
+.device-drawer header svg {
+  width: 21px;
+  height: 21px;
+}
+.device-drawer footer {
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.device-drawer footer button {
+  font-size: 14px;
+  padding: 7px 14px;
+}
+.device-drawer footer p {
+  width: 100%;
+  margin: 0;
+}
+.drawer-content {
+  min-width: 0;
+  overflow: auto;
+  padding: 8px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.drawer-content > * {
+  flex: none;
+}
+.drawer-content fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.drawer-content legend,
+.drawer-content label,
+.drawer-content h3 {
+  padding: 0;
+  font-weight: 600;
+  font-size: 15px;
+}
+.drawer-content legend {
+  margin-bottom: 10px;
+}
+.drawer-content label {
+  display: grid;
+  gap: 6px;
+}
+.drawer-content input,
+.drawer-content select {
+  font-size: 14px;
+  font-weight: 400;
+  width: 100%;
+  height: 36px;
+}
+.drawer-content p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 14px;
+}
+.device-options,
+.device-icons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.device-icons {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.device-icons button {
+  padding: 7px 0;
+}
+.device-icons svg {
+  width: 24px;
+  height: 24px;
+}
+.device-options button {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  min-height: 94px;
+  gap: 6px;
+  padding: 10px 4px;
+  overflow-wrap: anywhere;
+}
+.device-options .device-icon {
+  width: 38px;
+  height: 38px;
+  stroke-width: 1.5;
+}
+.tile .lucide.device-icon,
+.device-options .lucide.device-icon {
+  stroke-width: 1;
+}
+.type-edge input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.device-options button[aria-pressed='true'],
+.device-icons button[aria-pressed='true'] {
+  background: var(--hover);
+  border-color: var(--fg);
+  box-shadow: inset 0 0 0 .5px var(--fg);
+}
+.device-icons button[aria-pressed='true'] {
+  border-bottom-width: 3px;
+}
+.type-tick {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--bg);
+  padding: 3px;
+  stroke-width: 2.8;
+}
+.device-options + .create-type {
+  margin: 10px 0 0 -8px;
+  font-size: 14px;
+}
+.drawer-content fieldset:has(.device-options),
+.drawer-content .state-options {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 15px;
+}
+.device-commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  min-width: 0;
+}
+.device-commands code,
+.state-options small {
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: var(--hover);
+}
+.device-id,
+.type-edge input {
+  font-family: 'Geist Mono Variable', monospace;
+}
+.state-options > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.state-options input[type='radio'] {
+  margin: 0 3px;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--fg);
+}
+.state-options input:not([type='radio']) {
+  max-width: calc(100% - 110px);
+}
+.transition-heading {
+  justify-content: space-between;
+}
+.type-edge {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) 32px;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.type-edge select,
+.type-edge input {
+  padding-inline: 7px;
+  font-size: 13px;
+}
+.tile > div {
+  min-width: 0;
+  overflow: hidden;
+}
+.tile strong, .tile .device-state {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.tile strong {
+  display: block;
+}
+.draft-row strong,
+.details h2,
+.state-key h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.draft-row select {
+  margin-left: auto;
+  max-width: 48%;
+}
+.details .device-commands {
+  margin-top: 0;
+  justify-content: end;
+}
+.device-transitions {
+  margin-top: 24px;
+  overflow-wrap: anywhere;
+}
+.device-transitions div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.device-transitions span {
+  text-align: right;
+}
+.device-transitions p {
+  color: var(--muted);
+  margin-top: 12px;
+  font-size: 13px;
+}
+@media (max-width: 540px) {
+  .device-drawer header, .device-drawer footer, .drawer-content {
+    padding-inline: 16px;
+  }
+  .device-drawer h2 {
+    font-size: 20px;
+  }
+  .device-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .device-icons {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .device-options button {
+    min-height: 76px;
+  }
+  .type-edge {
+    gap: 4px;
+  }
+  .dashboard > .home-header:has(.add-device) h1 {
+    flex-basis: 100%;
+    margin-bottom: 4px;
+  }
+  .dashboard > .home-header .add-device {
+    margin-right: auto;
+  }
+}
