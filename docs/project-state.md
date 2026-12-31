@@ -1,14 +1,14 @@
 # สถานะโครงงานสำหรับทีม
 
-30 ธันวาคม 2569 · [แผน v1.6](implementation-plan.md#milestones) · [Shared Contract](core-contract.md) · [Test Plan](test-plan.md#matrix)
+31 ธันวาคม 2569 · [แผน v1.6](implementation-plan.md#milestones) · [Shared Contract](core-contract.md) · [Test Plan](test-plan.md#matrix)
 
-## 0.3.0 · ตรวจร่วม J3
+## 0.3.0 · ปิด J3 และรับรุ่นบน dev
 
-รวม J3.1–J3.7 ใน [#36](https://github.com/PavaritPramual/safeflow-studio/pull/36) และเตรียมชุดทวนใน [#37](https://github.com/PavaritPramual/safeflow-studio/pull/37) แล้ว ตรวจ A02 จาก [#38](https://github.com/PavaritPramual/safeflow-studio/pull/38) กับ Studio `f71c5e1` ในเครื่อง ดู [ผล S2 และวิธีทวน S4](experiments/0.3.0/J3-studio-readiness.md) เหลือยืนยัน S4 และทวน J3.9 บน commit ที่รวมงานก่อนรับรุ่น
+[บันทึกตรวจรับ](acceptance-0.3.0.md) อ้างฐาน `ba983ef` หลังรวม [#38](https://github.com/PavaritPramual/safeflow-studio/pull/38) และ [#39](https://github.com/PavaritPramual/safeflow-studio/pull/39) ตรวจ A02 ผ่านในขอบเขต pilot ทั้งสองฝ่ายยืนยัน [ขอบเขต S4](acceptance-0.3.0.md#s4) ผ่าน [#40](https://github.com/PavaritPramual/safeflow-studio/pull/40) ใช้สอง IP บนเครื่องเดียวเฉพาะ 0.3.0 เหลือ [การทวนข้ามเครื่องจริง](experiments/0.3.0/J3-studio-readiness.md) เป็นงานติดตามแยก ขั้นถัดไปคือ [0.4.0](test-plan.md#verify)
 
 [ผลติดตาม J3.5–J3.7](experiments/0.3.0/J3-studio-followup.md) แก้ A01/A04 และข้อมูลจำลอง A03 จาก [ผลตรวจอิสระ](experiments/0.3.0/J3-independent-review.md) แล้ว เพิ่มการตรวจ R14 ถาวรและทดสอบ S4 ด้วยสองลูกข่ายบน Docker host เดียว
 
-ปิด [J2 สำหรับตัวอย่างออฟไลน์](experiments/0.3.0/J2-acceptance.md) ผ่าน [#33](https://github.com/PavaritPramual/safeflow-studio/pull/33) หลังรวม Core และ Studio แล้ว ดู [ผลตรวจระยะแรกของ Studio](experiments/0.3.0/J3-studio.md) และงานค้างก่อนรับรุ่น
+ปิด [J2 สำหรับตัวอย่างออฟไลน์](experiments/0.3.0/J2-acceptance.md) ผ่าน [#33](https://github.com/PavaritPramual/safeflow-studio/pull/33) หลังรวม Core และ Studio แล้ว ดู [ผลตรวจระยะแรกของ Studio](experiments/0.3.0/J3-studio.md) และ [รายงาน J3.9 ฝั่ง Core](experiments/0.3.0/J3.9-core-review.md)
 
 <a id="v16"></a>
 
@@ -35,7 +35,7 @@ Teeramet รับรองครบ 18 รายการในข้อคว�
 
 SHA-256 ของ 06 ตรงกับที่ยืนยันใน 08 คือ `35A8A2E882381155F5AE206A2C70BC241937A02A71788E732A47A051442D0738`
 
-## ฐานสำหรับทำซ้ำ
+## ฐาน 0.2.0 สำหรับทำซ้ำ
 
 | ส่วน | หลักฐาน | ข้อจำกัด |
 |---|---|---|

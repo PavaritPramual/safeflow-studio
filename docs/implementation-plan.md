@@ -4,7 +4,7 @@
 
 [Shared Contract](core-contract.md) · [Test Plan](test-plan.md#matrix) · [ฐาน 0.2.0](acceptance-0.2.0.md) · [สถานะทีม](project-state.md)
 
-**สถานะปัจจุบัน** Pavarit และ Teeramet รับรอง v1.6 จาก RC4 แล้ว ใช้ [P* v1.0 ในขอบเขตชุดทบทวนร่วม](project-state.md#j1) ปิด [J2](experiments/0.3.0/J2-acceptance.md) และอยู่ระหว่าง [J3](project-state.md) v1.6 เป็นเลขแผน ส่วน 0.3.0–1.0.0 เป็นรุ่นซอฟต์แวร์ การเปิดใช้กฎยังต้องผ่านเกณฑ์ของแต่ละรุ่น
+**สถานะปัจจุบัน** Pavarit และ Teeramet รับรอง v1.6 จาก RC4 แล้ว ใช้ [P* v1.0 ในขอบเขตชุดทบทวนร่วม](project-state.md#j1) ปิด [J2](experiments/0.3.0/J2-acceptance.md) และ [J3 พร้อมรับรุ่น 0.3.0](acceptance-0.3.0.md) แล้ว ขั้นถัดไปคือ [0.4.0](test-plan.md#verify) v1.6 เป็นเลขแผน ส่วน 0.3.0–1.0.0 เป็นรุ่นซอฟต์แวร์ การเปิดใช้กฎยังต้องผ่านเกณฑ์ของแต่ละรุ่น
 
 ### สิ่งที่เปลี่ยนจาก v1.5
 
