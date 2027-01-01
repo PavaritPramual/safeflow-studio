@@ -1,5 +1,6 @@
-//! Hand-authored expectations for P3. No requests to Core, the API or devices.
+//! Controlled replay uses the API scheduler. Expected policy outcomes remain independent.
 //! CE11 (late A after reset to B) lives with the HTTP tests.
+use safeflow_api::controlled::{self, Batch, Error, MAX_MS as SAFE_MS, Queue, Request, Retry};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -92,7 +93,222 @@ fn failed_exchanges_preserve_decision_readback_and_each_device_attempt() {
 }
 
 const T_REF: u64 = 180_000;
-const SAFE_MS: u64 = (1 << 53) - 1;
+
+fn groups(case: &str) -> Vec<Batch> {
+    let examples: Value = serde_json::from_str(include_str!(
+        "../../../docs/experiments/0.4.0/j1-examples.json"
+    ))
+    .unwrap();
+    serde_json::from_value(examples[case]["batches"].clone()).unwrap()
+}
+
+#[test]
+fn ce07_orders_only_new_batches_and_keeps_original_input_indices() {
+    let mut queue = Queue::new("J1-CE07".into());
+    for batch in groups("sameTime") {
+        queue.enqueue(batch).unwrap();
+    }
+    let mut visited = vec![];
+    while queue
+        .process_next(|sequence, at, input| {
+            let id = match &input.request {
+                Request::Event { request_id, .. } | Request::Command { request_id, .. } => {
+                    request_id
+                }
+            };
+            visited.push((sequence, at, input.input_index, id.clone()));
+        })
+        .is_some()
+    {}
+    assert_eq!(
+        visited,
+        [
+            (1, 50, 1, "K1".into()),
+            (2, 180050, 3, "K2".into()),
+            (3, 180050, 2, "K3".into()),
+        ]
+    );
+}
+
+#[test]
+fn controlled_retry_joins_pending_or_recovers_the_exact_reply_after_closure() {
+    let mut queue = Queue::new("J1-CE03".into());
+    let mut batches = groups("controlled");
+    let second = batches.pop().unwrap();
+    let input = second.inputs[0].clone();
+    queue.enqueue(batches.pop().unwrap()).unwrap();
+    queue.enqueue(second).unwrap();
+    assert_eq!(queue.lookup("G2", 180050, &input), Ok(Some(Retry::Pending)));
+    assert_eq!(queue.process_next(|seq, _, _| seq), Some(&1));
+    assert_eq!(queue.process_next(|seq, _, _| seq), Some(&2));
+    assert_eq!(
+        queue.lookup("G2", 180050, &input),
+        Ok(Some(Retry::Complete(&2)))
+    );
+    assert_eq!(queue.lookup("G2", 180051, &input), Err(Error::Conflict));
+    assert_eq!(queue.lookup("other", 180050, &input), Err(Error::Conflict));
+    let mut changed = input.clone();
+    changed.input_index += 1;
+    assert_eq!(queue.lookup("G2", 180050, &changed), Err(Error::Conflict));
+    let mut foreign = input.clone();
+    let Request::Command {
+        expected_run_id, ..
+    } = &mut foreign.request
+    else {
+        unreachable!()
+    };
+    *expected_run_id = "old".into();
+    assert_eq!(queue.lookup("G2", 180050, &foreign), Err(Error::StaleRun));
+    assert!(
+        queue
+            .process_next(|_, _, _| panic!("retry dispatched twice"))
+            .is_none()
+    );
+}
+
+#[test]
+fn batch_validation_is_atomic_and_rejects_closed_time_or_conflicting_requests() {
+    let mut queue = Queue::<()>::new("J1-CE07".into());
+    let mut batches = groups("sameTime");
+    let second = batches.pop().unwrap();
+    queue.enqueue(batches.pop().unwrap()).unwrap();
+    queue.process_next(|_, _, _| ());
+    let mut bad = groups("sameTime").pop().unwrap();
+    bad.closed = false;
+    assert_eq!(queue.enqueue(bad), Err(Error::Malformed));
+    let mut bad = groups("sameTime").pop().unwrap();
+    bad.inputs[1].input_index = 4;
+    assert_eq!(queue.enqueue(bad), Err(Error::Malformed));
+    let mut bad = groups("sameTime").pop().unwrap();
+    bad.inputs[1].request = bad.inputs[0].request.clone();
+    assert_eq!(queue.enqueue(bad), Err(Error::Conflict));
+    assert!(
+        queue
+            .process_next(|_, _, _| panic!("partial batch"))
+            .is_none()
+    );
+    queue.enqueue(second).unwrap();
+    let mut late = groups("sameTime").pop().unwrap();
+    let input = &mut late.inputs[0];
+    input.input_index = 4;
+    let Request::Command { request_id, .. } = &mut input.request else {
+        unreachable!()
+    };
+    *request_id = "K4".into();
+    assert_eq!(queue.lookup("G3", 180050, input), Err(Error::Late));
+    assert_eq!(queue.lookup("G3", 180049, input), Err(Error::Late));
+    assert_eq!(queue.lookup("G2", 180051, input), Err(Error::Late));
+    assert_eq!(
+        queue.lookup("G3", SAFE_MS + 1, input),
+        Err(Error::Malformed)
+    );
+    *input = controlled::Input {
+        input_index: 3,
+        request: Request::Command {
+            expected_run_id: "J1-CE07".into(),
+            request_id: "K2".into(),
+            command: controlled::Command::AcOff,
+        },
+    };
+    assert_eq!(queue.lookup("G2", 180050, input), Err(Error::Conflict));
+}
+
+#[test]
+fn repeated_batch_before_and_after_completion_never_creates_extra_steps() {
+    let mut queue = Queue::new("J1-CE07".into());
+    for _ in 0..2 {
+        for batch in groups("sameTime") {
+            queue.enqueue(batch).unwrap();
+        }
+    }
+    for expected in 1..=3 {
+        assert_eq!(queue.process_next(|seq, _, _| seq), Some(&expected));
+    }
+    for batch in groups("sameTime") {
+        queue.enqueue(batch).unwrap();
+    }
+    assert!(
+        queue
+            .process_next(|_, _, _| panic!("batch was applied twice"))
+            .is_none()
+    );
+}
+
+#[test]
+fn ce13_a_refuses_late_work_even_if_the_last_command_was_denied() {
+    let mut queue = Queue::new("run".into());
+    let batch = |index: usize, at: u64, operation: Value| {
+        let mut request = operation;
+        request["expectedRunId"] = json!("run");
+        request["requestId"] = json!(format!("K{index}"));
+        serde_json::from_value::<Batch>(json!({
+            "atMs":at, "groupId":format!("G{index}"), "closed":true,
+            "inputs":[{"inputIndex":index, "request":request}]
+        }))
+        .unwrap()
+    };
+    queue
+        .enqueue(batch(1, 65, json!({"type":"window.open"})))
+        .unwrap();
+    queue
+        .enqueue(batch(2, 165, json!({"command":"fan.on"})))
+        .unwrap();
+    queue.process_next(|_, _, _| "external");
+    // The policy decision is supplied here. The queue must retain the denial.
+    queue.process_next(|_, _, _| "deny");
+    let late = batch(3, 120, json!({"command":"ac.off"}));
+    assert_eq!(queue.enqueue(late), Err(Error::Late));
+    assert!(
+        queue
+            .process_next(|_, _, _| panic!("late dispatch"))
+            .is_none()
+    );
+    let denied = batch(2, 165, json!({"command":"fan.on"}));
+    assert_eq!(
+        queue.lookup("G2", 165, &denied.inputs[0]),
+        Ok(Some(Retry::Complete(&"deny")))
+    );
+    queue
+        .enqueue(batch(3, 166, json!({"command":"ac.off"})))
+        .unwrap();
+    assert_eq!(
+        queue.process_next(|seq, _, _| {
+            assert_eq!(seq, 3);
+            "ok"
+        }),
+        Some(&"ok")
+    );
+}
+
+#[test]
+fn boundary_retry_cannot_change_the_command_time_by_one_ms() {
+    let mut queue = Queue::<()>::new("J1-CE03".into());
+    let mut batch = groups("controlled").remove(0);
+    batch.at_ms = 179999;
+    let input = batch.inputs[0].clone();
+    queue.enqueue(batch).unwrap();
+    assert_eq!(queue.lookup("G1", 180000, &input), Err(Error::Conflict));
+}
+
+#[test]
+fn controlled_parser_rejects_fractional_time_and_mixed_or_forged_payloads() {
+    let mut batch = json!({"closed":true,"atMs":0,"groupId":"G","inputs":[{"inputIndex":1,
+        "request":{"expectedRunId":"r","requestId":"id","command":"ac.off"}}]});
+    for invalid in [json!(0.1), json!(-1), json!("50"), Value::Null] {
+        batch["atMs"] = invalid;
+        assert!(serde_json::from_value::<Batch>(batch.clone()).is_err());
+    }
+    batch["atMs"] = json!(0);
+    for (name, value) in [
+        ("type", json!("window.open")),
+        ("evaluatedAt", json!(50)),
+        ("groupId", json!("G")),
+    ] {
+        let mut malformed = batch.clone();
+        malformed["inputs"][0]["request"][name] = value;
+        assert!(serde_json::from_value::<Batch>(malformed).is_err());
+    }
+}
 
 // The compact fixture format is [sequence, ms, input, outcome, WAF after, elapsed before].
 // Within a run each sequence represents a distinct request. Idle is an observation only.
@@ -103,27 +319,8 @@ fn cases() -> BTreeMap<String, Vec<Row>> {
     serde_json::from_str(include_str!("fixtures/controlled-time.json")).unwrap()
 }
 
-fn replay_controlled(rows: &[Row], mut visit: impl FnMut(&Row)) -> Result<(), usize> {
-    let mut previous = 0;
-    let mut command_seen = false;
-    for (index, Row(seq, ms, input, ..)) in rows.iter().enumerate() {
-        if *seq != index + 1 || *ms > SAFE_MS || *ms < previous {
-            return Err(index);
-        }
-        if *ms != previous {
-            command_seen = false;
-        }
-        match input.as_str() {
-            "window.open" | "window.close" if !command_seen => (),
-            "ac.off" | "ac.on" | "fan.on" => command_seen = true,
-            "idle" => (),
-            _ => return Err(index),
-        }
-        previous = *ms;
-    }
-    // Deliberately no sorting. No callback is allowed until the entire input passes.
-    rows.iter().for_each(&mut visit);
-    Ok(())
+fn replay_controlled(rows: &[Row], visit: impl FnMut(&Row)) -> Result<(), usize> {
+    controlled::replay(rows, |row| (row.0, row.1, &row.2), visit)
 }
 
 #[test]

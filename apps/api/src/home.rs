@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub mod controlled;
 mod reset;
 mod timing;
 mod trace;
@@ -40,7 +41,7 @@ impl HomeState {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum WindowEvent {
     #[serde(rename = "window.open")]
     Open,

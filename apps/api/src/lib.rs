@@ -2,6 +2,9 @@ mod core_adapter;
 pub mod decision;
 mod home;
 
+// Offline experiment input only. No HTTP route accepts a controlled batch.
+pub use home::controlled;
+
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use axum::{
