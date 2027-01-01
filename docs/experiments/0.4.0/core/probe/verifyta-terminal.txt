@@ -1,0 +1,76 @@
+Options for the verification:
+  Generating some trace
+  Search order is breadth first
+  Using conservative space optimisation
+  Seed is 1798783970
+  State space representation uses minimal constraint systems with future testing
+  Using HashMap + Compress integers for discrete state storage
+
+Verifying formula 1 at boundary.q:1
+ -- Formula is satisfied.
+
+Verifying formula 2 at boundary.q:2
+ -- Formula is NOT satisfied.
+
+Verifying formula 3 at boundary.q:3
+ -- Formula is satisfied.
+ -- Showing witness trace:
+
+State:
+( P.Waiting )
+rest=0 sinceOpen=0
+
+Delay: 180000
+
+State:
+( P.Waiting )
+rest=180000 sinceOpen=180000
+
+Transition:
+  P.Waiting->P.Opened { rest >= 180000, tau, sinceOpen := 0 }
+
+State:
+( P.Opened )
+rest=180000 sinceOpen=0
+
+Verifying formula 4 at boundary.q:4
+ -- Formula is satisfied.
+ -- Showing witness trace:
+
+State:
+( P.Waiting )
+rest=0 sinceOpen=0
+
+Delay: 180001
+
+State:
+( P.Waiting )
+rest=180001 sinceOpen=180001
+
+Transition:
+  P.Waiting->P.Opened { rest >= 180000, tau, sinceOpen := 0 }
+
+State:
+( P.Opened )
+rest=180001 sinceOpen=0
+
+Verifying formula 5 at boundary.q:5
+ -- Formula is NOT satisfied.
+ -- Showing witness trace:
+
+State:
+( P.Waiting )
+rest=0 sinceOpen=0
+
+Delay: 180000
+
+State:
+( P.Waiting )
+rest=180000 sinceOpen=180000
+
+Transition:
+  P.Waiting->P.Opened { rest >= 180000, tau, sinceOpen := 0 }
+
+State:
+( P.Opened )
+rest=180000 sinceOpen=0
