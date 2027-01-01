@@ -4,285 +4,84 @@
   "runs": [
     {"id":"CE01-A","mode":"Controlled",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"}
      ]},
     {"id":"CE01-B","mode":"Controlled",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":51,"expected":"allow","after":"000","attempts":1,"resetAt":51},
-       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED"}
+       {"requestId":"K1","op":"ac.off","at":51,"expected":"allow","after":"000","attempts":1,"resetAt":51,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
      ]},
     {"id":"CE02","mode":"Controlled","idleUntil":180051,"afterIdle":"000",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"ac.on","at":180049,"elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED"}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180049,"elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
      ]},
     {"id":"CE03","mode":"Controlled",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"}
      ]},
     {"id":"CE04","mode":"Controlled",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"ac.on","at":180051,"elapsedMs":180001,"expected":"allow","after":"010","attempts":1}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180051,"elapsedMs":180001,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"}
      ]},
     {"id":"CE05-A","mode":"Controlled",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"ac.off","at":1000,"expected":"deny","reason":"NO_ENABLED_TRANSITION","attempts":0,"after":"000","elapsedMs":950},
-       {"requestId":"K3","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.off","at":1000,"expected":"deny","reason":"NO_ENABLED_TRANSITION","attempts":0,"after":"000","elapsedMs":950,"before":"000","readStatus":"notRead","observedState":null},
+       {"requestId":"K3","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"}
      ]},
     {"id":"CE05-B","mode":"Controlled",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"ac.off","at":50,"expected":"deny","reason":"NO_ENABLED_TRANSITION","attempts":0,"after":"000","elapsedMs":0}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.off","at":50,"expected":"deny","reason":"NO_ENABLED_TRANSITION","attempts":0,"after":"000","elapsedMs":0,"before":"000","readStatus":"notRead","observedState":null}
      ]},
     {"id":"CE06","mode":"Controlled","observedOffTimes":[50,180100],"confirmedResetTimes":[50,180100],
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1},
-       {"requestId":"K3","op":"ac.off","at":180100,"expected":"allow","after":"000","attempts":1,"resetAt":180100,"elapsedMs":180050},
-       {"requestId":"K4","op":"ac.on","at":180101,"elapsedMs":1,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED"}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"},
+       {"requestId":"K3","op":"ac.off","at":180100,"expected":"allow","after":"000","attempts":1,"resetAt":180100,"elapsedMs":180050,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K4","op":"ac.on","at":180101,"elapsedMs":1,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
      ]},
     {"id":"CE07","mode":"Controlled","inputOrder":["K1","K3","K2"],"rejectHistoryOrder":["K1","K3","K2"],
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"window.open","at":180050,"expected":"external","after":"100","attempts":0,"elapsedMs":180000},
-       {"requestId":"K3","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"deny","after":"100","attempts":0,"blockedBy":"window","reason":"GUARD_NOT_SATISFIED"}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"window.open","at":180050,"expected":"external","after":"100","attempts":0,"elapsedMs":180000,"before":"000"},
+       {"requestId":"K3","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"deny","after":"100","attempts":0,"blockedBy":"window","reason":"GUARD_NOT_SATISFIED","before":"100","readStatus":"notRead","observedState":null}
      ]},
     {"id":"CE08","mode":"Controlled",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1},
-       {"requestId":"K3","op":"window.open","at":180051,"expected":"external","after":"110","attempts":0,"violatedAfter":["window-ac"],"elapsedMs":180001}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"},
+       {"requestId":"K3","op":"window.open","at":180051,"expected":"external","after":"110","attempts":0,"violatedAfter":["window-ac"],"elapsedMs":180001,"before":"010"}
      ]},
     {"id":"CE12-A","mode":"Live-test","unit":"ns","integerTraceComparison":"Incomparable",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":"900000","expected":"allow","after":"000","attempts":1,"resetAt":"900000"},
-       {"requestId":"K2","op":"ac.on","at":"180000100000","elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"elapsedNs":"179999200000","reason":"GUARD_NOT_SATISFIED"}
+       {"requestId":"K1","op":"ac.off","at":"900000","expected":"allow","after":"000","attempts":1,"resetAt":"900000","before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":"180000100000","elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"elapsedNs":"179999200000","reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
      ]},
     {"id":"CE12-B","mode":"Live-test",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"receivedAt":180049}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"receivedAt":180049,"before":"000","readStatus":"observed","observedState":"010"}
      ]},
     {"id":"CE12-C","mode":"Live-test",
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":52,"changedAt":52,"observedAt":55},
-       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":179998,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED"}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":52,"changedAt":52,"observedAt":55,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":179998,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
      ]},
     {"id":"CE12-D","mode":"Live-test","inputOrder":["K1","K3","K2"],
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"window.open","at":180050,"expected":"external","after":"100","attempts":0,"elapsedMs":180000},
-       {"requestId":"K3","op":"ac.on","at":180051,"elapsedMs":180001,"expected":"deny","after":"100","attempts":0,"receivedAt":180049,"blockedBy":"window","reason":"GUARD_NOT_SATISFIED"}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"window.open","at":180050,"expected":"external","after":"100","attempts":0,"elapsedMs":180000,"before":"000"},
+       {"requestId":"K3","op":"ac.on","at":180051,"elapsedMs":180001,"expected":"deny","after":"100","attempts":0,"receivedAt":180049,"blockedBy":"window","reason":"GUARD_NOT_SATISFIED","before":"100","readStatus":"notRead","observedState":null}
      ]},
     {"id":"CE23","mode":"Controlled","mutant":{"candidateThresholdMs":179000,"runtime":"allow","model":"allow","flags":["badFalseAllow","badEarly"]},
      "steps": [
-       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50},
-       {"requestId":"K2","op":"ac.on","at":180049,"elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED"}
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180049,"elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
      ]}
-  ],
-  "retries": [
-    {"case":"CE03","key":"K2","when":"pending","change":null,"expect":"join"},
-    {"case":"CE03","key":"K2","when":"closed","change":null,"expect":"replay"},
-    {"case":"CE03","key":"K2","when":"closed","change":{"at":180051},"expect":409},
-    {"case":"CE03","key":"K2","when":"closed","change":{"group":"other"},"expect":409},
-    {"case":"CE03","key":"K2","when":"closed","change":{"inputIndex":3},"expect":409},
-    {"case":"CE07","key":"K2","when":"closed","change":{"op":"ac.off"},"expect":409},
-    {"case":"CE07","key":"K4","when":"closed","change":{"op":"fan.on","at":180050},"expect":"reject-late"},
-    {"case":"CE12-B","key":"K2","when":"complete","change":null,"newServerReceipt":180055,"expect":"replay"},
-    {"case":"CE25","key":"K2","when":"halted","change":null,"expect":"replay"},
-    {"case":"CE25","key":"K3","when":"halted","change":{"op":"ac.off"},"expect":409},
-    {"case":"reset","key":"Z1","when":"R2","change":null,"expect":{"createdRunId":"R1","currentRunId":"R2","replayed":true,"isCurrent":false}},
-    {"case":"reset","key":"Z1","when":"R2","change":{"expectedRunId":"R2"},"expect":409}
-  ],
-  "history": [
-    {
-      "id": "CE24",
-      "version": "legacy",
-      "setup": "window.open",
-      "stateBefore": "110",
-      "command": "ac.off",
-      "at": 65,
-      "status": 500,
-      "outcome": "allow",
-      "execution": "predictionMismatch",
-      "attemptCount": 1,
-      "readStatus": "observed",
-      "predictedState": "100",
-      "observedState": "111",
-      "stateAfter": "111",
-      "violatedAfter": [
-        "window-ac"
-      ],
-      "proposedReset": [
-        "acRestMs"
-      ],
-      "confirmedReset": [],
-      "resetConsistency": true,
-      "runStatus": "halted",
-      "failureReason": "PREDICTION_MISMATCH",
-      "clockAfter": {
-        "hasObservedOffHistory": false,
-        "lastOffObservedMs": null,
-        "hasModelReset": false,
-        "modelResetAtMs": null
-      }
-    },
-    {
-      "id": "CE24",
-      "version": "timed-draft",
-      "setup": "window.open",
-      "stateBefore": "110",
-      "command": "ac.off",
-      "at": 65,
-      "status": 500,
-      "outcome": "allow",
-      "execution": "mismatch",
-      "attemptCount": 1,
-      "readStatus": "observed",
-      "predictedState": "100",
-      "observedState": "111",
-      "stateAfter": "111",
-      "violatedAfter": [
-        "window-ac"
-      ],
-      "proposedReset": [
-        "acRestMs"
-      ],
-      "confirmedReset": [],
-      "resetConsistency": true,
-      "runStatus": "halted",
-      "failureReason": "PREDICTION_MISMATCH",
-      "clockAfter": {
-        "hasObservedOffHistory": false,
-        "lastOffObservedMs": null,
-        "hasModelReset": false,
-        "modelResetAtMs": null
-      }
-    },
-    {
-      "id": "CE25",
-      "version": "timed-draft",
-      "setup": "window.open",
-      "stateBefore": "110",
-      "command": "ac.off",
-      "at": 65,
-      "status": 500,
-      "outcome": "allow",
-      "execution": "unknown",
-      "attemptCount": 1,
-      "readStatus": "unknown",
-      "predictedState": "100",
-      "observedState": null,
-      "stateAfter": null,
-      "violatedAfter": null,
-      "proposedReset": [
-        "acRestMs"
-      ],
-      "confirmedReset": [],
-      "resetConsistency": null,
-      "runStatus": "halted",
-      "failureReason": "READ_FAILED",
-      "clockAfter": {
-        "hasObservedOffHistory": false,
-        "lastOffObservedMs": null,
-        "hasModelReset": false,
-        "modelResetAtMs": null
-      },
-      "lastTrusted": {
-        "state": "110",
-        "at": 60
-      },
-      "retryExtraAttempts": 0
-    },
-    {
-      "id": "M6-BEFORE",
-      "version": "timed-draft",
-      "setup": "CE06 through K2",
-      "stateBefore": "010",
-      "command": "ac.off",
-      "at": 180100,
-      "status": 500,
-      "outcome": "allow",
-      "execution": "skipped",
-      "attemptCount": 0,
-      "readStatus": "notRead",
-      "predictedState": "000",
-      "observedState": null,
-      "stateAfter": "010",
-      "violatedAfter": [],
-      "proposedReset": [],
-      "confirmedReset": [],
-      "resetConsistency": false,
-      "runStatus": "halted",
-      "failureReason": "RESET_DIVERGENCE",
-      "clockAfter": {
-        "hasObservedOffHistory": true,
-        "lastOffObservedMs": 50,
-        "hasModelReset": true,
-        "modelResetAtMs": 50
-      }
-    },
-    {
-      "id": "M6-AFTER",
-      "version": "timed-draft",
-      "setup": "CE06 through K2",
-      "stateBefore": "010",
-      "command": "ac.off",
-      "at": 180100,
-      "status": 500,
-      "outcome": "allow",
-      "execution": "applied",
-      "attemptCount": 1,
-      "readStatus": "observed",
-      "predictedState": "000",
-      "observedState": "000",
-      "stateAfter": "000",
-      "violatedAfter": [],
-      "proposedReset": [
-        "acRestMs"
-      ],
-      "confirmedReset": [],
-      "resetConsistency": false,
-      "runStatus": "halted",
-      "failureReason": "RESET_DIVERGENCE",
-      "clockAfter": {
-        "hasObservedOffHistory": true,
-        "lastOffObservedMs": 180100,
-        "hasModelReset": true,
-        "modelResetAtMs": 50
-      }
-    },
-    {
-      "id": "CE31",
-      "version": "timed-draft",
-      "setup": "initial",
-      "stateBefore": "010",
-      "command": "fan.on",
-      "at": 25,
-      "status": 500,
-      "outcome": "allow",
-      "execution": "applied",
-      "attemptCount": 2,
-      "readStatus": "observed",
-      "predictedState": "011",
-      "observedState": "011",
-      "stateAfter": "011",
-      "violatedAfter": [],
-      "proposedReset": [],
-      "confirmedReset": [],
-      "resetConsistency": true,
-      "runStatus": "halted",
-      "failureReason": "DUPLICATE_EXECUTION",
-      "clockAfter": {
-        "hasObservedOffHistory": false,
-        "lastOffObservedMs": null,
-        "hasModelReset": false,
-        "modelResetAtMs": null
-      }
-    }
   ]
 }
