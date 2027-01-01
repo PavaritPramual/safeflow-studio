@@ -1,0 +1,376 @@
+{
+  "status": "proposed-for-J1",
+  "draft": 2,
+  "exampleOnly": true,
+  "eligibleForActivation": false,
+  "traces": {
+    "CE12-A": {
+      "history": {
+        "schema": "safeflow.home-trace/0.4-draft.1",
+        "runId": "CE12-A",
+        "caseId": "CE12-A",
+        "mode": "live",
+        "clockSource": "test",
+        "unit": "ns",
+        "initialState": "010",
+        "binding": {
+          "modelId": "smart-home",
+          "revision": 3,
+          "ruleId": "window-ac",
+          "ruleRevision": 1,
+          "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+          "oracleHash": "a1d213e8f5566708c3254a55c34626ad6ebc4cb1240e19f1f9d2c36e8b828ce4",
+          "T_ref": 180000
+        },
+        "builds": {
+          "core": "example-core",
+          "adapter": "example-api",
+          "simulator": "example-simulator",
+          "suite": "example-P1"
+        },
+        "entries": [
+          {
+            "sequence": 1,
+            "requestId": "K1",
+            "source": "live-command",
+            "command": "ac.off",
+            "receivedAt": "0",
+            "evaluatedAt": "0",
+            "changedAt": "900000",
+            "observedAt": "900000",
+            "stateBefore": "010",
+            "clockBefore": {
+              "lastOffObservedAt": null,
+              "modelResetAt": null
+            },
+            "elapsedMs": null,
+            "outcome": "allow",
+            "reasonCode": "TRANSITION_ALLOWED",
+            "evaluatedTransitionId": "switch-ac-off",
+            "relatedTransitionIds": [
+              "switch-ac-off"
+            ],
+            "failedGuardIds": [],
+            "relatedRuleIds": [],
+            "violatedBefore": [],
+            "candidateViolations": [],
+            "predictedState": "000",
+            "proposedReset": [
+              "acRestMs"
+            ],
+            "attemptCount": 1,
+            "attempts": [
+              {
+                "ordinal": 1,
+                "target": "ac",
+                "command": "ac.off",
+                "sentAt": "0",
+                "acknowledgment": "accepted",
+                "changed": true
+              }
+            ],
+            "execution": "applied",
+            "appliedTransitionId": "switch-ac-off",
+            "readStatus": "observed",
+            "observedState": "000",
+            "stateAfter": "000",
+            "violatedAfter": [],
+            "confirmedReset": [
+              "acRestMs"
+            ],
+            "resetConsistency": true,
+            "clockAfter": {
+              "lastOffObservedAt": "900000",
+              "modelResetAt": "900000"
+            },
+            "runStatus": "running",
+            "failureReason": null,
+            "elapsedNs": null
+          },
+          {
+            "sequence": 2,
+            "requestId": "K2",
+            "source": "live-command",
+            "command": "ac.on",
+            "receivedAt": "180000100000",
+            "evaluatedAt": "180000100000",
+            "changedAt": null,
+            "observedAt": null,
+            "stateBefore": "000",
+            "clockBefore": {
+              "lastOffObservedAt": "900000",
+              "modelResetAt": "900000"
+            },
+            "elapsedMs": 179999,
+            "outcome": "deny",
+            "reasonCode": "GUARD_NOT_SATISFIED",
+            "evaluatedTransitionId": "switch-ac-on",
+            "relatedTransitionIds": [
+              "switch-ac-on"
+            ],
+            "failedGuardIds": [
+              "rest-ready"
+            ],
+            "relatedRuleIds": [],
+            "violatedBefore": [],
+            "candidateViolations": null,
+            "predictedState": null,
+            "proposedReset": [],
+            "attemptCount": 0,
+            "attempts": [],
+            "execution": "skipped",
+            "appliedTransitionId": null,
+            "readStatus": "notRead",
+            "observedState": null,
+            "stateAfter": "000",
+            "violatedAfter": [],
+            "confirmedReset": [],
+            "resetConsistency": true,
+            "clockAfter": {
+              "lastOffObservedAt": "900000",
+              "modelResetAt": "900000"
+            },
+            "runStatus": "running",
+            "failureReason": null,
+            "elapsedNs": "179999200000"
+          }
+        ]
+      },
+      "traceDigest": "85fd7f7f7462cdedc1252111a8a5ab04478bf1a93a2ac4724e542d372c1ecd70"
+    },
+    "CE24": {
+      "history": {
+        "schema": "safeflow.home-trace/0.4-draft.1",
+        "runId": "CE24",
+        "caseId": "CE24",
+        "mode": "controlled",
+        "clockSource": "test",
+        "unit": "ms",
+        "initialState": "010",
+        "binding": {
+          "modelId": "smart-home",
+          "revision": 3,
+          "ruleId": "window-ac",
+          "ruleRevision": 1,
+          "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+          "oracleHash": "a1d213e8f5566708c3254a55c34626ad6ebc4cb1240e19f1f9d2c36e8b828ce4",
+          "T_ref": 180000
+        },
+        "builds": {
+          "core": "example-core",
+          "adapter": "example-api",
+          "simulator": "example-simulator",
+          "suite": "example-P1"
+        },
+        "entries": [
+          {
+            "sequence": 1,
+            "requestId": "K1",
+            "source": "external-event",
+            "event": "window.open",
+            "receivedAt": 60,
+            "evaluatedAt": 60,
+            "changedAt": 60,
+            "stateBefore": "010",
+            "clockBefore": {
+              "lastOffObservedAt": null,
+              "modelResetAt": null
+            },
+            "elapsedMs": null,
+            "violatedBefore": [],
+            "attemptCount": 0,
+            "attempts": [],
+            "stateAfter": "110",
+            "violatedAfter": [
+              "window-ac"
+            ],
+            "clockAfter": {
+              "lastOffObservedAt": null,
+              "modelResetAt": null
+            },
+            "runStatus": "running",
+            "failureReason": null
+          },
+          {
+            "sequence": 2,
+            "requestId": "K2",
+            "source": "controlled-command",
+            "command": "ac.off",
+            "receivedAt": 65,
+            "evaluatedAt": 65,
+            "changedAt": 65,
+            "observedAt": 65,
+            "stateBefore": "110",
+            "clockBefore": {
+              "lastOffObservedAt": null,
+              "modelResetAt": null
+            },
+            "elapsedMs": null,
+            "outcome": "allow",
+            "reasonCode": "RECOVERY_ALLOWED",
+            "evaluatedTransitionId": "switch-ac-off",
+            "relatedTransitionIds": [
+              "switch-ac-off"
+            ],
+            "failedGuardIds": [],
+            "relatedRuleIds": [
+              "window-ac"
+            ],
+            "violatedBefore": [
+              "window-ac"
+            ],
+            "candidateViolations": [],
+            "predictedState": "100",
+            "proposedReset": [
+              "acRestMs"
+            ],
+            "attemptCount": 1,
+            "attempts": [
+              {
+                "ordinal": 1,
+                "target": "ac",
+                "command": "ac.off",
+                "sentAt": 65,
+                "acknowledgment": "accepted",
+                "changed": true
+              }
+            ],
+            "execution": "mismatch",
+            "appliedTransitionId": null,
+            "readStatus": "observed",
+            "observedState": "111",
+            "stateAfter": "111",
+            "violatedAfter": [
+              "window-ac"
+            ],
+            "confirmedReset": [],
+            "resetConsistency": true,
+            "clockAfter": {
+              "lastOffObservedAt": null,
+              "modelResetAt": null
+            },
+            "runStatus": "halted",
+            "failureReason": "PREDICTION_MISMATCH"
+          }
+        ]
+      },
+      "traceDigest": "3e967cb3e42cc5e54cd6173916bf2f5ac8dda06e2d0bfb293b0ef78d206cb436"
+    },
+    "CE25": {
+      "history": {
+        "schema": "safeflow.home-trace/0.4-draft.1",
+        "runId": "CE25",
+        "caseId": "CE25",
+        "mode": "controlled",
+        "clockSource": "test",
+        "unit": "ms",
+        "initialState": "010",
+        "binding": {
+          "modelId": "smart-home",
+          "revision": 3,
+          "ruleId": "window-ac",
+          "ruleRevision": 1,
+          "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+          "oracleHash": "a1d213e8f5566708c3254a55c34626ad6ebc4cb1240e19f1f9d2c36e8b828ce4",
+          "T_ref": 180000
+        },
+        "builds": {
+          "core": "example-core",
+          "adapter": "example-api",
+          "simulator": "example-simulator",
+          "suite": "example-P1"
+        },
+        "entries": [
+          {
+            "sequence": 1,
+            "requestId": "K1",
+            "source": "external-event",
+            "event": "window.open",
+            "receivedAt": 60,
+            "evaluatedAt": 60,
+            "changedAt": 60,
+            "stateBefore": "010",
+            "clockBefore": {
+              "lastOffObservedAt": null,
+              "modelResetAt": null
+            },
+            "elapsedMs": null,
+            "violatedBefore": [],
+            "attemptCount": 0,
+            "attempts": [],
+            "stateAfter": "110",
+            "violatedAfter": [
+              "window-ac"
+            ],
+            "clockAfter": {
+              "lastOffObservedAt": null,
+              "modelResetAt": null
+            },
+            "runStatus": "running",
+            "failureReason": null
+          },
+          {
+            "sequence": 2,
+            "requestId": "K2",
+            "source": "controlled-command",
+            "command": "ac.off",
+            "receivedAt": 65,
+            "evaluatedAt": 65,
+            "changedAt": null,
+            "observedAt": null,
+            "stateBefore": "110",
+            "clockBefore": {
+              "lastOffObservedAt": null,
+              "modelResetAt": null
+            },
+            "elapsedMs": null,
+            "outcome": "allow",
+            "reasonCode": "RECOVERY_ALLOWED",
+            "evaluatedTransitionId": "switch-ac-off",
+            "relatedTransitionIds": [
+              "switch-ac-off"
+            ],
+            "failedGuardIds": [],
+            "relatedRuleIds": [
+              "window-ac"
+            ],
+            "violatedBefore": [
+              "window-ac"
+            ],
+            "candidateViolations": [],
+            "predictedState": "100",
+            "proposedReset": [
+              "acRestMs"
+            ],
+            "attemptCount": 1,
+            "attempts": [
+              {
+                "ordinal": 1,
+                "target": "ac",
+                "command": "ac.off",
+                "sentAt": 65,
+                "acknowledgment": "accepted",
+                "changed": null
+              }
+            ],
+            "execution": "unknown",
+            "appliedTransitionId": null,
+            "readStatus": "unknown",
+            "observedState": null,
+            "stateAfter": null,
+            "violatedAfter": null,
+            "confirmedReset": [],
+            "resetConsistency": null,
+            "clockAfter": {
+              "lastOffObservedAt": null,
+              "modelResetAt": null
+            },
+            "runStatus": "halted",
+            "failureReason": "READ_FAILED"
+          }
+        ]
+      },
+      "traceDigest": "edbaa80f1edde744022b9aa7f67cc8ce06515846387e9f5e593027bd0effff67"
+    }
+  }
+}

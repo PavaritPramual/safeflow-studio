@@ -1,0 +1,463 @@
+{
+  "status": "proposed-for-J1",
+  "draft": 2,
+  "exampleOnly": true,
+  "eligibleForActivation": false,
+  "controlled": {
+    "batches": [
+      {
+        "groupId": "G1",
+        "atMs": 50,
+        "closed": true,
+        "inputs": [
+          {
+            "inputIndex": 1,
+            "request": {
+              "expectedRunId": "J1-CE03",
+              "requestId": "K1",
+              "command": "ac.off"
+            }
+          }
+        ]
+      },
+      {
+        "groupId": "G2",
+        "atMs": 180050,
+        "closed": true,
+        "inputs": [
+          {
+            "inputIndex": 2,
+            "request": {
+              "expectedRunId": "J1-CE03",
+              "requestId": "K2",
+              "command": "ac.on"
+            }
+          }
+        ]
+      }
+    ],
+    "response": {
+      "status": 200,
+      "entry": {
+        "runId": "J1-CE03",
+        "sequence": 2,
+        "requestId": "K2",
+        "source": "controlled-command",
+        "command": "ac.on",
+        "receivedAt": 180050,
+        "evaluatedAt": 180050,
+        "changedAt": 180050,
+        "observedAt": 180050,
+        "stateBefore": "000",
+        "clockBefore": {
+          "lastOffObservedAt": 50,
+          "modelResetAt": 50
+        },
+        "elapsedMs": 180000,
+        "outcome": "allow",
+        "reasonCode": "TRANSITION_ALLOWED",
+        "evaluatedTransitionId": "switch-ac-on",
+        "relatedTransitionIds": [
+          "switch-ac-on"
+        ],
+        "failedGuardIds": [],
+        "relatedRuleIds": [],
+        "violatedBefore": [],
+        "candidateViolations": [],
+        "predictedState": "010",
+        "proposedReset": [],
+        "attemptCount": 1,
+        "attempts": [
+          {
+            "ordinal": 1,
+            "target": "ac",
+            "command": "ac.on",
+            "sentAt": 180050,
+            "acknowledgment": "accepted",
+            "changed": true
+          }
+        ],
+        "execution": "applied",
+        "appliedTransitionId": "switch-ac-on",
+        "readStatus": "observed",
+        "observedState": "010",
+        "stateAfter": "010",
+        "violatedAfter": [],
+        "confirmedReset": [],
+        "resetConsistency": true,
+        "clockAfter": {
+          "lastOffObservedAt": 50,
+          "modelResetAt": 50
+        },
+        "runStatus": "running",
+        "failureReason": null
+      }
+    },
+    "history": {
+      "schema": "safeflow.home-trace/0.4-draft.1",
+      "runId": "J1-CE03",
+      "caseId": "CE03",
+      "mode": "controlled",
+      "clockSource": "test",
+      "unit": "ms",
+      "initialState": "010",
+      "binding": {
+        "modelId": "smart-home",
+        "revision": 3,
+        "ruleId": "window-ac",
+        "ruleRevision": 1,
+        "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+        "oracleHash": "a1d213e8f5566708c3254a55c34626ad6ebc4cb1240e19f1f9d2c36e8b828ce4",
+        "T_ref": 180000
+      },
+      "builds": {
+        "core": "example-core",
+        "adapter": "example-api",
+        "simulator": "example-simulator",
+        "suite": "example-P1"
+      },
+      "entries": [
+        {
+          "sequence": 1,
+          "requestId": "K1",
+          "source": "controlled-command",
+          "command": "ac.off",
+          "receivedAt": 50,
+          "evaluatedAt": 50,
+          "changedAt": 50,
+          "observedAt": 50,
+          "stateBefore": "010",
+          "clockBefore": {
+            "lastOffObservedAt": null,
+            "modelResetAt": null
+          },
+          "elapsedMs": null,
+          "outcome": "allow",
+          "reasonCode": "TRANSITION_ALLOWED",
+          "evaluatedTransitionId": "switch-ac-off",
+          "relatedTransitionIds": [
+            "switch-ac-off"
+          ],
+          "failedGuardIds": [],
+          "relatedRuleIds": [],
+          "violatedBefore": [],
+          "candidateViolations": [],
+          "predictedState": "000",
+          "proposedReset": [
+            "acRestMs"
+          ],
+          "attemptCount": 1,
+          "attempts": [
+            {
+              "ordinal": 1,
+              "target": "ac",
+              "command": "ac.off",
+              "sentAt": 50,
+              "acknowledgment": "accepted",
+              "changed": true
+            }
+          ],
+          "execution": "applied",
+          "appliedTransitionId": "switch-ac-off",
+          "readStatus": "observed",
+          "observedState": "000",
+          "stateAfter": "000",
+          "violatedAfter": [],
+          "confirmedReset": [
+            "acRestMs"
+          ],
+          "resetConsistency": true,
+          "clockAfter": {
+            "lastOffObservedAt": 50,
+            "modelResetAt": 50
+          },
+          "runStatus": "running",
+          "failureReason": null
+        },
+        {
+          "sequence": 2,
+          "requestId": "K2",
+          "source": "controlled-command",
+          "command": "ac.on",
+          "receivedAt": 180050,
+          "evaluatedAt": 180050,
+          "changedAt": 180050,
+          "observedAt": 180050,
+          "stateBefore": "000",
+          "clockBefore": {
+            "lastOffObservedAt": 50,
+            "modelResetAt": 50
+          },
+          "elapsedMs": 180000,
+          "outcome": "allow",
+          "reasonCode": "TRANSITION_ALLOWED",
+          "evaluatedTransitionId": "switch-ac-on",
+          "relatedTransitionIds": [
+            "switch-ac-on"
+          ],
+          "failedGuardIds": [],
+          "relatedRuleIds": [],
+          "violatedBefore": [],
+          "candidateViolations": [],
+          "predictedState": "010",
+          "proposedReset": [],
+          "attemptCount": 1,
+          "attempts": [
+            {
+              "ordinal": 1,
+              "target": "ac",
+              "command": "ac.on",
+              "sentAt": 180050,
+              "acknowledgment": "accepted",
+              "changed": true
+            }
+          ],
+          "execution": "applied",
+          "appliedTransitionId": "switch-ac-on",
+          "readStatus": "observed",
+          "observedState": "010",
+          "stateAfter": "010",
+          "violatedAfter": [],
+          "confirmedReset": [],
+          "resetConsistency": true,
+          "clockAfter": {
+            "lastOffObservedAt": 50,
+            "modelResetAt": 50
+          },
+          "runStatus": "running",
+          "failureReason": null
+        }
+      ]
+    },
+    "traceDigest": "4e7546014117f4a04a0a264491bdc25f5e3c6c84830aff85b351a1116fd98d1a"
+  },
+  "sameTime": {
+    "caseId": "CE07",
+    "runId": "J1-CE07",
+    "batches": [
+      {
+        "groupId": "G1",
+        "atMs": 50,
+        "closed": true,
+        "inputs": [
+          {
+            "inputIndex": 1,
+            "request": {
+              "expectedRunId": "J1-CE07",
+              "requestId": "K1",
+              "command": "ac.off"
+            }
+          }
+        ]
+      },
+      {
+        "groupId": "G2",
+        "atMs": 180050,
+        "closed": true,
+        "inputs": [
+          {
+            "inputIndex": 2,
+            "request": {
+              "expectedRunId": "J1-CE07",
+              "requestId": "K3",
+              "command": "ac.on"
+            }
+          },
+          {
+            "inputIndex": 3,
+            "request": {
+              "expectedRunId": "J1-CE07",
+              "requestId": "K2",
+              "type": "window.open"
+            }
+          }
+        ]
+      }
+    ],
+    "historyOrder": [
+      "K1",
+      "K2",
+      "K3"
+    ],
+    "rejectHistoryOrder": [
+      "K1",
+      "K3",
+      "K2"
+    ]
+  },
+  "live": {
+    "caseId": "CE12-A",
+    "unit": "ns",
+    "offEvaluatedAt": "0",
+    "offChangedAt": "900000",
+    "offConfirmedAt": "900000",
+    "modelResetAt": "900000",
+    "evaluatedAt": "180000100000",
+    "elapsedNs": "179999200000",
+    "elapsedMs": 179999,
+    "expected": "deny",
+    "comparison": "Incomparable"
+  },
+  "interleaved": {
+    "caseId": "CE12-D",
+    "unit": "ns",
+    "prior": {
+      "runId": "J1-CE12-D",
+      "entries": [
+        {
+          "sequence": 1,
+          "requestId": "K1",
+          "command": "ac.off",
+          "receivedAt": "50000000",
+          "evaluatedAt": "50000000",
+          "stateBefore": "010",
+          "stateAfter": "000",
+          "outcome": "allow",
+          "attemptCount": 1
+        }
+      ]
+    },
+    "request": {
+      "expectedRunId": "J1-CE12-D",
+      "requestId": "K3",
+      "command": "ac.on"
+    },
+    "response": {
+      "status": 200,
+      "entry": {
+        "runId": "J1-CE12-D",
+        "sequence": 3,
+        "requestId": "K3",
+        "command": "ac.on",
+        "receivedAt": "180049000000",
+        "evaluatedAt": "180051000000",
+        "stateBefore": "100",
+        "stateAfter": "100",
+        "outcome": "deny",
+        "reasonCode": "GUARD_NOT_SATISFIED",
+        "failedGuardIds": [
+          "w-closed"
+        ],
+        "attemptCount": 0
+      }
+    },
+    "history": {
+      "runId": "J1-CE12-D",
+      "entries": [
+        {
+          "sequence": 1,
+          "requestId": "K1",
+          "command": "ac.off",
+          "receivedAt": "50000000",
+          "evaluatedAt": "50000000",
+          "stateBefore": "010",
+          "stateAfter": "000",
+          "outcome": "allow",
+          "attemptCount": 1
+        },
+        {
+          "sequence": 2,
+          "requestId": "K2",
+          "event": "window.open",
+          "receivedAt": "180050000000",
+          "evaluatedAt": "180050000000",
+          "stateBefore": "000",
+          "stateAfter": "100",
+          "outcome": "external",
+          "attemptCount": 0
+        },
+        {
+          "sequence": 3,
+          "requestId": "K3",
+          "command": "ac.on",
+          "receivedAt": "180049000000",
+          "evaluatedAt": "180051000000",
+          "stateBefore": "100",
+          "stateAfter": "100",
+          "outcome": "deny",
+          "reasonCode": "GUARD_NOT_SATISFIED",
+          "failedGuardIds": [
+            "w-closed"
+          ],
+          "attemptCount": 0
+        },
+        {
+          "sequence": 4,
+          "requestId": "K4",
+          "event": "window.close",
+          "receivedAt": "180052000000",
+          "evaluatedAt": "180052000000",
+          "stateBefore": "100",
+          "stateAfter": "000",
+          "outcome": "external",
+          "attemptCount": 0
+        }
+      ]
+    },
+    "snapshot": {
+      "currentRunId": "J1-CE12-D",
+      "state": "000",
+      "sequence": 4
+    }
+  },
+  "afterReadFailure": {
+    "caseId": "CE25",
+    "unit": "ms",
+    "command": {
+      "expectedRunId": "CE25",
+      "requestId": "K2",
+      "command": "ac.off"
+    },
+    "status": 500,
+    "snapshot": {
+      "currentRunId": "CE25",
+      "state": null,
+      "readStatus": "unknown",
+      "lastTrusted": {
+        "state": "110",
+        "at": 60
+      },
+      "runStatus": "halted"
+    },
+    "stateRead": {
+      "status": 409,
+      "code": "STATE_UNKNOWN"
+    },
+    "restart": {
+      "request": {
+        "expectedRunId": "CE25",
+        "resetToken": "J1-Z2",
+        "requireRequestIds": true
+      },
+      "snapshot": {
+        "currentRunId": "J1-NEW",
+        "state": "010",
+        "runStatus": "running"
+      }
+    }
+  },
+  "verification": {
+    "jobId": "J1-proposal-MC04",
+    "source": "mock",
+    "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+    "oracleHash": "a1d213e8f5566708c3254a55c34626ad6ebc4cb1240e19f1f9d2c36e8b828ce4",
+    "referenceRestMs": 180000,
+    "referenceSha256": "1a07cd9a295e4fe6d084133f08e36160dbe28efa73e3c377b92d1dbc136ea553",
+    "properties": [
+      {
+        "p1Id": "EARLY",
+        "p1Part": 1,
+        "id": "NO_EARLY",
+        "subId": "main"
+      },
+      {
+        "p1Id": "FALSE_DENY",
+        "p1Part": 1,
+        "id": "NO_FALSE_DENY",
+        "subId": "main"
+      }
+    ],
+    "aggregate": "all-required",
+    "eligibleForAcceptance": false
+  }
+}
