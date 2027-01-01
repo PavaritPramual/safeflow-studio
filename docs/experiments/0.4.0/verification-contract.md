@@ -1,6 +1,6 @@
 # J1 · สัญญาทวนสอบและจับคู่หลักฐาน 0.4.0
 
-**ร่าง 2 ฝั่ง Pavarit · 1 มกราคม 2570 · รอทวนร่วมกับ Teeramet** ใช้คู่กับ [สัญญารอบทดลอง](runtime-contract.md) อิง [แผน 14–16](../../superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md#freeze) และ [Test Plan](../../test-plan.md#verify) ตัวอย่างจำลองทั้งหมดห้ามใช้รับรุ่น
+**ร่าง 2 ฝั่ง Pavarit · 1 มกราคม 2570 · [รับรองร่วมแล้ว 2 มกราคม 2570](j1-acceptance.md)** ใช้คู่กับ [สัญญารอบทดลอง](runtime-contract.md) อิง [แผน 14–16](../../superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md#freeze) และ [Test Plan](../../test-plan.md#verify) ตัวอย่างจำลองทั้งหมดห้ามใช้รับรุ่น
 
 ## ผูกนิยาม ผู้ตรวจ และงานเดียวกัน
 
