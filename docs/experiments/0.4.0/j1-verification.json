@@ -1,0 +1,118 @@
+{
+  "request": {
+    "schema": "verification-request/draft-2",
+    "jobId": "J1-proposal-MC04",
+    "source": "mock",
+    "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+    "oracleHash": "a1d213e8f5566708c3254a55c34626ad6ebc4cb1240e19f1f9d2c36e8b828ce4",
+    "referenceRestMs": 180000,
+    "referenceSha256": "1a07cd9a295e4fe6d084133f08e36160dbe28efa73e3c377b92d1dbc136ea553",
+    "aggregate": "all-required",
+    "exampleOnly": true,
+    "eligibleForAcceptance": false,
+    "mode": "open",
+    "timeUnit": "ms",
+    "timeDomain": "dense",
+    "order": "one-pending-at-idle",
+    "provider": "mock",
+    "providerVersion": "mock-example/1",
+    "exporterVersion": null,
+    "tool": null,
+    "options": [],
+    "runtimeBuild": null,
+    "modelFile": "core/model.json",
+    "modelSchema": "safeflow.model/0.4-draft.1",
+    "modelId": "smart-home",
+    "modelRevision": 3,
+    "ruleId": "window-ac",
+    "ruleRevision": 1,
+    "oracleFile": "policy.json",
+    "oracleId": "home-P-star-p1",
+    "oracleRevision": 1,
+    "referenceFile": "core/verification/reference.json",
+    "properties": [
+      {
+        "id": "NO_EARLY",
+        "subId": "main"
+      },
+      {
+        "id": "NO_FALSE_DENY",
+        "subId": "main"
+      }
+    ]
+  },
+  "report": {
+    "schema": "verification-report/draft-2",
+    "jobId": "J1-proposal-MC04",
+    "source": "mock",
+    "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+    "oracleHash": "a1d213e8f5566708c3254a55c34626ad6ebc4cb1240e19f1f9d2c36e8b828ce4",
+    "referenceRestMs": 180000,
+    "referenceSha256": "1a07cd9a295e4fe6d084133f08e36160dbe28efa73e3c377b92d1dbc136ea553",
+    "aggregate": "all-required",
+    "exampleOnly": true,
+    "eligibleForAcceptance": false,
+    "mode": "open",
+    "timeUnit": "ms",
+    "timeDomain": "dense",
+    "order": "one-pending-at-idle",
+    "provider": "mock",
+    "providerVersion": "mock-example/1",
+    "exporterVersion": null,
+    "tool": null,
+    "options": [],
+    "runtimeBuild": null,
+    "modelFile": "core/model.json",
+    "modelSchema": "safeflow.model/0.4-draft.1",
+    "modelId": "smart-home",
+    "modelRevision": 3,
+    "ruleId": "window-ac",
+    "ruleRevision": 1,
+    "oracleFile": "policy.json",
+    "oracleId": "home-P-star-p1",
+    "oracleRevision": 1,
+    "referenceFile": "core/verification/reference.json",
+    "properties": [
+      {
+        "id": "NO_EARLY",
+        "subId": "main"
+      },
+      {
+        "id": "NO_FALSE_DENY",
+        "subId": "main"
+      }
+    ],
+    "files": {
+      "sample.q": "713eaca040bce5967e050dca968059e875274bad65f6c466fbc18384e2071beb",
+      "prepared.json": "49a92567f125f48be10e1f62786920383b8cac6a38ea7004288e642c9c65902a",
+      "mock-results.txt": "b0d3b4e204e9e5eb86b439384f3348b3c261d9c0a87d076d4418a6673f768064"
+    },
+    "results": [
+      {
+        "id": "NO_EARLY",
+        "subId": "main",
+        "formulaNumber": 1,
+        "raw": true,
+        "rawFile": "mock-results.txt",
+        "line": 1,
+        "trace": null,
+        "proof": "complete",
+        "error": null,
+        "verdict": "PASSED"
+      },
+      {
+        "id": "NO_FALSE_DENY",
+        "subId": "main",
+        "formulaNumber": 2,
+        "raw": true,
+        "rawFile": "mock-results.txt",
+        "line": 2,
+        "trace": null,
+        "proof": "complete",
+        "error": null,
+        "verdict": "PASSED"
+      }
+    ],
+    "verdict": "PASSED"
+  }
+}

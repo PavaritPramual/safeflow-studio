@@ -5,6 +5,10 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { readJson } from "./strict-json.mjs";
+import { digest } from "./j1-digest.mjs";
+import "./j1-runtime.test.mjs";
+import "./j1-traces.test.mjs";
+import "./j1-verification.test.mjs";
 
 const draft = readJson("j1-examples.json");
 const { controlled, verification: job } = draft;
@@ -14,51 +18,17 @@ const bits = s => s && [s.windowOpen, s.acOn, s.fanOn].map(Number).join("");
 const decision = id => readJson("core/decisions/" + id + ".json");
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
 
-// Only these draft samples, with ASCII keys and integer times. Preserve trace order.
-function ordered(value) {
-  if (Array.isArray(value)) return value.map(ordered);
-  if (!value || typeof value !== "object") return value;
-  return Object.fromEntries(Object.keys(value).sort().map(key => [key, ordered(value[key])]));
-}
-const digest = value => sha(JSON.stringify(ordered(value)));
-
-function bind(request, report) {
-  const binding = controlled.history.binding;
-  assert.equal(request.jobId, report.jobId);
-  assert.equal(request.semanticHash, binding.semanticHash);
-  assert.equal(report.semanticHash, binding.semanticHash);
-  assert.equal(request.oracle.oracleHash, digest(readJson("policy.json")));
-  assert.equal(request.oracle.oracleHash, binding.oracleHash);
-  assert.equal(report.oracleHash, binding.oracleHash);
-  assert.equal(request.oracle.referenceRestMs, 180000);
-  assert.equal(request.referenceSha256, job.referenceSha256);
-  assert.equal(report.referenceSha256, job.referenceSha256);
-  assert.equal(report.eligibleForAcceptance, false);
-}
-
-test("P1 and T1 bind to one draft without editing either source", () => {
+test("J1 Draft 2 is a proposal, never an activation record", () => {
+  assert.equal(draft.status, "proposed-for-J1");
+  assert.equal(draft.draft, 2);
   assert.equal(draft.exampleOnly, true);
   assert.equal(draft.eligibleForActivation, false);
-  const request = readJson("core/verification/request.json");
-  const report = readJson("core/verification/report.json");
-  assert.equal(request.oracle.oracleHash, null);
-  assert.equal(report.oracleHash, null);
-  assert.throws(() => bind(request, report), assert.AssertionError);
-  request.jobId = report.jobId = job.jobId;
-  request.oracle = { source: "policy.json", oracleHash: job.oracleHash,
-    referenceRestMs: job.referenceRestMs };
-  report.oracleHash = job.oracleHash;
-  bind(request, report);
-  assert.equal(job.semanticHash, request.semanticHash);
-  assert.equal(job.source, "mock");
-  assert.equal(job.source, report.source);
-  assert.equal(job.aggregate, request.aggregate);
-  assert.deepEqual(job.properties.map(p => p.id), request.properties);
+  assert.equal(job.oracleHash, digest(readJson("policy.json")));
+  assert.equal(job.oracleHash, controlled.history.binding.oracleHash);
   assert.equal(job.referenceRestMs, controlled.history.binding.T_ref);
-  assert.equal(report.exampleOnly, true);
-  assert.equal(job.eligibleForAcceptance, false);
-  assert.throws(() => bind(request, { ...report, oracleHash: null }), assert.AssertionError);
-  assert.throws(() => bind(request, { ...report, jobId: "other" }), assert.AssertionError);
+  assert.equal(job.semanticHash, controlled.history.binding.semanticHash);
+  assert.equal(readJson("core/verification/request.json").oracle.oracleHash, null);
+  assert.equal(readJson("core/verification/report.json").oracleHash, null);
 });
 
 test("T1 manifest hashes apply to Git blobs, including the original line endings", () => {
@@ -95,6 +65,8 @@ test("Seven shared decisions agree, retaining both CE12-A evaluation timestamps"
     const { caseId, semanticHash, input, context, expectedCore: core, expectedRuntime: rt } = decision(id);
     assert.equal(caseId, id);
     assert.equal(semanticHash, job.semanticHash);
+    assert.equal(input.nowMs, run.unit === "ns" ? Number(BigInt(step.at) / 1000000n) : step.at);
+    assert.deepEqual(input.activeRuleIds, ["window-ac"]);
     assert.deepEqual([bits(input.state), input.command, input.clocks.acRestMs],
       [step.before, step.op, step.elapsedMs], id);
     assert.deepEqual([core.outcome, core.reasonCode, core.evaluatedTransitionId],
@@ -119,6 +91,7 @@ test("Seven shared decisions agree, retaining both CE12-A evaluation timestamps"
     assert.equal(context.modelResetNs, ns(first.resetAt));
     if (id === "CE12-A") {
       const x = draft.live;
+      assert.equal(x.caseId, id);
       assert.equal(first.at, "900000");
       assert.equal(x.offEvaluatedAt, "0");
       assert.deepEqual([x.offEvaluatedAt, x.offChangedAt, x.offConfirmedAt, x.modelResetAt, x.evaluatedAt],
@@ -158,58 +131,15 @@ test("Core-only examples distinguish a missing clock, a bad clock and recovery",
   }
 });
 
-test("CE03 response, closed batches and history agree, altered evidence fails", () => {
-  const { history, response, batches, traceDigest } = controlled;
-  const { steps } = runs.find(r => r.id === history.caseId);
-  assert.equal(digest(history), traceDigest);
-  assert.equal(history.caseId, "CE03");
-  assert.equal(history.binding.T_ref, 180000);
-  assert.equal(response.status, 200);
-  assert.deepEqual(response.entry, history.entries[1]);
-  assert.equal(history.entries.length, steps.length);
-  assert.equal(batches.length, steps.length);
-  for (const [index, step] of steps.entries()) {
-    const entry = history.entries[index];
-    const batch = batches[index];
-    assert.equal(batch.closed, true);
-    assert.equal(batch.atMs, step.at);
-    assert.deepEqual(batch.inputs, [{expectedRunId: history.runId, requestId: step.requestId, command: step.op}]);
-    assert.deepEqual([entry.sequence, entry.requestId, entry.command, entry.evaluatedAt, entry.stateBefore,
-      entry.outcome, entry.observedState, entry.stateAfter, entry.attemptCount, entry.attempts.length],
-      [index + 1, step.requestId, step.op, step.at, step.before, step.expected, step.observedState,
-        step.after, step.attempts, step.attempts]);
-    assert.deepEqual(entry.confirmedReset, step.resetAt === undefined ? [] : ["acRestMs"]);
-    if (index === 1) {
-      const { expectedCore, expectedRuntime } = decision(history.caseId);
-      for (const key of ["outcome", "reasonCode", "evaluatedTransitionId", "relatedTransitionIds",
-          "failedGuardIds", "relatedRuleIds", "violatedBefore", "candidateViolations", "proposedReset"])
-        assert.deepEqual(entry[key], expectedCore[key], key);
-      assert.equal(entry.predictedState, bits(expectedCore.predictedState));
-      assert.equal(entry.appliedTransitionId, expectedRuntime.appliedTransitionId);
-      assert.equal(entry.execution, expectedRuntime.execution);
-    }
-  }
-  for (const mutate of [
-    h => h.entries.reverse(),
-    h => delete h.entries[1].observedState,
-    h => h.entries[0].clockAfter.modelResetAt++,
-    h => h.entries[0].attempts.pop(),
-    h => h.entries[1].evaluatedAt--,
-  ]) {
-    const changed = structuredClone(history);
-    mutate(changed);
-    assert.notEqual(digest(changed), traceDigest);
-  }
-});
-
-test("CE25 keeps the current run identifiable without presenting a guessed state", () => {
-  const row = readJson("history-examples.json").timed.find(h => h.id === "CE25");
-  const { command, snapshot, status } = draft.afterReadFailure;
-  assert.deepEqual(command, { expectedRunId: row.runId, requestId: row.requestId, command: row.command });
-  assert.equal(status, 500);
-  assert.equal(row.stateAfter, null);
-  assert.deepEqual(snapshot, {currentRunId: row.runId, state: null, readStatus: "unknown",
-    lastTrusted: row.lastTrusted, runStatus: "halted"});
+test("CE03 K2 matches the independent T1 decision as well as the P1 history", () => {
+  const { entry } = controlled.response;
+  const { expectedCore, expectedRuntime } = decision("CE03");
+  for (const key of ["outcome", "reasonCode", "evaluatedTransitionId", "relatedTransitionIds",
+      "failedGuardIds", "relatedRuleIds", "violatedBefore", "candidateViolations", "proposedReset"])
+    assert.deepEqual(entry[key], expectedCore[key], key);
+  assert.equal(entry.predictedState, bits(expectedCore.predictedState));
+  assert.equal(entry.appliedTransitionId, expectedRuntime.appliedTransitionId);
+  assert.equal(entry.execution, expectedRuntime.execution);
 });
 
 test("MC04 matches both proposals by meaning before inspecting output", () => {
