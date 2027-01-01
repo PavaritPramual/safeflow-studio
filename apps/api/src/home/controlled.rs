@@ -34,7 +34,7 @@ pub enum Request {
 }
 
 impl Request {
-    fn ids(&self) -> (&str, &str) {
+    pub(super) fn ids(&self) -> (&str, &str) {
         match self {
             Self::Event {
                 expected_run_id,

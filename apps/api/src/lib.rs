@@ -4,6 +4,8 @@ mod home;
 
 // Offline experiment input only. No HTTP route accepts a controlled batch.
 pub use home::controlled;
+#[cfg(any(test, feature = "p2-live-test"))]
+pub use home::live;
 
 use std::sync::{Arc, Mutex, MutexGuard};
 

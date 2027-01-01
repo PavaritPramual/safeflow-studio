@@ -4,6 +4,10 @@ version = "0.2.0"
 edition = "2024"
 publish = false
 
+[features]
+# Opt-in loopback server for the P2 experiment only, never an Active model.
+p2-live-test = []
+
 [dependencies]
 automata-core = { path = "../../packages/automata-core" }
 axum = "0.8"
@@ -15,5 +19,5 @@ uuid = { version = "1", features = ["v4"] }
 [dev-dependencies]
 hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
-tokio = { version = "1", features = ["time"] }
+tokio = { version = "1", features = ["time", "sync"] }
 tower = { version = "0.5", features = ["util"] }

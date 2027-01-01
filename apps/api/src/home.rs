@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 pub mod controlled;
+#[cfg(any(test, feature = "p2-live-test"))]
+pub mod live;
 mod reset;
 mod timing;
 mod trace;

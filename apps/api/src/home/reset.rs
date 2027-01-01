@@ -55,6 +55,49 @@ pub(super) struct ResetRecord {
     created_run_id: String,
 }
 
+impl ResetRecord {
+    pub(super) fn new(expected_run_id: String, created_run_id: String) -> Self {
+        Self {
+            expected_run_id,
+            created_run_id,
+        }
+    }
+
+    // Both v1 and the isolated Live experiment must recover an old token
+    // before checking the current run or consuming a fresh clock origin.
+    pub(super) fn check(
+        resets: &std::collections::HashMap<String, Self>,
+        current: &str,
+        expected_run_id: &str,
+        reset_token: &str,
+        require_request_ids: bool,
+    ) -> Result<Option<ResetResponse>, ResetError> {
+        if expected_run_id.trim().is_empty() || reset_token.trim().is_empty() {
+            return Err(ResetError::Malformed);
+        }
+        if let Some(original) = resets.get(reset_token) {
+            // Tracked resets always require IDs, so false changes the original payload.
+            if original.expected_run_id != expected_run_id || !require_request_ids {
+                return Err(ResetError::TokenConflict);
+            }
+            return Ok(Some(ResetResponse::Tracked {
+                created_run_id: original.created_run_id.clone(),
+                current_run_id: current.to_owned(),
+                replayed: true,
+                is_current: original.created_run_id == current,
+                state: HomeState::INITIAL,
+            }));
+        }
+        if !require_request_ids {
+            return Err(ResetError::Malformed);
+        }
+        if expected_run_id != current {
+            return Err(ResetError::StaleRun);
+        }
+        Ok(None)
+    }
+}
+
 // Selected by the server, never deserialized from the HTTP body. The bundled
 // pilot has no verified runtime build and cannot start a governed AI run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -157,28 +200,14 @@ impl Simulator {
                 require_request_ids,
             } => (expected_run_id, reset_token, require_request_ids),
         };
-        if expected_run_id.trim().is_empty() || reset_token.trim().is_empty() {
-            return Err(ResetError::Malformed);
-        }
-        let current = &self.current.history.run_id;
-        if let Some(original) = self.resets.get(&reset_token) {
-            // Tracked resets always require IDs, so false changes the original payload.
-            if original.expected_run_id != expected_run_id || !require_request_ids {
-                return Err(ResetError::TokenConflict);
-            }
-            return Ok(ResetResponse::Tracked {
-                created_run_id: original.created_run_id.clone(),
-                current_run_id: current.clone(),
-                replayed: true,
-                is_current: original.created_run_id == *current,
-                state: HomeState::INITIAL,
-            });
-        }
-        if !require_request_ids {
-            return Err(ResetError::Malformed);
-        }
-        if expected_run_id != *current {
-            return Err(ResetError::StaleRun);
+        if let Some(replay) = ResetRecord::check(
+            &self.resets,
+            &self.current.history.run_id,
+            &expected_run_id,
+            &reset_token,
+            require_request_ids,
+        )? {
+            return Ok(replay);
         }
         // Admission is only for a new run. A failed check never consumes a token.
         let binding = admission().authorize()?;
@@ -188,10 +217,7 @@ impl Simulator {
         self.replace_run(next);
         self.resets.insert(
             reset_token,
-            ResetRecord {
-                expected_run_id,
-                created_run_id: created_run_id.clone(),
-            },
+            ResetRecord::new(expected_run_id, created_run_id.clone()),
         );
         Ok(ResetResponse::Tracked {
             current_run_id: created_run_id.clone(),

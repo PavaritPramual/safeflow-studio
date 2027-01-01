@@ -1,6 +1,6 @@
 //! Run-relative millisecond evidence for the two-command simulator.
 //! Its device write and readback are synchronous at the evaluation tick.
-//! Delayed application and sub-ms observations belong to the offline fixtures.
+//! The isolated P2 Live experiment preserves nanoseconds separately from v1.
 use super::{Decision, Execution, HomeCommand, HomeState, Run, WriteError};
 use serde::Serialize;
 
