@@ -1,0 +1,37 @@
+{
+  "caseId": "CE10",
+  "layer": "core-direct-expected-only",
+  "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+  "input": {
+    "state": {
+      "windowOpen": true,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "ac.on",
+    "nowMs": 50,
+    "clocks": {
+      "acRestMs": 51
+    },
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "invalid",
+    "reasonCode": "INVALID_CLOCK",
+    "reason": "elapsed มากกว่า nowMs จึงผิดก่อนประเมินหน้าต่าง",
+    "evaluatedTransitionId": null,
+    "relatedTransitionIds": [],
+    "failedGuardIds": null,
+    "violatedBefore": null,
+    "relatedRuleIds": [],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": [],
+    "diagnostic": {
+      "path": "/input/clocks/acRestMs",
+      "code": "INVALID_CLOCK"
+    }
+  }
+}

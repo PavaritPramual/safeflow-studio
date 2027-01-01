@@ -1,0 +1,58 @@
+{
+  "caseId": "CE12-C",
+  "layer": "expected-only",
+  "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+  "context": {
+    "mode": "live",
+    "clockSource": "test",
+    "offEvaluatedNs": "50000000",
+    "offChangedNs": "52000000",
+    "offConfirmedNs": "55000000",
+    "modelResetNs": "52000000",
+    "receivedNs": "180050000000",
+    "evaluatedNs": "180050000000"
+  },
+  "input": {
+    "state": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "ac.on",
+    "nowMs": 180050,
+    "clocks": {
+      "acRestMs": 179998
+    },
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "deny",
+    "reasonCode": "GUARD_NOT_SATISFIED",
+    "reason": "เริ่มพักที่ 52 ไม่ใช่เวลายืนยัน 55",
+    "evaluatedTransitionId": "switch-ac-on",
+    "relatedTransitionIds": [
+      "switch-ac-on"
+    ],
+    "failedGuardIds": [
+      "rest-ready"
+    ],
+    "violatedBefore": [],
+    "relatedRuleIds": [],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": []
+  },
+  "expectedRuntime": {
+    "execution": "skipped",
+    "attemptCount": 0,
+    "appliedTransitionId": null,
+    "confirmedReset": [],
+    "stateAfter": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    }
+  }
+}

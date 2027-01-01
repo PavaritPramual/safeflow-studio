@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<nta>
+  <declaration>clock rest, sinceOpen;</declaration>
+  <template>
+    <name>Boundary</name>
+    <location id="s0" x="0" y="0"><name x="-20" y="-32">Waiting</name></location>
+    <location id="s1" x="320" y="0"><name x="300" y="-32">Opened</name></location>
+    <init ref="s0"/>
+    <transition>
+      <source ref="s0"/><target ref="s1"/>
+      <label kind="guard" x="80" y="-32">rest &gt;= 180000</label>
+      <label kind="assignment" x="80" y="8">sinceOpen = 0</label>
+    </transition>
+  </template>
+  <system>P = Boundary();
+system P;</system>
+</nta>

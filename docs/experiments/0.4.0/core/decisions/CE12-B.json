@@ -1,0 +1,60 @@
+{
+  "caseId": "CE12-B",
+  "layer": "expected-only",
+  "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+  "context": {
+    "mode": "live",
+    "clockSource": "test",
+    "offEvaluatedNs": "50000000",
+    "offChangedNs": "50000000",
+    "offConfirmedNs": "50000000",
+    "modelResetNs": "50000000",
+    "receivedNs": "180049000000",
+    "evaluatedNs": "180050000000"
+  },
+  "input": {
+    "state": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "ac.on",
+    "nowMs": 180050,
+    "clocks": {
+      "acRestMs": 180000
+    },
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "allow",
+    "reasonCode": "TRANSITION_ALLOWED",
+    "reason": "รอคิวจนพักครบ",
+    "evaluatedTransitionId": "switch-ac-on",
+    "relatedTransitionIds": [
+      "switch-ac-on"
+    ],
+    "failedGuardIds": [],
+    "violatedBefore": [],
+    "relatedRuleIds": [],
+    "candidateViolations": [],
+    "predictedState": {
+      "windowOpen": false,
+      "acOn": true,
+      "fanOn": false
+    },
+    "proposedReset": []
+  },
+  "expectedRuntime": {
+    "execution": "applied",
+    "attemptCount": 1,
+    "appliedTransitionId": "switch-ac-on",
+    "confirmedReset": [],
+    "stateAfter": {
+      "windowOpen": false,
+      "acOn": true,
+      "fanOn": false
+    }
+  }
+}

@@ -1,0 +1,5 @@
+A[] (P.Opened imply rest >= 180000)
+E<> (P.Opened && sinceOpen == 0 && rest == 179999)
+E<> (P.Opened && sinceOpen == 0 && rest == 180000)
+E<> (P.Opened && sinceOpen == 0 && rest == 180001)
+A[] !(P.Opened && sinceOpen == 0 && rest == 180000)
