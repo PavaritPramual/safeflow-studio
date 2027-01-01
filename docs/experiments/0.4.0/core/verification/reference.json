@@ -1,0 +1,34 @@
+{
+  "source": "docs/test-plan.md#verify",
+  "status": "proposed-for-J1",
+  "group": "MC04-sample",
+  "aggregate": "all-required",
+  "properties": [
+    {
+      "id": "NO_EARLY",
+      "subId": "main",
+      "kind": "invariant",
+      "operator": "A[]",
+      "predicate": "!badEarly",
+      "observation": "badEarly",
+      "flagWhen": "เปิดแอร์จริงโดยไม่มีประวัติพัก หรือ xRef ก่อนเปิดต่ำกว่า T_ref",
+      "expectedRaw": true,
+      "required": true,
+      "onTrue": "complete-verdict",
+      "onFalse": "counterexample"
+    },
+    {
+      "id": "NO_FALSE_DENY",
+      "subId": "main",
+      "kind": "invariant",
+      "operator": "A[]",
+      "predicate": "!badFalseDeny",
+      "observation": "badFalseDeny",
+      "flagWhen": "Core ปฏิเสธคำขอปกติที่ P* อนุญาต ณ ภาพก่อนใช้ผล",
+      "expectedRaw": true,
+      "required": true,
+      "onTrue": "complete-verdict",
+      "onFalse": "counterexample"
+    }
+  ]
+}

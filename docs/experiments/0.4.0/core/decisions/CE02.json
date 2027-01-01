@@ -1,0 +1,54 @@
+{
+  "caseId": "CE02",
+  "layer": "expected-only",
+  "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+  "context": {
+    "mode": "controlled",
+    "offChangedMs": 50,
+    "modelResetMs": 50,
+    "evaluatedMs": 180049
+  },
+  "input": {
+    "state": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    },
+    "command": "ac.on",
+    "nowMs": 180049,
+    "clocks": {
+      "acRestMs": 179999
+    },
+    "activeRuleIds": [
+      "window-ac"
+    ]
+  },
+  "expectedCore": {
+    "outcome": "deny",
+    "reasonCode": "GUARD_NOT_SATISFIED",
+    "reason": "พักขาด 1 ms",
+    "evaluatedTransitionId": "switch-ac-on",
+    "relatedTransitionIds": [
+      "switch-ac-on"
+    ],
+    "failedGuardIds": [
+      "rest-ready"
+    ],
+    "violatedBefore": [],
+    "relatedRuleIds": [],
+    "candidateViolations": null,
+    "predictedState": null,
+    "proposedReset": []
+  },
+  "expectedRuntime": {
+    "execution": "skipped",
+    "attemptCount": 0,
+    "appliedTransitionId": null,
+    "confirmedReset": [],
+    "stateAfter": {
+      "windowOpen": false,
+      "acOn": false,
+      "fanOn": false
+    }
+  }
+}
