@@ -1,0 +1,250 @@
+{
+  "kind": "P1-mock-only",
+  "eligibleForActivation": false,
+  "reference": [
+    {
+      "id": "EARLY",
+      "part": 1,
+      "kind": "A[]",
+      "predicate": "!badEarly",
+      "expected": true,
+      "proof": "complete"
+    },
+    {
+      "id": "FALSE_DENY",
+      "part": 1,
+      "kind": "A[]",
+      "predicate": "!badFalseDeny",
+      "expected": true,
+      "proof": "complete"
+    },
+    {
+      "id": "OPEN_AT_T",
+      "part": 1,
+      "kind": "E<>",
+      "predicate": "reachedAllowOpen",
+      "expected": true,
+      "proof": "witness"
+    },
+    {
+      "id": "MOD-03",
+      "part": 1,
+      "kind": "A[]",
+      "predicate": "!(W && A)",
+      "expected": false,
+      "proof": "counterexample"
+    }
+  ],
+  "base": {
+    "request": {
+      "job": "mock-house-1",
+      "schema": "P1-mock-1",
+      "adapter": "mock-1",
+      "suite": "subset-1",
+      "runtime": "build-A",
+      "mode": "open",
+      "oracleFile": "policy.json",
+      "oracleHash": "a1d213e8f5566708c3254a55c34626ad6ebc4cb1240e19f1f9d2c36e8b828ce4",
+      "T_ref": 180000,
+      "modelId": "mock-home",
+      "revision": 1,
+      "semanticHash": "mock-semantics-A",
+      "xmlHash": "mock-xml-A",
+      "core": "core-A",
+      "simulator": "sim-A",
+      "converter": "mock-exporter-1",
+      "tool": "mock-tool",
+      "toolVersion": "1",
+      "options": [
+        "complete"
+      ]
+    },
+    "prepared": {
+      "file": "home.q",
+      "queries": [
+        "A[] !badEarly",
+        "A[] !badFalseDeny",
+        "E<> reachedAllowOpen",
+        "A[] !(W && A)"
+      ],
+      "mapping": [
+        {
+          "id": "EARLY",
+          "part": 1,
+          "file": "home.q",
+          "number": 1
+        },
+        {
+          "id": "FALSE_DENY",
+          "part": 1,
+          "file": "home.q",
+          "number": 2
+        },
+        {
+          "id": "OPEN_AT_T",
+          "part": 1,
+          "file": "home.q",
+          "number": 3
+        },
+        {
+          "id": "MOD-03",
+          "part": 1,
+          "file": "home.q",
+          "number": 4
+        }
+      ]
+    },
+    "report": {
+      "source": "mock",
+      "job": "mock-house-1",
+      "schema": "P1-mock-1",
+      "raw": [
+        {
+          "file": "home.q",
+          "number": 1,
+          "truth": true,
+          "proof": "complete"
+        },
+        {
+          "file": "home.q",
+          "number": 2,
+          "truth": true,
+          "proof": "complete"
+        },
+        {
+          "file": "home.q",
+          "number": 3,
+          "truth": true,
+          "proof": "witness"
+        },
+        {
+          "file": "home.q",
+          "number": 4,
+          "truth": false,
+          "proof": "counterexample"
+        }
+      ],
+      "rows": [
+        {
+          "id": "EARLY",
+          "part": 1,
+          "file": "home.q",
+          "number": 1,
+          "rawLine": 1,
+          "verdict": "PASSED"
+        },
+        {
+          "id": "FALSE_DENY",
+          "part": 1,
+          "file": "home.q",
+          "number": 2,
+          "rawLine": 2,
+          "verdict": "PASSED"
+        },
+        {
+          "id": "OPEN_AT_T",
+          "part": 1,
+          "file": "home.q",
+          "number": 3,
+          "rawLine": 3,
+          "verdict": "PASSED",
+          "trace": "open"
+        },
+        {
+          "id": "MOD-03",
+          "part": 1,
+          "file": "home.q",
+          "number": 4,
+          "rawLine": 4,
+          "verdict": "PASSED",
+          "trace": "external"
+        }
+      ],
+      "traces": {
+        "open": [
+          {
+            "op": "ac.off",
+            "at": 50,
+            "before": "010",
+            "after": "000"
+          },
+          {
+            "op": "ac.on",
+            "at": 180050,
+            "before": "000",
+            "after": "010"
+          }
+        ],
+        "external": [
+          {
+            "op": "window.open",
+            "at": 1,
+            "before": "010",
+            "after": "110"
+          }
+        ]
+      }
+    },
+    "previousEvidence": {
+      "source": "mock",
+      "job": "mock-house-0",
+      "mode": "open",
+      "oracleHash": "a1d213e8f5566708c3254a55c34626ad6ebc4cb1240e19f1f9d2c36e8b828ce4",
+      "T_ref": 180000,
+      "modelId": "mock-home",
+      "revision": 1,
+      "semanticHash": "mock-semantics-A",
+      "xmlHash": "mock-xml-A",
+      "core": "core-A",
+      "simulator": "sim-A",
+      "adapter": "mock-1",
+      "converter": "mock-exporter-1",
+      "tool": "mock-tool",
+      "toolVersion": "1",
+      "options": [
+        "complete"
+      ],
+      "suite": "subset-1",
+      "runtime": "build-A"
+    },
+    "availability": {
+      "adapter": "mock-1",
+      "toolPresent": true,
+      "licenseReady": true
+    },
+    "capability": {
+      "unsupported": null
+    }
+  },
+  "cases": [
+    {"id":"MC02-missing-tool","stage":"availability","replace":{"toolPresent":false},"expected":"UNAVAILABLE","verifyCalls":0,"fallbackCalls":0},
+    {"id":"MC02-unknown-id","stage":"availability","replace":{"adapter":"unregistered"},"expected":"UNAVAILABLE","verifyCalls":0,"fallbackCalls":0},
+    {"id":"MC02-license","stage":"availability","replace":{"licenseReady":false},"expected":"UNAVAILABLE","verifyCalls":0,"fallbackCalls":0},
+    {"id":"MC03-clock","stage":"capability","replace":{"unsupported":"T_ref"},"expected":"UNSUPPORTED","verifyCalls":0},
+    {"id":"MC03-formula","stage":"capability","replace":{"unsupported":"FALSE_DENY"},"expected":"UNSUPPORTED","verifyCalls":0},
+    {"id":"MC04-oracle-absent","stage":"request","replace":{"oracleFile":null},"expected":"reject-input","verifyCalls":0},
+    {"id":"MC04-oracle-hash","stage":"request","replace":{"oracleHash":"0000000000000000000000000000000000000000000000000000000000000000"},"expected":"reject-input","verifyCalls":0},
+    {"id":"MC04-oracle-threshold","stage":"request","replace":{"T_ref":179000},"expected":"reject-input","verifyCalls":0},
+    {"id":"MC04-control","stage":"report","replace":{},"expected":"accept-mock","verifyCalls":1},
+    {"id":"MC04-prepare-swap","stage":"prepared","replace":{"mapping.0.id":"FALSE_DENY","mapping.1.id":"EARLY"},"expected":"reject-pair","verifyCalls":0},
+    {"id":"MC04-file-changed","stage":"beforeVerify","replace":{"queries.0":"A[] !badFalseDeny"},"expected":"reject-change","verifyCalls":0},
+    {"id":"MC04-map-changed","stage":"beforeVerify","replace":{"mapping.0.id":"FALSE_DENY","mapping.1.id":"EARLY"},"expected":"reject-change","verifyCalls":0},
+    {"id":"MC04-both-swapped","stage":"returned","replace":{"prepared.mapping.0.id":"FALSE_DENY","prepared.mapping.1.id":"EARLY","report.rows.0.id":"FALSE_DENY","report.rows.1.id":"EARLY"},"expected":"reject-change","verifyCalls":1,"retainRaw":true},
+    {"id":"MC04-version","stage":"report","replace":{"schema":"P1-mock-0"},"expected":"reject-report","verifyCalls":1},
+    {"id":"MC04-job","stage":"report","replace":{"job":"different"},"expected":"reject-report","verifyCalls":1},
+    {"id":"MC04-missing","stage":"report","replace":{"rows":[{"id":"EARLY","part":1,"file":"home.q","number":1,"rawLine":1,"verdict":"PASSED"},{"id":"FALSE_DENY","part":1,"file":"home.q","number":2,"rawLine":2,"verdict":"PASSED"},{"id":"OPEN_AT_T","part":1,"file":"home.q","number":3,"rawLine":3,"verdict":"PASSED","trace":"open"}]},"expected":"reject-report","verifyCalls":1},
+    {"id":"MC04-duplicate","stage":"report","replace":{"rows":[{"id":"EARLY","part":1,"file":"home.q","number":1,"rawLine":1,"verdict":"PASSED"},{"id":"FALSE_DENY","part":1,"file":"home.q","number":2,"rawLine":2,"verdict":"PASSED"},{"id":"OPEN_AT_T","part":1,"file":"home.q","number":3,"rawLine":3,"verdict":"PASSED","trace":"open"},{"id":"MOD-03","part":1,"file":"home.q","number":4,"rawLine":4,"verdict":"PASSED","trace":"external"},{"id":"EARLY","part":1,"file":"home.q","number":1,"rawLine":1,"verdict":"PASSED"}]},"expected":"reject-report","verifyCalls":1},
+    {"id":"MC04-extra","stage":"report","replace":{"rows":[{"id":"EARLY","part":1,"file":"home.q","number":1,"rawLine":1,"verdict":"PASSED"},{"id":"FALSE_DENY","part":1,"file":"home.q","number":2,"rawLine":2,"verdict":"PASSED"},{"id":"OPEN_AT_T","part":1,"file":"home.q","number":3,"rawLine":3,"verdict":"PASSED","trace":"open"},{"id":"MOD-03","part":1,"file":"home.q","number":4,"rawLine":4,"verdict":"PASSED","trace":"external"},{"id":"UNKNOWN","part":1,"file":"home.q","number":5,"rawLine":5,"verdict":"PASSED"}],"raw":[{"file":"home.q","number":1,"truth":true,"proof":"complete"},{"file":"home.q","number":2,"truth":true,"proof":"complete"},{"file":"home.q","number":3,"truth":true,"proof":"witness"},{"file":"home.q","number":4,"truth":false,"proof":"counterexample"},{"file":"home.q","number":5,"truth":true,"proof":"complete"}]},"expected":"reject-report","verifyCalls":1},
+    {"id":"MC04-wrong-line","stage":"report","replace":{"rows.0.rawLine":2,"rows.1.rawLine":1},"expected":"reject-report","verifyCalls":1},
+    {"id":"MC04-contradiction","stage":"report","replace":{"raw.0":{"file":"home.q","number":1,"truth":false,"proof":null}},"expected":"reject-report","verifyCalls":1,"retainFailure":"EARLY"},
+    {"id":"MC04-no-witness","stage":"report","replace":{"rows.2.trace":null,"rows.2.verdict":"INCONCLUSIVE","traces.open":null,"raw.2.proof":null},"expected":"INCONCLUSIVE","verifyCalls":1},
+    {"id":"MC04-no-counterexample","stage":"report","replace":{"rows.3.trace":null,"rows.3.verdict":"INCONCLUSIVE","traces.external":null,"raw.3.proof":null},"expected":"INCONCLUSIVE","verifyCalls":1},
+    {"id":"MC04-no-path","stage":"report","replace":{"raw.2":{"file":"home.q","number":3,"truth":false,"proof":"complete"},"rows.2.trace":null,"traces.open":null,"rows.2.verdict":"FAILED"},"expected":"FAILED","verifyCalls":1},
+    {"id":"MC04-timeout","stage":"report","replace":{"raw.1":{"file":"home.q","number":2,"truth":null,"proof":null},"rows.1.verdict":"INCONCLUSIVE","rows.1.error":"timeout"},"expected":"INCONCLUSIVE","verifyCalls":1},
+    {"id":"MC04-unreadable","stage":"report","replace":{"raw.1":{"file":"home.q","number":2,"truth":null,"proof":null},"rows.1.verdict":"INCONCLUSIVE","rows.1.error":"unreadable"},"expected":"INCONCLUSIVE","verifyCalls":1},
+    {"id":"MC04-keep-failure","stage":"report","replace":{"raw.0":{"file":"home.q","number":1,"truth":false,"proof":null},"rows.0.verdict":"FAILED","raw.1":{"file":"home.q","number":2,"truth":null,"proof":null},"rows.1.verdict":"INCONCLUSIVE","rows.1.error":"timeout"},"expected":"FAILED","verifyCalls":1,"retainFailure":"EARLY"},
+    {"id":"MC06-adapter","stage":"reuse","replace":{"adapter":"mock-2"},"expected":"reverify-model","verifyCalls":0,"reusable":["runtime"],"recheck":["model"],"eligibleForActivation":false},
+    {"id":"MC06-suite","stage":"reuse","replace":{"suite":"subset-2"},"expected":"reverify-model","verifyCalls":0,"reusable":["runtime"],"recheck":["model"],"eligibleForActivation":false},
+    {"id":"MC06-runtime","stage":"reuse","replace":{"runtime":"build-B"},"expected":"retest-runtime","verifyCalls":0,"reusable":["model"],"recheck":["runtime"],"eligibleForActivation":false}
+  ]
+}

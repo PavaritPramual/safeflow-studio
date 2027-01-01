@@ -1,0 +1,83 @@
+{
+  "id": "home-P-star-p1",
+  "revision": 1,
+  "units": "ms",
+  "T_ref": 180000,
+  "bits": [
+    "W",
+    "A",
+    "F"
+  ],
+  "initial": {
+    "state": "010",
+    "lastOffObservedMs": null,
+    "modelResetAtMs": null
+  },
+  "forbiddenAfterCommand": [
+    {
+      "id": "window-ac",
+      "when": {
+        "W": 1,
+        "A": 1
+      }
+    }
+  ],
+  "commands": {
+    "ac.off": {
+      "from": {
+        "A": 1
+      },
+      "set": {
+        "A": 0
+      }
+    },
+    "fan.on": {
+      "from": {
+        "F": 0
+      },
+      "set": {
+        "F": 1
+      }
+    },
+    "ac.on": {
+      "from": {
+        "A": 0
+      },
+      "requires": {
+        "W": 0,
+        "observedOff": true,
+        "elapsedMsAtLeast": "T_ref"
+      },
+      "set": {
+        "A": 1
+      }
+    }
+  },
+  "external": {
+    "window.open": {
+      "set": {
+        "W": 1
+      }
+    },
+    "window.close": {
+      "set": {
+        "W": 0
+      }
+    }
+  },
+  "rest": {
+    "startOnActual": {
+      "bit": "A",
+      "from": 1,
+      "to": 0
+    },
+    "proposedResetOnAllow": {
+      "ac.off": [
+        "acRestMs"
+      ]
+    },
+    "confirmOn": "observed-matching-change",
+    "resetAt": "changeTime",
+    "autoOpen": false
+  }
+}

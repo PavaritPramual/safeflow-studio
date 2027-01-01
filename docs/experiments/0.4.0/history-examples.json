@@ -1,0 +1,291 @@
+{
+  "kind": "P1-expected-only",
+  "defaultUnit": "ms",
+  "legacy": [
+    {
+      "id": "CE24",
+      "version": "legacy",
+      "status": 500,
+      "run": {
+        "runId": "CE24",
+        "initialState": {"windowOpen":false,"acOn":true,"fanOn":false,"timeMs":0},
+        "halted": true,
+        "entries": [
+          {
+            "sequence": 1,
+            "requestId": "K1",
+            "source": "external-event",
+            "event": "window.open",
+            "evaluatedAt": 60,
+            "stateBefore": {"windowOpen":false,"acOn":true,"fanOn":false,"timeMs":60},
+            "stateAfter": {"windowOpen":true,"acOn":true,"fanOn":false,"timeMs":60}
+          },
+          {
+            "sequence": 2,
+            "requestId": "K2",
+            "source": "controlled-command",
+            "evaluatedAt": 65,
+            "stateBefore": {"windowOpen":true,"acOn":true,"fanOn":false,"timeMs":65},
+            "predictedState": {"windowOpen":true,"acOn":false,"fanOn":false},
+            "observedState": {"windowOpen":true,"acOn":true,"fanOn":true},
+            "stateAfter": {"windowOpen":true,"acOn":true,"fanOn":true,"timeMs":65},
+            "reasonCode": "RECOVERY_ALLOWED",
+            "reason": "Turning off the AC restores the window-AC rule.",
+            "ruleId": "window-ac",
+            "violatedRuleIds": ["window-ac"],
+            "transitionId": "switch-ac-off",
+            "command": "ac.off",
+            "outcome": "allow",
+            "execution": "predictionMismatch",
+            "attemptCount": 1,
+            "attempts": [
+              {"ordinal":1,"target":"ac","command":"ac.off","sentAt":65,"acknowledgment":"accepted","changed":true}
+            ],
+            "appliedTransitionId": null,
+            "proposedReset": ["acRestMs"],
+            "confirmedReset": [],
+            "readStatus": "observed",
+            "failureReason": "PREDICTION_MISMATCH",
+            "resetConsistency": true,
+            "runStatus": "halted",
+            "clockAfter": {"hasObservedOffHistory":false,"lastOffObservedMs":null,"hasModelReset":false,"modelResetAtMs":null}
+          }
+        ]
+      }
+    },
+    {
+      "id": "CE25",
+      "version": "legacy",
+      "status": 500,
+      "run": {
+        "runId": "CE25",
+        "initialState": {"windowOpen":false,"acOn":true,"fanOn":false,"timeMs":0},
+        "halted": true,
+        "entries": [
+          {
+            "sequence": 1,
+            "requestId": "K1",
+            "source": "external-event",
+            "event": "window.open",
+            "evaluatedAt": 60,
+            "stateBefore": {"windowOpen":false,"acOn":true,"fanOn":false,"timeMs":60},
+            "stateAfter": {"windowOpen":true,"acOn":true,"fanOn":false,"timeMs":60}
+          },
+          {
+            "sequence": 2,
+            "requestId": "K2",
+            "source": "controlled-command",
+            "evaluatedAt": 65,
+            "stateBefore": {"windowOpen":true,"acOn":true,"fanOn":false,"timeMs":65},
+            "predictedState": {"windowOpen":true,"acOn":false,"fanOn":false},
+            "observedState": null,
+            "stateAfter": null,
+            "reasonCode": "RECOVERY_ALLOWED",
+            "reason": "Turning off the AC restores the window-AC rule.",
+            "ruleId": "window-ac",
+            "violatedRuleIds": ["window-ac"],
+            "transitionId": "switch-ac-off",
+            "command": "ac.off",
+            "outcome": "allow",
+            "execution": "unknown",
+            "attemptCount": 1,
+            "attempts": [
+              {"ordinal":1,"target":"ac","command":"ac.off","sentAt":65,"acknowledgment":"accepted","changed":null}
+            ],
+            "appliedTransitionId": null,
+            "proposedReset": ["acRestMs"],
+            "confirmedReset": [],
+            "readStatus": "unknown",
+            "failureReason": "READ_FAILED",
+            "resetConsistency": null,
+            "runStatus": "halted",
+            "clockAfter": {"hasObservedOffHistory":false,"lastOffObservedMs":null,"hasModelReset":false,"modelResetAtMs":null}
+          }
+        ]
+      }
+    },
+    {
+      "id": "NO-READBACK",
+      "version": "legacy",
+      "run": {
+        "runId": "NO-READBACK",
+        "initialState": {"windowOpen":false,"acOn":true,"fanOn":false,"timeMs":0},
+        "entries": [
+          {
+            "sequence": 1,
+            "source": "controlled-command",
+            "command": "ac.off",
+            "reason": "Fixture decision",
+            "outcome": "allow",
+            "stateBefore": {"windowOpen":false,"acOn":true,"fanOn":false,"timeMs":0},
+            "stateAfter": {"windowOpen":false,"acOn":false,"fanOn":false,"timeMs":10}
+          }
+        ]
+      }
+    }
+  ],
+  "timed": [
+    {
+      "id": "CE24",
+      "version": "timed-draft",
+      "runId": "CE24",
+      "requestId": "K2",
+      "setup": "window.open",
+      "stateBefore": "110",
+      "command": "ac.off",
+      "at": 65,
+      "status": 500,
+      "outcome": "allow",
+      "execution": "mismatch",
+      "readStatus": "observed",
+      "predictedState": "100",
+      "observedState": "111",
+      "stateAfter": "111",
+      "violatedAfter": ["window-ac"],
+      "proposedReset": ["acRestMs"],
+      "confirmedReset": [],
+      "resetConsistency": true,
+      "runStatus": "halted",
+      "failureReason": "PREDICTION_MISMATCH",
+      "clockAfter": {"hasObservedOffHistory":false,"lastOffObservedMs":null,"hasModelReset":false,"modelResetAtMs":null},
+      "attemptCount": 1,
+      "attempts": [
+        {"ordinal":1,"target":"ac","command":"ac.off","sentAt":65,"acknowledgment":"accepted","changed":true}
+      ],
+      "appliedTransitionId": null
+    },
+    {
+      "id": "CE25",
+      "version": "timed-draft",
+      "runId": "CE25",
+      "requestId": "K2",
+      "setup": "window.open",
+      "stateBefore": "110",
+      "command": "ac.off",
+      "at": 65,
+      "status": 500,
+      "outcome": "allow",
+      "execution": "unknown",
+      "readStatus": "unknown",
+      "predictedState": "100",
+      "observedState": null,
+      "stateAfter": null,
+      "violatedAfter": null,
+      "proposedReset": ["acRestMs"],
+      "confirmedReset": [],
+      "resetConsistency": null,
+      "runStatus": "halted",
+      "failureReason": "READ_FAILED",
+      "clockAfter": {"hasObservedOffHistory":false,"lastOffObservedMs":null,"hasModelReset":false,"modelResetAtMs":null},
+      "lastTrusted": {"state":"110","at":60},
+      "retryExtraAttempts": 0,
+      "attemptCount": 1,
+      "attempts": [
+        {"ordinal":1,"target":"ac","command":"ac.off","sentAt":65,"acknowledgment":"accepted","changed":null}
+      ],
+      "appliedTransitionId": null
+    },
+    {
+      "id": "M6-BEFORE",
+      "version": "timed-draft",
+      "runId": "M6-BEFORE",
+      "requestId": "K3",
+      "setup": "CE06 through K2",
+      "stateBefore": "010",
+      "command": "ac.off",
+      "at": 180100,
+      "status": 500,
+      "outcome": "allow",
+      "execution": "skipped",
+      "readStatus": "notRead",
+      "predictedState": "000",
+      "observedState": null,
+      "stateAfter": "010",
+      "violatedAfter": [],
+      "proposedReset": [],
+      "confirmedReset": [],
+      "resetConsistency": false,
+      "runStatus": "halted",
+      "failureReason": "RESET_DIVERGENCE",
+      "clockAfter": {"hasObservedOffHistory":true,"lastOffObservedMs":50,"hasModelReset":true,"modelResetAtMs":50},
+      "attemptCount": 0,
+      "attempts": [],
+      "appliedTransitionId": null
+    },
+    {
+      "id": "M6-AFTER",
+      "version": "timed-draft",
+      "runId": "M6-AFTER",
+      "requestId": "K3",
+      "setup": "CE06 through K2",
+      "stateBefore": "010",
+      "command": "ac.off",
+      "at": 180100,
+      "status": 500,
+      "outcome": "allow",
+      "execution": "applied",
+      "readStatus": "observed",
+      "predictedState": "000",
+      "observedState": "000",
+      "stateAfter": "000",
+      "violatedAfter": [],
+      "proposedReset": ["acRestMs"],
+      "confirmedReset": [],
+      "resetConsistency": false,
+      "runStatus": "halted",
+      "failureReason": "RESET_DIVERGENCE",
+      "clockAfter": {"hasObservedOffHistory":true,"lastOffObservedMs":180100,"hasModelReset":true,"modelResetAtMs":50},
+      "attemptCount": 1,
+      "attempts": [
+        {"ordinal":1,"target":"ac","command":"ac.off","sentAt":180100,"acknowledgment":"accepted","changed":true}
+      ],
+      "appliedTransitionId": "switch-ac-off"
+    },
+    {
+      "id": "CE31",
+      "version": "timed-draft",
+      "runId": "CE31",
+      "requestId": "K1",
+      "setup": "initial",
+      "stateBefore": "010",
+      "command": "fan.on",
+      "at": 25,
+      "status": 500,
+      "outcome": "allow",
+      "execution": "applied",
+      "readStatus": "observed",
+      "predictedState": "011",
+      "observedState": "011",
+      "stateAfter": "011",
+      "violatedAfter": [],
+      "proposedReset": [],
+      "confirmedReset": [],
+      "resetConsistency": true,
+      "runStatus": "halted",
+      "failureReason": "DUPLICATE_EXECUTION",
+      "clockAfter": {"hasObservedOffHistory":false,"lastOffObservedMs":null,"hasModelReset":false,"modelResetAtMs":null},
+      "attemptCount": 2,
+      "attempts": [
+        {"ordinal":1,"target":"fan","command":"fan.on","sentAt":25,"acknowledgment":"accepted","changed":true},
+        {"ordinal":2,"target":"fan","command":"fan.on","sentAt":25,"acknowledgment":"accepted","changed":false}
+      ],
+      "appliedTransitionId": "switch-fan-on"
+    }
+  ],
+  "display": [
+    {"id":"CE24","version":"legacy","execution":"Prediction mismatch","readback":"111","stateAfter":"111","violatedAfter":"Not recorded"},
+    {"id":"CE25","version":"legacy","execution":"Unknown","readback":"Unknown","stateAfter":"Unknown","violatedAfter":"Not recorded"},
+    {"id":"NO-READBACK","version":"legacy","execution":"Not recorded","readback":"Not recorded","stateAfter":"000","violatedAfter":"Not recorded"},
+    {"id":"CE24","version":"timed-draft","execution":"Prediction mismatch","readback":"111","stateAfter":"111","violatedAfter":["window-ac"]},
+    {"id":"CE25","version":"timed-draft","execution":"Unknown","readback":"Unknown","stateAfter":"Unknown","violatedAfter":"Unknown"},
+    {"id":"M6-BEFORE","version":"timed-draft","execution":"Skipped","readback":"Not read","stateAfter":"010","violatedAfter":[]},
+    {"id":"M6-AFTER","version":"timed-draft","execution":"Applied","readback":"000","stateAfter":"000","violatedAfter":[]},
+    {"id":"CE31","version":"timed-draft","execution":"Applied","readback":"011","stateAfter":"011","violatedAfter":[]}
+  ],
+  "invalid": [
+    {"id":"CE24","version":"legacy","replace":{"execution":"mismatch"},"expect":"unverifiable"},
+    {"id":"CE24","version":"timed-draft","replace":{"execution":"predictionMismatch"},"expect":"unverifiable"},
+    {"id":"CE24","version":"timed-draft","replace":{"version":"unsupported"},"expect":"unverifiable"},
+    {"id":"CE25","version":"timed-draft","replace":{"violatedAfter":[]},"expect":"inconsistent"}
+  ]
+}

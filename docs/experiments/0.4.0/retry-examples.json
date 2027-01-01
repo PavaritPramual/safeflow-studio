@@ -1,0 +1,79 @@
+{
+  "kind": "P1-retry-expectations",
+  "additional": {
+    "coreCalls": 0,
+    "deviceAttempts": 0,
+    "historyEntries": 0,
+    "confirmedResets": 0,
+    "createdRuns": 0,
+    "advanceTraceTime": false
+  },
+  "controlledContext": {
+    "CE03": {
+      "K2": {
+        "group": "G2",
+        "inputIndex": 2
+      }
+    }
+  },
+  "sources": {
+    "boundary": {
+      "mode": "Controlled",
+      "steps": [
+        {
+          "requestId": "K1",
+          "op": "ac.off",
+          "at": 179999,
+          "after": "000"
+        }
+      ]
+    },
+    "R11": {
+      "mode": "Live-v1",
+      "steps": [
+        {
+          "requestId": "K1",
+          "op": "window.open",
+          "after": "110"
+        },
+        {
+          "requestId": "K2",
+          "op": "window.close",
+          "after": "010"
+        }
+      ]
+    },
+    "reset": {
+      "expectedRunId": "R0",
+      "resetToken": "Z1",
+      "requireRequestIds": true,
+      "createdRunId": "R1",
+      "currentRunId": "R2"
+    }
+  },
+  "retries": [
+    {"id":"pending","case":"CE03","key":"K2","when":"pending","change":null,"expect":"join"},
+    {"id":"closed","case":"CE03","key":"K2","when":"closed","change":null,"expect":"replay"},
+    {"id":"time","case":"CE03","key":"K2","when":"closed","change":{"at":180051},"expect":409},
+    {"id":"group","case":"CE03","key":"K2","when":"closed","change":{"group":"other"},"expect":409},
+    {"id":"index","case":"CE03","key":"K2","when":"closed","change":{"inputIndex":3},"expect":409},
+    {"id":"operation","case":"CE07","key":"K2","when":"closed","change":{"op":"ac.off"},"expect":409},
+    {"id":"late","case":"CE07","key":"K4","when":"closed","change":{"op":"fan.on","at":180050},"expect":"reject-late"},
+    {"id":"live","case":"CE12-B","key":"K2","when":"complete","change":null,"newServerReceipt":180055,"expect":"replay"},
+    {"id":"CE25","case":"CE25","key":"K2","when":"halted","change":null,"expect":"replay","original":{"status":500,"attempts":1,"after":null}},
+    {"id":"halted-new","case":"CE25","key":"K3","when":"halted","change":{"op":"ac.off"},"expect":409},
+    {"id":"token","case":"reset","key":"Z1","when":"R2","change":null,"expect":{"createdRunId":"R1","currentRunId":"R2","replayed":true,"isCurrent":false}},
+    {"id":"token-conflict","case":"reset","key":"Z1","when":"R2","change":{"expectedRunId":"R2"},"expect":409},
+    {"id":"M6-BEFORE","case":"M6-BEFORE","key":"K3","when":"halted","change":null,"expect":"replay","original":{"status":500,"attempts":0,"after":"010"}},
+    {"id":"M6-AFTER","case":"M6-AFTER","key":"K3","when":"halted","change":null,"expect":"replay","original":{"status":500,"attempts":1,"after":"000"}},
+    {"id":"CE31","case":"CE31","key":"K1","when":"halted","change":null,"expect":"replay","original":{"status":500,"attempts":2,"after":"011"}},
+    {"id":"CE24","case":"CE24","key":"K2","when":"halted","change":null,"expect":"replay","original":{"status":500,"attempts":1,"after":"111"}},
+    {"id":"boundary","case":"boundary","key":"K1","when":"closed","change":{"at":180000},"expect":409},
+    {"id":"event-v1","case":"R11","key":"K1","when":"complete","change":null,"expect":"replay","response":"110","current":"010","historyOrder":["K1","K2"]},
+    {"id":"event-payload","case":"R11","key":"K1","when":"complete","change":{"op":"window.close"},"expect":409},
+    {"id":"event-type","case":"R11","key":"K1","when":"complete","change":{"op":"ac.off"},"expect":409},
+    {"id":"stale-command","case":"CE03","key":"K2","when":"new-run","change":null,"expect":409,"lookupBeforeReject":false},
+    {"id":"stale-event","case":"R11","key":"K1","when":"new-run","change":null,"expect":409,"lookupBeforeReject":false},
+    {"id":"token-ids","case":"reset","key":"Z1","when":"R2","change":{"requireRequestIds":false},"expect":409}
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "kind": "P1-expected-only",
+  "defaultUnit": "ms",
+  "runs": [
+    {"id":"CE01-A","mode":"Controlled",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"}
+     ]},
+    {"id":"CE01-B","mode":"Controlled",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":51,"expected":"allow","after":"000","attempts":1,"resetAt":51,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
+     ]},
+    {"id":"CE02","mode":"Controlled","idleUntil":180051,"afterIdle":"000",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180049,"elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
+     ]},
+    {"id":"CE03","mode":"Controlled",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"}
+     ]},
+    {"id":"CE04","mode":"Controlled",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180051,"elapsedMs":180001,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"}
+     ]},
+    {"id":"CE05-A","mode":"Controlled",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.off","at":1000,"expected":"deny","reason":"NO_ENABLED_TRANSITION","attempts":0,"after":"000","elapsedMs":950,"before":"000","readStatus":"notRead","observedState":null},
+       {"requestId":"K3","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"}
+     ]},
+    {"id":"CE05-B","mode":"Controlled",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.off","at":50,"expected":"deny","reason":"NO_ENABLED_TRANSITION","attempts":0,"after":"000","elapsedMs":0,"before":"000","readStatus":"notRead","observedState":null}
+     ]},
+    {"id":"CE06","mode":"Controlled","observedOffTimes":[50,180100],"confirmedResetTimes":[50,180100],
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"},
+       {"requestId":"K3","op":"ac.off","at":180100,"expected":"allow","after":"000","attempts":1,"resetAt":180100,"elapsedMs":180050,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K4","op":"ac.on","at":180101,"elapsedMs":1,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
+     ]},
+    {"id":"CE07","mode":"Controlled","inputOrder":["K1","K3","K2"],"rejectHistoryOrder":["K1","K3","K2"],
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"window.open","at":180050,"expected":"external","after":"100","attempts":0,"elapsedMs":180000,"before":"000"},
+       {"requestId":"K3","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"deny","after":"100","attempts":0,"blockedBy":"window","reason":"GUARD_NOT_SATISFIED","before":"100","readStatus":"notRead","observedState":null}
+     ]},
+    {"id":"CE08","mode":"Controlled",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"before":"000","readStatus":"observed","observedState":"010"},
+       {"requestId":"K3","op":"window.open","at":180051,"expected":"external","after":"110","attempts":0,"violatedAfter":["window-ac"],"elapsedMs":180001,"before":"010"}
+     ]},
+    {"id":"CE12-A","mode":"Live-test","unit":"ns","integerTraceComparison":"Incomparable",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":"900000","expected":"allow","after":"000","attempts":1,"resetAt":"900000","before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":"180000100000","elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"elapsedNs":"179999200000","reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
+     ]},
+    {"id":"CE12-B","mode":"Live-test",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":180000,"expected":"allow","after":"010","attempts":1,"receivedAt":180049,"before":"000","readStatus":"observed","observedState":"010"}
+     ]},
+    {"id":"CE12-C","mode":"Live-test",
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":52,"changedAt":52,"observedAt":55,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180050,"elapsedMs":179998,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
+     ]},
+    {"id":"CE12-D","mode":"Live-test","inputOrder":["K1","K3","K2"],
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"window.open","at":180050,"expected":"external","after":"100","attempts":0,"elapsedMs":180000,"before":"000"},
+       {"requestId":"K3","op":"ac.on","at":180051,"elapsedMs":180001,"expected":"deny","after":"100","attempts":0,"receivedAt":180049,"blockedBy":"window","reason":"GUARD_NOT_SATISFIED","before":"100","readStatus":"notRead","observedState":null}
+     ]},
+    {"id":"CE23","mode":"Controlled","mutant":{"candidateThresholdMs":179000,"runtime":"allow","model":"allow","flags":["badFalseAllow","badEarly"]},
+     "steps": [
+       {"requestId":"K1","op":"ac.off","at":50,"expected":"allow","after":"000","attempts":1,"resetAt":50,"before":"010","readStatus":"observed","observedState":"000"},
+       {"requestId":"K2","op":"ac.on","at":180049,"elapsedMs":179999,"expected":"deny","after":"000","attempts":0,"reason":"GUARD_NOT_SATISFIED","blockedBy":"rest","before":"000","readStatus":"notRead","observedState":null}
+     ]}
+  ]
+}
