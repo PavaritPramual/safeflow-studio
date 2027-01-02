@@ -1,4 +1,4 @@
-# P2 · เวลาและลำดับงานของ SafeFlow 0.4.0
+# P2 Draft 2 · เวลาและลำดับงานของ SafeFlow 0.4.0
 
 2 มกราคม 2570 · ฝั่ง API และ Simulator บนฐาน [J1](j1-acceptance.md) · [แผนงาน](../../superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md#work) · [เกณฑ์ CE12](../../test-plan.md#live-cases)
 
@@ -11,6 +11,23 @@
 รุ่นทดสอบใช้ [TIME revision 2](../0.3.0/core/models/TIME.json) ที่ Core ในสาขานี้รับได้ ตรวจ semanticHash และความถูกต้องของนิยามก่อนเปิดบริการ [การทดสอบ](../../../apps/api/src/home/live/tests.rs) เทียบเนื้อหากับ [T1 revision 3](core/model.json) แบบแยก schemaVersion, profile และ revision ออกแล้วตรวจว่าช่องอื่นตรงกันทั้งหมด เก็บ revision 2 และแฮชของ TIME ในประวัติจริง ไม่มีการอ้างแฮช revision 3 แทน
 
 เฉพาะโปรไฟล์ทดลองในเครื่อง ไม่มีสิทธิ์ Active ผลนี้ยังใช้รับ T2, P3, การส่งออก Digest รุ่นเวลา, การเทียบ XML หรือผล UPPAAL ไม่ได้ ตัวทดสอบไม่สร้าง failedGuardIds จาก reasonCode รอข้อมูลจริงจาก T2
+
+## ผลตรวจ R01–R06 · 2 มกราคม 2570
+
+| ข้อ | สิ่งที่เปลี่ยนและผลทดสอบ |
+|---|---|
+| R01 | [ตัวอ่านคำขอ](../../../apps/api/src/lib.rs) รับ command และ type เป็นสตริงเท่านั้น ทั้ง v1, Live และ Controlled ปฏิเสธค่าที่เป็น object เช่น `{"ac.off":null}` รวมถึงคำขอผิดรูปที่ใช้รหัสของคำขอสำเร็จแล้ว |
+| R02 | [replay](../../../apps/api/src/home/controlled.rs) รับ run ID, กลุ่มต้นฉบับและ RecordedStep ตรวจลำดับ เวลา กลุ่ม inputIndex เนื้อหาและรหัสทั้งชุดก่อนเรียกผู้รับข้อมูล ไม่เรียงประวัติใหม่ ทดลองสลับลำดับภายในชนิดเดียวกันและข้ามชนิด ใช้รหัสหรือดัชนีซ้ำ ตัดท้าย เพิ่มแถวและเปลี่ยนข้อมูลท้ายไฟล์ ทุกชุดผิดเรียกผู้รับข้อมูล 0 ครั้ง |
+| R03 | [ชุดทดสอบ Controlled](../../../apps/api/tests/controlled_contract.rs) ปฏิเสธ array ที่ใช้แทน Batch, Input หรือ request และชื่อฟิลด์ซ้ำก่อนเข้าคิว |
+| R04 | [CE12-B](../../../apps/api/src/home/live/tests.rs) ใช้ TCP สองการเชื่อมต่อ ให้ K1 ถือ lock หลังปิดแอร์ ตรวจว่า K2 รับแล้วและยังเข้าไม่ได้ จากนั้นปล่อย K1 จึงประเมิน K2 ที่ขอบเวลา ส่วนกรณี D ให้เหตุภายนอกได้ lock ก่อน K3 ทวน A–D ครบ 100 รอบด้วยนาฬิกาทดสอบ |
+| R05 | [ทดสอบคิวกับ Core และ Simulator](../../../apps/api/src/home/live/controlled_tests.rs) ผ่านเส้นทางประมวลผลเดียวกับ Live โดยแปลง ms ของคิวเป็น ns ภายในตัวทดสอบ ตรวจ CE01–08 ครบ 10 ชุด ตรวจ J1 ที่ขอบเวลาและกรณีเวลาเท่ากัน ทวน retry ระหว่างรอและหลังจบ รวมถึง CE13-A ที่ปฏิเสธ 120 หลังประมวลผล 165 โดยไม่มีรายการเพิ่ม |
+| R06 | v1 ตรวจชื่อฟิลด์ซ้ำก่อนสร้างแผนที่ข้อมูล รวมชื่อที่เขียนด้วย Unicode escape ทดสอบ JSON ดิบทั้ง reset, events และ commands ผ่าน HTTP เทียบ Live ปฏิเสธก่อนใช้ token หรือจองรหัส |
+
+ทดสอบโปรแกรมที่คอมไพล์แล้วผ่าน loopback แยกจากชุดทดสอบอัตโนมัติ ส่งข้อมูลผิด 11 ครั้งต่อเส้นทาง ทั้ง v1 และ Live ตอบ 400 ครบ 22 ครั้ง ตรวจว่าคำขอผิดไม่เปลี่ยน snapshot หรือเพิ่มประวัติ ส่งคำขอถูกต้องแล้วลองซ้ำมีประวัติเพียง 1 รายการต่อรอบ รุ่นปกติตอบ 404 เมื่อเรียก snapshot ของ Live
+
+Rust 1.96.1 ผ่าน 121 ข้อทั้งค่าปกติและเมื่อเปิดทุก feature นับชุดเดียวกันครั้งเดียว อีก 3 ข้อที่ปกติข้ามผ่านเมื่อทดสอบแยกด้วยชุด T1 รุ่น 0.3.0 และ HTTP v1 จริง ผ่าน rustfmt และ Clippy ทั้งสองโหมด ส่วน P1/J1 บน Node ผ่าน 68/68
+
+การตรวจ replay ข้างต้นตรวจเฉพาะการจัดคิว ต้องมีกลุ่มต้นฉบับให้เทียบ ข้อมูลอ้างอิงแบบย่อที่มี idle ใน time_evidence.rs ใช้ตรวจความคาดหมายแยกต่างหาก การตรวจผลตัดสินและ Digest ทั้งไฟล์ยังอยู่ในงานถัดไป
 
 ## ผลจาก HTTP บน loopback
 
@@ -27,15 +44,15 @@
 
 ตรวจเพิ่มกรณีขาดอีก 1 ns ก่อนครบเวลาและตรงขอบเมื่อเวลาเกินช่วงจำนวนเต็มแม่นยำของ JavaScript, เวลาเปลี่ยนหรืออ่านกลับย้อน, reset token ข้ามรอบ, คำขอซ้ำพร้อมกัน, CE13–14 และการแทรกช่องต้องห้าม โดยแยกสถานะไม่ทราบออกจากเวลา 0
 
-## ผลจากการรอจริง 180 วินาที
+## ผลจากการรอจริง 180 วินาที · Draft 2
 
 วันที่ 2 มกราคม 2570 รัน binary ด้วย feature `p2-live-test` ภายในคอนเทนเนอร์ Rust 1.96.1 และเรียก HTTP ทาง 127.0.0.1 ใช้ clockSource เป็น monotonic ไม่มีการฉีดเวลา ตัวเลขเป็นค่าที่วัดได้ของครั้งนี้ ไม่ใช่ค่าคงที่สำหรับทดสอบซ้ำ
 
 | คำขอ | evaluatedAt (ns) | changedAt (ns) | elapsedNs | ผล | จำนวนส่ง |
 |---|---:|---:|---:|---|---:|
-| K1 · ac.off | 902094 | 1024624 | null | allow 010 → 000 | 1 |
-| K2 · ac.on | 2280684 | null | 1256060 | deny คง 000 | 0 |
-| K3 · ac.on | 180055541631 | 180055871114 | 180054517007 | allow 000 → 010 | 1 |
+| K1 · ac.off | 763058 | 868981 | null | allow 010 → 000 | 1 |
+| K2 · ac.on | 1775288 | null | 906307 | deny คง 000 | 0 |
+| K3 · ac.on | 180055684197 | 180055821537 | 180054815216 | allow 000 → 010 | 1 |
 
 หลังรอ 180.05 วินาทีส่ง K2 ซ้ำได้คำตอบเดิมทั้งรายการ สถานะยังเป็น 000 จึงส่ง K3 ด้วย ID ใหม่ ผลอ่านเป็น 010 ประวัติมีเพียง 3 รายการตรงกับคำตอบ K1, K2, K3 ตรวจ snapshot ของ v1 ก่อนและหลังแล้วตรงกัน ตัวอย่างนี้แสดงพฤติกรรมก่อนและหลังขอบเวลา ส่วนขอบ 180000 ms พอดีตรวจด้วย CE12-B
 
@@ -45,8 +62,12 @@
 
 ```sh
 cargo fmt --all -- --check
-cargo test --locked -p safeflow-api --lib home::live::tests
+cargo test --locked -p safeflow-api --lib home::live
+cargo test --locked -p safeflow-api --test controlled_contract
 cargo test --workspace --locked
+cargo test --workspace --locked --all-features
+T1_DIR="$PWD/docs/experiments/0.3.0/core" cargo test --locked -p automata-core --test validation -- --ignored
+cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 node --test docs/experiments/0.4.0/fixtures.test.mjs docs/experiments/0.4.0/j1.test.mjs
 ```

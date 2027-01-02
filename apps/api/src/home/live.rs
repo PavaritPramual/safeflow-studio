@@ -14,12 +14,12 @@ use axum::{
 };
 use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
-use std::{
-    collections::HashMap,
-    sync::{Arc, Mutex, MutexGuard},
-    time::Instant,
-};
+use std::{collections::HashMap, sync::Arc, time::Instant};
+use tokio::sync::Mutex;
 use uuid::Uuid;
+
+#[cfg(test)]
+mod controlled_tests;
 
 #[cfg(test)]
 mod tests;
@@ -45,6 +45,8 @@ fn bad_request() -> Failure {
 enum Clock {
     Monotonic(Instant),
     #[cfg(test)]
+    Controlled(u64),
+    #[cfg(test)]
     Test {
         read: Box<dyn Fn() -> u128 + Send + Sync>,
         gate: Option<Arc<tests::ReceiptGate>>,
@@ -57,6 +59,8 @@ impl Clock {
             Self::Monotonic(origin) => origin.elapsed().as_nanos(),
             #[cfg(test)]
             Self::Test { read, .. } => read(),
+            #[cfg(test)]
+            Self::Controlled(ms) => u128::from(*ms) * NS_PER_MS,
         }
     }
 
@@ -65,6 +69,8 @@ impl Clock {
             Self::Monotonic(_) => "monotonic",
             #[cfg(test)]
             Self::Test { .. } => "test",
+            #[cfg(test)]
+            Self::Controlled(_) => "controlled",
         }
     }
 }
@@ -246,7 +252,11 @@ impl Run {
                         command: name.into(),
                     },
                 );
-                entry["source"] = json!("live-command");
+                entry["source"] = json!(match &app.clock {
+                    #[cfg(test)]
+                    Clock::Controlled(_) => "controlled-command",
+                    _ => "live-command",
+                });
                 entry["command"] = json!(name);
                 entry["outcome"] = json!(decision.outcome());
                 entry["reasonCode"] = json!(decision.reason_code.as_str());
@@ -345,15 +355,6 @@ struct App {
 }
 
 impl App {
-    fn lock(&self) -> Result<MutexGuard<'_, Store>, Failure> {
-        self.store.lock().map_err(|_| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"code":"UNAVAILABLE"})),
-            )
-        })
-    }
-
     fn metadata(&self) -> Value {
         json!({"mode":"live","clockSource":self.clock.source(),"unit":"ns",
             "modelRevision":self.model.reference.version,"semanticHash":TIME_HASH,
@@ -366,7 +367,7 @@ pub fn router() -> Result<Router, &'static str> {
     build(Clock::Monotonic(Instant::now()))
 }
 
-fn build(clock: Clock) -> Result<Router, &'static str> {
+fn new_app(clock: Clock) -> Result<App, &'static str> {
     let fixture = core::home::inspect_fixture(include_bytes!(
         "../../../../docs/experiments/0.3.0/core/models/TIME.json"
     ))
@@ -387,12 +388,16 @@ fn build(clock: Clock) -> Result<Router, &'static str> {
         previous: HashMap::new(),
         resets: HashMap::new(),
     });
-    let app = Arc::new(App {
+    Ok(App {
         clock,
         model: fixture.model,
         policy,
         store,
-    });
+    })
+}
+
+fn build(clock: Clock) -> Result<Router, &'static str> {
+    let app = Arc::new(new_app(clock)?);
     let routes = Router::new()
         .route("/snapshot", get(snapshot))
         .route("/runs/{id}", get(history))
@@ -404,7 +409,7 @@ fn build(clock: Clock) -> Result<Router, &'static str> {
 }
 
 async fn snapshot(State(app): State<Arc<App>>) -> Result<Json<Value>, Failure> {
-    let mut result = app.lock()?.current.snapshot();
+    let mut result = app.store.lock().await.current.snapshot();
     result["experiment"] = app.metadata();
     Ok(Json(result))
 }
@@ -413,7 +418,7 @@ async fn history(
     State(app): State<Arc<App>>,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, Failure> {
-    let store = app.lock()?;
+    let store = app.store.lock().await;
     let run = if store.current.id == id {
         &store.current
     } else {
@@ -445,7 +450,7 @@ async fn reset(
     else {
         return Err(bad_request());
     };
-    let mut store = app.lock()?;
+    let mut store = app.store.lock().await;
     match ResetRecord::check(
         &store.resets,
         &store.current.id,
@@ -493,13 +498,21 @@ async fn submit(app: &App, body: Input, is_event: bool) -> Result<Reply, Failure
         gate: Some(gate), ..
     } = &app.clock
     {
-        gate.after_receipt(received).await;
+        gate.after_receipt(received, app).await;
     }
-    let mut store = app.lock()?;
+    let mut store = app.store.lock().await;
     if store.resets.is_empty() {
         return Err(conflict("RESET_TOKEN_REQUIRED"));
     }
-    store.current.step(app, input, received)
+    let result = store.current.step(app, input, received);
+    #[cfg(test)]
+    if let Clock::Test {
+        gate: Some(gate), ..
+    } = &app.clock
+    {
+        gate.before_unlock(received).await;
+    }
+    result
 }
 
 async fn event(State(app): State<Arc<App>>, body: Input) -> Result<Reply, Failure> {

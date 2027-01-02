@@ -1,4 +1,5 @@
-//! Controlled replay uses the API scheduler. Expected policy outcomes remain independent.
+//! Compact reference fixtures include idle observations and have no admission IDs.
+//! Full scheduler replay is exercised in controlled_contract.rs.
 //! CE11 (late A after reset to B) lives with the HTTP tests.
 use safeflow_api::controlled::{self, Batch, Error, MAX_MS as SAFE_MS, Queue, Request, Retry};
 use serde::Deserialize;
@@ -320,7 +321,26 @@ fn cases() -> BTreeMap<String, Vec<Row>> {
 }
 
 fn replay_controlled(rows: &[Row], visit: impl FnMut(&Row)) -> Result<(), usize> {
-    controlled::replay(rows, |row| (row.0, row.1, &row.2), visit)
+    let mut previous = 0;
+    let mut command_seen = false;
+    for (index, row) in rows.iter().enumerate() {
+        let (seq, ms, input) = (row.0, row.1, row.2.as_str());
+        if seq != index + 1 || ms > SAFE_MS || ms < previous {
+            return Err(index);
+        }
+        if ms != previous {
+            command_seen = false;
+        }
+        match input {
+            "window.open" | "window.close" if !command_seen => (),
+            "ac.off" | "ac.on" | "fan.on" => command_seen = true,
+            "idle" => (),
+            _ => return Err(index),
+        }
+        previous = ms;
+    }
+    rows.iter().for_each(visit);
+    Ok(())
 }
 
 #[test]

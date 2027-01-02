@@ -23,12 +23,13 @@ pub enum Request {
     Event {
         expected_run_id: String,
         request_id: String,
-        #[serde(rename = "type")]
+        #[serde(rename = "type", deserialize_with = "crate::operation")]
         event: WindowEvent,
     },
     Command {
         expected_run_id: String,
         request_id: String,
+        #[serde(deserialize_with = "crate::operation")]
         command: Command,
     },
 }
@@ -51,19 +52,73 @@ impl Request {
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
+#[serde(from = "WireInput")]
 pub struct Input {
     pub input_index: usize,
     pub request: Request,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
+#[derive(Clone, Debug, Deserialize)]
+#[serde(from = "WireBatch")]
 pub struct Batch {
     pub group_id: String,
     pub at_ms: u64,
     pub closed: bool,
     pub inputs: Vec<Input>,
+}
+
+// Struct deserialization also accepts positional arrays. Untagged struct
+// variants require a map and keep duplicate keys visible at every level.
+#[derive(Deserialize)]
+#[serde(untagged, deny_unknown_fields, rename_all_fields = "camelCase")]
+enum WireInput {
+    Object {
+        input_index: usize,
+        request: Request,
+    },
+}
+
+impl From<WireInput> for Input {
+    fn from(
+        WireInput::Object {
+            input_index,
+            request,
+        }: WireInput,
+    ) -> Self {
+        Self {
+            input_index,
+            request,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(untagged, deny_unknown_fields, rename_all_fields = "camelCase")]
+enum WireBatch {
+    Object {
+        group_id: String,
+        at_ms: u64,
+        closed: bool,
+        inputs: Vec<Input>,
+    },
+}
+
+impl From<WireBatch> for Batch {
+    fn from(
+        WireBatch::Object {
+            group_id,
+            at_ms,
+            closed,
+            inputs,
+        }: WireBatch,
+    ) -> Self {
+        Self {
+            group_id,
+            at_ms,
+            closed,
+            inputs,
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -204,30 +259,47 @@ impl<R> Queue<R> {
     }
 }
 
-/// Check the entire controlled timeline before the first read-only visit.
-/// The error is the zero-based row index. Schema and digest checks are separate.
-pub fn replay<T>(
-    rows: &[T],
-    fields: impl Fn(&T) -> (usize, u64, &str),
-    visit: impl FnMut(&T),
+/// Scheduling projection of a recorded step, separate from outcome/digest validation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedStep {
+    pub sequence: usize,
+    pub at_ms: u64,
+    pub group_id: String,
+    pub input: Input,
+}
+
+/// Reconstruct the expected schedule only from the original closed batches.
+/// Never reorder the supplied history. Reject a partial or extended file before
+/// the first visit. Errors identify the zero-based row or start of a bad batch.
+pub fn replay(
+    run_id: &str,
+    batches: impl IntoIterator<Item = Batch>,
+    rows: &[RecordedStep],
+    visit: impl FnMut(&RecordedStep),
 ) -> Result<(), usize> {
-    let mut previous = 0;
-    let mut command_seen = false;
-    for (index, row) in rows.iter().enumerate() {
-        let (seq, ms, input) = fields(row);
-        if seq != index + 1 || ms > MAX_MS || ms < previous {
+    let mut schedule = Queue::<()>::new(run_id.to_owned());
+    for batch in batches {
+        let start = schedule.pending.len();
+        let count = batch.inputs.len();
+        schedule.enqueue(batch).map_err(|_| start)?;
+        // An idempotent retry is not a second admission in an evidence file.
+        if schedule.pending.len() - start != count {
+            return Err(start);
+        }
+    }
+    for (index, id) in schedule.pending.iter().enumerate() {
+        let expected = &schedule.records[id];
+        let row = rows.get(index).ok_or(index)?;
+        if row.sequence != index + 1
+            || row.at_ms != expected.at_ms
+            || row.group_id != expected.group_id
+            || row.input != expected.input
+        {
             return Err(index);
         }
-        if ms != previous {
-            command_seen = false;
-        }
-        match input {
-            "window.open" | "window.close" if !command_seen => (),
-            "ac.off" | "ac.on" | "fan.on" => command_seen = true,
-            "idle" => (),
-            _ => return Err(index),
-        }
-        previous = ms;
+    }
+    if rows.len() != schedule.pending.len() {
+        return Err(schedule.pending.len());
     }
     rows.iter().for_each(visit);
     Ok(())

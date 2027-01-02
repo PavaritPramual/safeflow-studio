@@ -37,20 +37,22 @@ impl Server {
     }
 
     async fn call(&self, path: &str, body: Value, expected: u16) -> Value {
+        let payload = (!body.is_null()).then(|| body.to_string());
+        self.raw(&format!("/api/experimental/live/{path}"), payload, expected)
+            .await
+    }
+
+    async fn raw(&self, path: &str, body: Option<String>, expected: u16) -> Value {
         timeout(WAIT, async {
             let socket = TcpStream::connect(("127.0.0.1", self.port)).await.unwrap();
             let (mut sender, connection) = http1::handshake(TokioIo::new(socket)).await.unwrap();
             tokio::spawn(connection);
             let request = HttpRequest::builder()
-                .uri(format!("/api/experimental/live/{path}"))
-                .method(if body.is_null() { "GET" } else { "POST" })
+                .uri(path)
+                .method(if body.is_none() { "GET" } else { "POST" })
                 .header("Host", "localhost")
                 .header("Content-Type", "application/json")
-                .body(Body::from(if body.is_null() {
-                    String::new()
-                } else {
-                    body.to_string()
-                }))
+                .body(Body::from(body.unwrap_or_default()))
                 .unwrap();
             let response = sender.send_request(request).await.unwrap();
             let status = response.status().as_u16();
@@ -101,7 +103,7 @@ fn command_body(run: &str, id: &str, op: &str) -> Value {
 // A nonzero, non-integral origin catches accidental use of process-relative ms.
 const ORIGIN: u128 = 97_123_456;
 fn scripted(samples: &[u128]) -> Clock {
-    let times = Mutex::new(VecDeque::from(samples.to_vec()));
+    let times = std::sync::Mutex::new(VecDeque::from(samples.to_vec()));
     Clock::Test {
         read: Box::new(move || {
             ORIGIN
@@ -204,7 +206,11 @@ async fn ce12_a_subtracts_before_flooring_and_matches_j1_projection() {
 
 #[tokio::test]
 async fn ce12_b_wait_crosses_boundary_and_retry_reuses_reply() {
-    let (api, run) = experiment(scripted(&[
+    let gate = Arc::new(ReceiptGate {
+        hold_first: true,
+        ..Default::default()
+    });
+    let mut clock = scripted(&[
         0,
         0,
         50 * MS,
@@ -217,10 +223,27 @@ async fn ce12_b_wait_crosses_boundary_and_retry_reuses_reply() {
         180050 * MS,
         180055 * MS,
         180056 * MS,
-    ]))
-    .await;
-    api.command(&run, "K1", "ac.off").await;
-    let on = api.command(&run, "K2", "ac.on").await;
+    ]);
+    if let Clock::Test { gate: slot, .. } = &mut clock {
+        *slot = Some(gate.clone());
+    }
+    let (api, run) = experiment(clock).await;
+    let closing = api.command(&run, "K1", "ac.off");
+    let opening = async {
+        timeout(WAIT, gate.held.notified())
+            .await
+            .expect("K1 never held the lock");
+        api.command(&run, "K2", "ac.on").await
+    };
+    let release = async {
+        timeout(WAIT, gate.received.notified())
+            .await
+            .expect("K2 never contended");
+        gate.resume.notify_one();
+    };
+    let (off, on, ()) = tokio::join!(closing, opening, release);
+    assert_eq!(off["changedAt"], "50000000");
+    assert_eq!(on["sequence"], 2);
     check_open(&on, "allow", "000", "010", 180000);
     assert_eq!(on["receivedAt"], "180049000000");
     assert_eq!(on["evaluatedAt"], "180050000000");
@@ -260,17 +283,33 @@ async fn ce12_c_readback_does_not_replace_device_change_time() {
     assert_eq!(on["clockBefore"], off["clockAfter"]);
 }
 
-// Suspend only the waiting request. Blocking a Tokio worker would also block
-// unrelated sockets on that worker and make the order depend on scheduling.
+// B holds K1's lock after publication until K2 contends. D pauses K3
+// before acquisition so a later event can complete on a separate socket.
 #[derive(Default)]
 pub(super) struct ReceiptGate {
+    hold_first: bool,
+    held: Notify,
     received: Notify,
     resume: Notify,
 }
 
 impl ReceiptGate {
-    pub(super) async fn after_receipt(&self, stamp: u128) {
+    pub(super) async fn before_unlock(&self, stamp: u128) {
+        if self.hold_first && stamp == ORIGIN + 50 * MS {
+            self.held.notify_one();
+            timeout(WAIT, self.resume.notified())
+                .await
+                .expect("missing K1 release");
+        }
+    }
+
+    pub(super) async fn after_receipt(&self, stamp: u128, app: &App) {
         if stamp == ORIGIN + 180049 * MS {
+            if self.hold_first {
+                assert!(app.store.try_lock().is_err(), "K2 must wait for K1");
+                self.received.notify_one();
+                return;
+            }
             self.received.notify_one();
             timeout(WAIT, self.resume.notified())
                 .await
@@ -613,4 +652,57 @@ async fn real_monotonic_source_reset_replay_and_stale_requests() {
     assert_eq!(snapshot["state"], "010");
     assert_eq!(api.history(&first).await["entries"], json!([off, on]));
     assert_eq!(api.history(&next).await["entries"], json!([]));
+}
+
+#[tokio::test]
+async fn strict_json_precedes_reset_dispatch_and_retry_in_both_routers() {
+    let api = Server::start(crate::router(|| 0).merge(router().unwrap())).await;
+    for base in ["/api/v1/home", "/api/experimental/live"] {
+        let snapshot = format!("{base}/snapshot");
+        let before = api.raw(&snapshot, None, 200).await;
+        let reset = format!("{base}/reset");
+        let body = json!({"expectedRunId":before["currentRunId"],"resetToken":"T","requireRequestIds":true}).to_string();
+        for duplicate in [
+            r#""resetToken":"x""#,
+            r#""expectedRunId":"x""#,
+            r#""requireRequestIds":false"#,
+        ] {
+            api.raw(&reset, Some(format!("{{{duplicate},{}", &body[1..])), 400)
+                .await;
+            assert_eq!(api.raw(&snapshot, None, 200).await, before);
+        }
+        let created = api.raw(&reset, Some(body), 200).await;
+        assert_eq!(created["replayed"], false);
+        let run = created["createdRunId"].as_str().unwrap();
+        let history = format!("{base}/runs/{run}");
+        let initial = api.raw(&snapshot, None, 200).await;
+        let empty = api.raw(&history, None, 200).await;
+        for (path, fragment) in [
+            ("commands", r#""command":{"ac.off":null}"#),
+            ("commands", r#""command":"ac.on","command":"ac.off""#),
+            ("commands", r#""comm\u0061nd":"ac.off","command":"ac.off""#),
+            ("commands", r#""requestId":"other","command":"ac.off""#),
+            ("commands", r#""expectedRunId":"other","command":"ac.off""#),
+            ("events", r#""type":{"window.open":null}"#),
+            ("events", r#""type":"window.close","type":"window.open""#),
+        ] {
+            let raw = format!(r#"{{{fragment},"expectedRunId":"{run}","requestId":"K"}}"#);
+            api.raw(&format!("{base}/{path}"), Some(raw), 400).await;
+            assert_eq!(api.raw(&snapshot, None, 200).await, initial);
+            assert_eq!(api.raw(&history, None, 200).await, empty);
+        }
+        let command = format!("{base}/commands");
+        let valid = command_body(run, "K", "ac.off").to_string();
+        let ok = api.raw(&command, Some(valid.clone()), 200).await;
+        let malformed = valid.replace(r#""ac.off""#, r#"{"ac.off":null}"#);
+        api.raw(&command, Some(malformed), 400).await;
+        assert_eq!(api.raw(&command, Some(valid), 200).await, ok);
+        assert_eq!(
+            api.raw(&history, None, 200).await["entries"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+    }
 }
