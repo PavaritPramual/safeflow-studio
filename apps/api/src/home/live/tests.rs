@@ -1,6 +1,7 @@
 //! HTTP over an ephemeral loopback listener. Only the clock and scheduling
 //! are test-controlled. The router, Core, simulator and reset path are real.
 use super::*;
+use crate::strict_json;
 use axum::{
     body::{Body, to_bytes},
     http::Request as HttpRequest,
@@ -16,6 +17,7 @@ use tokio::{
 
 const MS: u128 = NS_PER_MS;
 const WAIT: Duration = Duration::from_secs(5);
+const J1_TRACES: &str = include_str!("../../../../../docs/experiments/0.4.0/j1-traces.json");
 
 struct Server {
     port: u16,
@@ -65,7 +67,7 @@ impl Server {
                 "{path}: {}",
                 String::from_utf8_lossy(&bytes)
             );
-            serde_json::from_slice(&bytes).unwrap()
+            strict_json::parse(bytes).unwrap()
         })
         .await
         .expect("HTTP timeout")
@@ -165,10 +167,7 @@ async fn ce12_a_subtracts_before_flooring_and_matches_j1_projection() {
     check_open(&on, "deny", "000", "000", 179999);
     assert_eq!(on["elapsedNs"], "179999200000");
     assert_eq!(off["clockBefore"]["lastOffObservedAt"], Value::Null);
-    let samples: Value = serde_json::from_str(include_str!(
-        "../../../../../docs/experiments/0.4.0/j1-traces.json"
-    ))
-    .unwrap();
+    let samples: Value = strict_json::parse(J1_TRACES).unwrap();
     let expected = &samples["traces"]["CE12-A"]["history"]["entries"];
     for (index, actual) in [&off, &on].iter().enumerate() {
         for key in [
@@ -539,13 +538,21 @@ async fn only_server_selects_clock_origin_model_and_mode() {
 }
 
 #[test]
+fn j1_rejects_duplicate_attempt_ordinal_in_nested_history_arrays() {
+    let modified = J1_TRACES.replacen(r#""ordinal":"#, r#""\u006frdinal":2,"ordinal":"#, 1);
+    assert_ne!(modified, J1_TRACES);
+    let err = strict_json::parse::<Value>(modified).unwrap_err();
+    assert!(err.to_string().contains("duplicate JSON key"), "{err}");
+}
+
+#[test]
 fn time_fixture_agrees_with_the_j1_definition_except_for_its_identity() {
     // Do not silently run CE12 against different guards when T2 lands.
-    let mut earlier: Value = serde_json::from_str(include_str!(
+    let mut earlier: Value = strict_json::parse(include_str!(
         "../../../../../docs/experiments/0.3.0/core/models/TIME.json"
     ))
     .unwrap();
-    let mut planned: Value = serde_json::from_str(include_str!(
+    let mut planned: Value = strict_json::parse(include_str!(
         "../../../../../docs/experiments/0.4.0/core/model.json"
     ))
     .unwrap();

@@ -2,6 +2,7 @@
 //! readback and history path as Live. No HTTP input can select this clock.
 use super::*;
 use crate::controlled::{Batch, Error, Queue, Retry};
+use crate::strict_json;
 
 // Expected outcomes are supplied by the independent compact fixtures, never
 // computed by the scheduler. Idle is an observation, not an API operation.
@@ -9,7 +10,7 @@ use crate::controlled::{Batch, Error, Queue, Retry};
 fn ce01_to_ce08_controlled_outcomes_match_reference_after_real_steps() {
     type Row = (usize, u64, String, String, String, Option<u64>);
     let cases: std::collections::BTreeMap<String, Vec<Row>> =
-        serde_json::from_str(include_str!("../../../tests/fixtures/controlled-time.json")).unwrap();
+        strict_json::parse(include_str!("../../../tests/fixtures/controlled-time.json")).unwrap();
     assert_eq!(cases.len(), 10);
     for (case, rows) in cases {
         let mut groups: Vec<Batch> = Vec::new();
@@ -66,7 +67,7 @@ fn ce01_to_ce08_controlled_outcomes_match_reference_after_real_steps() {
 }
 
 fn examples() -> Value {
-    serde_json::from_str(include_str!(
+    strict_json::parse(include_str!(
         "../../../../../docs/experiments/0.4.0/j1-examples.json"
     ))
     .unwrap()

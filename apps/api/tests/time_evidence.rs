@@ -1,6 +1,9 @@
 //! Compact reference fixtures include idle observations and have no admission IDs.
 //! Full scheduler replay is exercised in controlled_contract.rs.
 //! CE11 (late A after reset to B) lives with the HTTP tests.
+#[path = "../src/strict_json.rs"]
+mod strict_json;
+
 use safeflow_api::controlled::{self, Batch, Error, MAX_MS as SAFE_MS, Queue, Request, Retry};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -8,7 +11,7 @@ use std::collections::BTreeMap;
 
 #[test]
 fn failed_exchanges_preserve_decision_readback_and_each_device_attempt() {
-    let rows: Value = serde_json::from_str(include_str!("fixtures/device-failures.json")).unwrap();
+    let rows: Value = strict_json::parse(include_str!("fixtures/device-failures.json")).unwrap();
     for (id, execution, read, count, after, reason) in [
         (
             "M6-BEFORE",
@@ -94,13 +97,39 @@ fn failed_exchanges_preserve_decision_readback_and_each_device_attempt() {
 }
 
 const T_REF: u64 = 180_000;
+const J1: &str = include_str!("../../../docs/experiments/0.4.0/j1-examples.json");
+
+fn parse_groups(text: &str, case: &str) -> serde_json::Result<Vec<Batch>> {
+    let mut examples: Value = strict_json::parse(text)?;
+    serde_json::from_value(examples[case]["batches"].take())
+}
 
 fn groups(case: &str) -> Vec<Batch> {
-    let examples: Value = serde_json::from_str(include_str!(
-        "../../../docs/experiments/0.4.0/j1-examples.json"
-    ))
-    .unwrap();
-    serde_json::from_value(examples[case]["batches"].clone()).unwrap()
+    parse_groups(J1, case).unwrap()
+}
+
+#[test]
+fn j1_rejects_duplicate_keys_before_extracting_batches() {
+    assert_eq!(groups("controlled").len(), 2);
+    // Insert *before* the valid key so last-wins parsing would hide the error.
+    for (key, duplicate) in [
+        ("command", "command"),
+        ("inputIndex", "inputIndex"),
+        ("atMs", "atMs"),
+        ("requestId", "requestId"),
+        ("command", r"comm\u0061nd"),
+        ("requestId", r"\u0072equestId"),
+        ("controlled", "controlled"),
+    ] {
+        let original = format!(r#""{key}":"#);
+        let modified = J1.replacen(&original, &format!(r#""{duplicate}":null,{original}"#), 1);
+        assert_ne!(modified, J1);
+        let err = parse_groups(&modified, "controlled").unwrap_err();
+        assert!(
+            err.to_string().contains("duplicate JSON key"),
+            "{duplicate}: {err}"
+        );
+    }
 }
 
 #[test]
@@ -317,7 +346,7 @@ fn controlled_parser_rejects_fractional_time_and_mixed_or_forged_payloads() {
 struct Row(usize, u64, String, String, String, Option<u64>);
 
 fn cases() -> BTreeMap<String, Vec<Row>> {
-    serde_json::from_str(include_str!("fixtures/controlled-time.json")).unwrap()
+    strict_json::parse(include_str!("fixtures/controlled-time.json")).unwrap()
 }
 
 fn replay_controlled(rows: &[Row], visit: impl FnMut(&Row)) -> Result<(), usize> {
@@ -371,7 +400,7 @@ fn ce07_and_ce13_b_reject_the_whole_file_before_any_visit() {
     for bad in ["50.1", "-1", "null", r#""50""#, "1e100"] {
         let file =
             format!(r#"[[1,0,"ac.off","allow","000",null],[2,{bad},"ac.on","deny","000",0]]"#);
-        assert!(serde_json::from_str::<Vec<Row>>(&file).is_err());
+        assert!(strict_json::parse::<Vec<Row>>(file).is_err());
     }
 }
 

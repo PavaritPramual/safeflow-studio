@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 pub const MAX_MS: u64 = (1 << 53) - 1;
 
 // Keep the timed vocabulary separate from the v1 pilot's HomeCommand.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, serde::Serialize, Eq, PartialEq)]
 pub enum Command {
     #[serde(rename = "ac.off")]
     AcOff,
@@ -268,39 +268,104 @@ pub struct RecordedStep {
     pub input: Input,
 }
 
-/// Reconstruct the expected schedule only from the original closed batches.
-/// Never reorder the supplied history. Reject a partial or extended file before
-/// the first visit. Errors identify the zero-based row or start of a bad batch.
-pub fn replay(
-    run_id: &str,
-    batches: impl IntoIterator<Item = Batch>,
-    rows: &[RecordedStep],
-    visit: impl FnMut(&RecordedStep),
-) -> Result<(), usize> {
-    let mut schedule = Queue::<()>::new(run_id.to_owned());
-    for batch in batches {
-        let start = schedule.pending.len();
-        let count = batch.inputs.len();
-        schedule.enqueue(batch).map_err(|_| start)?;
-        // An idempotent retry is not a second admission in an evidence file.
-        if schedule.pending.len() - start != count {
-            return Err(start);
+#[derive(Debug, PartialEq, Eq)]
+pub enum ReplayError {
+    MalformedHistory,
+    UnsupportedSchema,
+    WrongClock,
+    InvalidRun,
+    EmptyHistory,
+    InvalidBatch(usize),
+    InvalidEntry(usize),
+}
+
+// The J1 history stores the run once at the top. Original admission supplies
+// group and input index. If a projection repeats either, it must still agree.
+fn matches_entry(row: &serde_json::Value, sequence: usize, expected: &Record<()>) -> bool {
+    let input = &expected.input;
+    if row["sequence"] != sequence
+        || row["requestId"] != input.request.ids().1
+        || row["receivedAt"] != expected.at_ms
+        || row["evaluatedAt"] != expected.at_ms
+        || row.get("runId").is_some()
+        || row.get("groupId").is_some_and(|g| g != &expected.group_id)
+        || row
+            .get("inputIndex")
+            .is_some_and(|i| *i != input.input_index)
+    {
+        return false;
+    }
+    match &input.request {
+        Request::Command { command, .. } => {
+            row["source"] == "controlled-command"
+                && row["command"] == serde_json::json!(command)
+                && row.get("event").is_none()
+        }
+        Request::Event { event, .. } => {
+            row["source"] == "external-event"
+                && row["event"] == serde_json::json!(event)
+                && row.get("command").is_none()
         }
     }
-    for (index, id) in schedule.pending.iter().enumerate() {
-        let expected = &schedule.records[id];
-        let row = rows.get(index).ok_or(index)?;
-        if row.sequence != index + 1
-            || row.at_ms != expected.at_ms
-            || row.group_id != expected.group_id
-            || row.input != expected.input
-        {
-            return Err(index);
+}
+
+/// Preflight the raw J1 history object against the selected run and the
+/// original closed batches before any read-only visit. This checks scheduling,
+/// not outcomes or digests. Error indices are zero-based. A new run may be
+/// empty, but it provides no steps to replay as evidence.
+pub fn replay(
+    expected_run_id: &str,
+    batches: impl IntoIterator<Item = Batch>,
+    history_json: &str,
+    mut visit: impl FnMut(&RecordedStep),
+) -> Result<(), ReplayError> {
+    use ReplayError::*;
+    let history: serde_json::Value =
+        crate::strict_json::parse(history_json).map_err(|_| MalformedHistory)?;
+    if history["schema"] != "safeflow.home-trace/0.4-draft.1" {
+        return Err(UnsupportedSchema);
+    }
+    if history["mode"] != "controlled"
+        || history["unit"] != "ms"
+        || history["clockSource"] != "test"
+    {
+        return Err(WrongClock);
+    }
+    if expected_run_id.trim().is_empty() || history["runId"] != expected_run_id {
+        return Err(InvalidRun);
+    }
+    let rows = history["entries"].as_array().ok_or(MalformedHistory)?;
+    if rows.is_empty() {
+        return Err(EmptyHistory);
+    }
+
+    let mut schedule = Queue::<()>::new(expected_run_id.to_owned());
+    for (index, batch) in batches.into_iter().enumerate() {
+        let start = schedule.pending.len();
+        let count = batch.inputs.len();
+        schedule.enqueue(batch).map_err(|_| InvalidBatch(index))?;
+        // An idempotent retry is not a second admission in an evidence file.
+        if schedule.pending.len() - start != count {
+            return Err(InvalidBatch(index));
         }
     }
     if rows.len() != schedule.pending.len() {
-        return Err(schedule.pending.len());
+        return Err(InvalidEntry(rows.len().min(schedule.pending.len())));
     }
-    rows.iter().for_each(visit);
+    for (index, id) in schedule.pending.iter().enumerate() {
+        if !matches_entry(&rows[index], index + 1, &schedule.records[id]) {
+            return Err(InvalidEntry(index));
+        }
+    }
+    // The recorded order is now proven identical. Never sort the history.
+    for (index, id) in schedule.pending.into_iter().enumerate() {
+        let record = schedule.records.remove(&id).expect("validated admission");
+        visit(&RecordedStep {
+            sequence: index + 1,
+            at_ms: record.at_ms,
+            group_id: record.group_id,
+            input: record.input,
+        });
+    }
     Ok(())
 }

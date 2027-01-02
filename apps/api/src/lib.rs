@@ -1,6 +1,7 @@
 mod core_adapter;
 pub mod decision;
 mod home;
+mod strict_json;
 
 // Offline experiment input only. No HTTP route accepts a controlled batch.
 pub use home::controlled;

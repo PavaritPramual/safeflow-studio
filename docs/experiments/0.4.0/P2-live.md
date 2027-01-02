@@ -1,4 +1,4 @@
-# P2 Draft 2 · เวลาและลำดับงานของ SafeFlow 0.4.0
+# P2 Draft 3 · เวลาและลำดับงานของ SafeFlow 0.4.0
 
 2 มกราคม 2570 · ฝั่ง API และ Simulator บนฐาน [J1](j1-acceptance.md) · [แผนงาน](../../superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md#work) · [เกณฑ์ CE12](../../test-plan.md#live-cases)
 
@@ -12,7 +12,23 @@
 
 เฉพาะโปรไฟล์ทดลองในเครื่อง ไม่มีสิทธิ์ Active ผลนี้ยังใช้รับ T2, P3, การส่งออก Digest รุ่นเวลา, การเทียบ XML หรือผล UPPAAL ไม่ได้ ตัวทดสอบไม่สร้าง failedGuardIds จาก reasonCode รอข้อมูลจริงจาก T2
 
-## ผลตรวจ R01–R06 · 2 มกราคม 2570
+## Draft 3 · ผลตรวจ R07–R08 · 2 มกราคม 2570
+
+**R07 · ตรวจชื่อซ้ำก่อนแปลงข้อมูล** [ตัวอ่าน JSON](../../../apps/api/src/strict_json.rs) อ่านชื่อฟิลด์ที่ถอด Unicode escape แล้วแยกตาม object รวมถึง object ใน array ซ้อนกัน จากนั้นจึงแปลงข้อมูลเป็นชนิดที่ต้องการ [ตัวอ่านชุดทดลอง](../../../apps/api/tests/time_evidence.rs) และ [การทดสอบที่ใช้ Core](../../../apps/api/src/home/live/controlled_tests.rs) ตรวจตั้งแต่ JSON ต้นฉบับของไฟล์ การส่งข้อมูลที่ผ่านตัวอ่านแบบเก็บค่าสุดท้ายมาแล้วทำให้ตรวจชื่อซ้ำย้อนหลังไม่ได้
+
+ทดสอบชื่อซ้ำ 8 กรณีใน Rust รวม ordinal ที่อยู่ในรายการ attempts และทวนตัวตรวจ Node ด้วยชื่อซ้ำ 8 กรณีแยกกัน อีกชุดป้อนค่าเดิมที่เคยหลุดใน Draft 2 โดยใส่ command, inputIndex, atMs และ requestId ที่ขัดกันไว้ก่อนค่าที่ถูกต้อง ตัวอ่านใหม่ปฏิเสธครบ 4 กรณีตั้งแต่ก่อนดึงกลุ่มคำขอ
+
+**R08 · ตรวจหัวประวัติก่อนเล่น** ตาม [สัญญา J1](runtime-contract.md) และ D5-R11 ฟังก์ชัน Rust สำหรับทดสอบออฟไลน์เปลี่ยนเป็น `replay(expected_run_id, batches, history_json, visit)` รับข้อความ JSON ของ object `history` โดยตรงแทนแถวที่แปลงเสร็จแล้ว ตรวจดังนี้
+
+1. ยอมรับเฉพาะ `schema = safeflow.home-trace/0.4-draft.1` ตาม [ตัวอย่าง CE03](j1-examples.json) แยกจากเลข Draft ของงาน P2 และรุ่นของโมเดล ตรวจ mode เป็น controlled, unit เป็น ms และ clockSource เป็น test
+2. ตรวจ runId ไม่ว่างและตรงกับรอบที่เลือกและกลุ่มต้นฉบับ ปฏิเสธประวัติว่างเฉพาะการทวนหลักฐาน P2 เพราะไม่มีขั้นให้ตรวจ การสร้างรอบใหม่และการอ่าน snapshot ว่างยังทำได้
+3. ตรวจจำนวน ลำดับ เวลาได้รับ เวลาประเมิน รหัสคำขอ ชนิดและเนื้อหาทุกแถวก่อนเริ่มอ่าน ใช้ groupId และ inputIndex จากกลุ่มต้นฉบับที่ปิดแล้วและตรวจเทียบเมื่อประวัติระบุสองช่องนี้ด้วย ไม่มีการจัดเรียงประวัติใหม่
+
+[Regression tests](../../../apps/api/tests/controlled_contract.rs) ตรวจหัวที่ขาด รุ่นเก่า รุ่นที่ไม่รู้จัก เวลาและรหัสที่ขัดกัน รวมถึงข้อมูลผิดที่ท้ายไฟล์ ทวนแยกด้วย CE03 จริงจากชุดตัวอย่าง ได้ 2 รายการตามลำดับ สำเนาผิด 14 แบบถูกปฏิเสธก่อนเรียกผู้รับข้อมูลทุกรายการ ขอบเขตนี้ยังไม่ตรวจผลตัดสินและ Digest ของทั้งไฟล์ และไม่ได้สร้างช่องทางนำเข้าประวัติผ่าน HTTP
+
+**ผลในเครื่อง** Rust 1.96 ผ่าน 125 ข้อทั้งโหมดปกติและเปิดทุก feature อีก 3 ข้อผ่านเมื่อทดสอบแยกด้วย T1 รุ่น 0.3.0 และ API v1 จริง ผ่าน rustfmt, Clippy และ Node 68/68 ทวน CE12-A–D จากนาฬิกาทดสอบ 100 รอบผ่านครบ ทดสอบ HTTP ผิด 22 ครั้งได้ 400 และลองซ้ำด้วยรหัสเดิมที่ถูกต้องได้ผลเดิมโดยไม่เพิ่มรายการ รุ่นปกติปิดเส้นทางทดลองตามเดิม ผลรอจริง 180 วินาทีด้านล่างเป็นของ Draft 2
+
+## Draft 2 · ผลตรวจ R01–R06 · 2 มกราคม 2570
 
 | ข้อ | สิ่งที่เปลี่ยนและผลทดสอบ |
 |---|---|
@@ -63,7 +79,7 @@ Rust 1.96.1 ผ่าน 121 ข้อทั้งค่าปกติและ
 ```sh
 cargo fmt --all -- --check
 cargo test --locked -p safeflow-api --lib home::live
-cargo test --locked -p safeflow-api --test controlled_contract
+cargo test --locked -p safeflow-api --test controlled_contract --test time_evidence
 cargo test --workspace --locked
 cargo test --workspace --locked --all-features
 T1_DIR="$PWD/docs/experiments/0.3.0/core" cargo test --locked -p automata-core --test validation -- --ignored
