@@ -14,6 +14,23 @@ pub fn decide(request: DecisionRequest) -> Decision {
 
 /// Evaluate a supplied model against an independently selected policy.
 pub fn decide_with(model: &Model, policy: &PolicyProfile, req: &DecisionRequest) -> Decision {
+    evaluate(model, policy, req, &mut Audit::default())
+}
+
+#[derive(Default)]
+pub(crate) struct Audit<'a> {
+    pub before: Option<Vec<String>>,
+    pub candidates: Option<Vec<String>>,
+    pub active: Vec<&'a Transition>,
+    pub failed: Vec<(&'a Transition, &'a Guard)>,
+}
+
+pub(crate) fn evaluate<'a>(
+    model: &'a Model,
+    policy: &PolicyProfile,
+    req: &DecisionRequest,
+    audit: &mut Audit<'a>,
+) -> Decision {
     use ReasonCode::*;
     if req.model != model.reference {
         return Decision::new(ModelNotFound, "Requested model version is unavailable.");
@@ -86,8 +103,9 @@ pub fn decide_with(model: &Model, policy: &PolicyProfile, req: &DecisionRequest)
         .copied()
         .filter(|r| violates(r, &req.state))
         .collect();
-    let mut result = match select_transition(model, req) {
-        Ok(t) => predict(t, &req.state, &rules, &before),
+    audit.before = Some(before.iter().map(|r| r.reference.id.clone()).collect());
+    let mut result = match select_transition(model, req, audit) {
+        Ok(t) => predict(t, &req.state, &rules, &before, audit),
         Err((code, reason, transition)) => {
             let mut stop = Decision::new(code, reason);
             stop.transition_id = transition.map(|t| t.id.clone());
@@ -105,6 +123,7 @@ type SelectionFailure<'a> = (ReasonCode, String, Option<&'a Transition>);
 fn select_transition<'a>(
     model: &'a Model,
     req: &DecisionRequest,
+    audit: &mut Audit<'a>,
 ) -> Result<&'a Transition, SelectionFailure<'a>> {
     use ReasonCode::*;
     let mut selected = None;
@@ -121,9 +140,14 @@ fn select_transition<'a>(
         }
         active_count += 1;
         // Resolve Boolean guards first. An unrelated clock must not be required.
-        if t.guard.iter().any(
-            |g| matches!(g, Guard::Equals {field, value} if req.state.get(field) != Some(value)),
-        ) {
+        audit.active.push(t);
+        let start = audit.failed.len();
+        for g in &t.guard {
+            if matches!(g, Guard::Equals {field, value} if req.state.get(field) != Some(value)) {
+                audit.failed.push((t, g));
+            }
+        }
+        if audit.failed.len() != start {
             device_failure = Some(t);
             continue;
         }
@@ -137,7 +161,10 @@ fn select_transition<'a>(
                         Some(t),
                     ));
                 };
-                ready &= elapsed >= min_ms;
+                if elapsed < min_ms {
+                    audit.failed.push((t, term));
+                    ready = false;
+                }
             }
         }
         if !ready {
@@ -194,11 +221,19 @@ fn select_transition<'a>(
     Err((NoEnabledTransition, reason, None))
 }
 
-fn predict(t: &Transition, state: &State, rules: &[&Rule], before: &[&Rule]) -> Decision {
+fn predict(
+    t: &Transition,
+    state: &State,
+    rules: &[&Rule],
+    before: &[&Rule],
+    audit: &mut Audit,
+) -> Decision {
     use ReasonCode::*;
     let mut next = state.clone();
     next.extend(t.update.clone());
-    let mut result = if let Some(rule) = rules.iter().find(|r| violates(r, &next)) {
+    let mut violations = rules.iter().filter(|r| violates(r, &next));
+    audit.candidates = Some(violations.clone().map(|r| r.reference.id.clone()).collect());
+    let mut result = if let Some(rule) = violations.next() {
         let mut denied = Decision::new(PostStateViolation, rule.reason.clone());
         denied.rule_id = Some(rule.reference.id.clone());
         denied
@@ -225,4 +260,38 @@ fn violates(rule: &Rule, state: &State) -> bool {
     rule.forbidden
         .iter()
         .all(|(field, value)| state.get(field) == Some(value))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Reference;
+
+    #[test]
+    fn ce17_post_state_collects_both_violations_without_using_a_denied_prediction() {
+        let mut model = home::model();
+        let mut policy = home::policy();
+        let mut waf = model.rules[0].clone();
+        waf.reference = Reference::new("waf", 1);
+        waf.forbidden.insert("fanOn".into(), true);
+        policy.required_rules.push(waf.reference.clone());
+        model.rules.push(waf);
+        let req = DecisionRequest {
+            model: model.reference.clone(),
+            rules: policy.required_rules.clone(),
+            state: home::state(true, true, false),
+            time_ms: 0,
+            clocks: Default::default(),
+            command: "fan.on".into(),
+        };
+        for _ in 0..2 {
+            model.rules.reverse();
+            let mut audit = Audit::default();
+            let rejected = evaluate(&model, &policy, &req, &mut audit);
+            assert_eq!(rejected.reason_code, ReasonCode::PostStateViolation);
+            assert_eq!(audit.before.unwrap(), ["window-ac"]);
+            assert_eq!(audit.candidates.unwrap(), ["waf", "window-ac"]);
+            assert!(rejected.next_state.is_none() && rejected.reset.is_empty());
+        }
+    }
 }

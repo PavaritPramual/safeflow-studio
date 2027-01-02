@@ -10,6 +10,7 @@ models="docs/experiments/0.3.0/core/models"
 mkdir -p "$crate/docs/evidence" "$scratch/$models"
 cp -R Cargo.toml src tests examples "$crate/"
 cp -R docs/evidence/a02 "$crate/docs/evidence/"
+cp -R ../../docs/experiments/0.4.0 "$scratch/docs/experiments/"
 for name in BASE TIME KEY; do
     cp "../../$models/$name.json" "$scratch/$models/"
 done

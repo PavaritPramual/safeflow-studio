@@ -234,3 +234,7 @@ pub fn validate_candidate(m: &Model, timed_fixture: bool) -> Result<(), Issue> {
 
 mod fixture;
 pub use fixture::{Fixture, inspect_fixture};
+
+mod timed;
+pub(crate) use fixture::decode_history;
+pub use timed::{Diagnostic, TimedDecision, TimedHome, TimedInput};

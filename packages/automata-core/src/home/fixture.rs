@@ -21,6 +21,7 @@ fn token(key: &str) -> String {
 // serde_json::Value alone would discard duplicate keys. Check decoded names
 // before inserting each member, including nested maps and layout.
 struct Read<'a> {
+    history: bool,
     path: String,
     issue: &'a mut Option<Issue>,
 }
@@ -47,6 +48,7 @@ impl<'de> Visitor<'de> for Read<'_> {
             let mut child = Read {
                 path: format!("{}/{}", self.path, token(&key)),
                 issue: self.issue,
+                history: self.history,
             };
             if obj.contains_key(&key) {
                 return Err(child.error("DUPLICATE_KEY"));
@@ -60,6 +62,7 @@ impl<'de> Visitor<'de> for Read<'_> {
         while let Some(item) = seq.next_element_seed(Read {
             path: format!("{}/{}", self.path, a.len()),
             issue: self.issue,
+            history: self.history,
         })? {
             a.push(item);
         }
@@ -79,10 +82,17 @@ impl<'de> Visitor<'de> for Read<'_> {
             .strip_prefix("/definition/transitions/")
             .and_then(|p| p.split_once('/'))
             .is_some_and(|(i, key)| i.parse::<usize>().is_ok() && matches!(key, "guard" | "reset"));
-        if !list {
+        if !self.history && !list {
             return Err(self.error("INVALID_SHAPE"));
         }
         Ok(Value::Array(a))
+    }
+    fn visit_unit<E: de::Error>(self) -> Result<Value, E> {
+        if self.history {
+            Ok(Value::Null)
+        } else {
+            Err(E::custom("null definition member"))
+        }
     }
     fn visit_bool<E>(self, b: bool) -> Result<Value, E> {
         Ok(b.into())
@@ -246,10 +256,14 @@ impl<'de> Visitor<'de> for IdPath {
     }
 }
 
-fn decode(bytes: &[u8]) -> Result<Value, Issue> {
+pub(crate) fn decode_history(bytes: &[u8]) -> Result<Value, Issue> {
+    decode(bytes, true)
+}
+fn decode(bytes: &[u8], history: bool) -> Result<Value, Issue> {
     let mut decoder = serde_json::Deserializer::from_slice(bytes);
     let mut issue = None;
     Read {
+        history,
         path: String::new(),
         issue: &mut issue,
     }
@@ -257,6 +271,9 @@ fn decode(bytes: &[u8]) -> Result<Value, Issue> {
     .and_then(|v| decoder.end().map(|_| v))
     .map_err(|_| {
         let mut error = issue.unwrap_or_else(|| Issue::new("INVALID_JSON", "", ""));
+        if history {
+            return error;
+        }
         let mut identity = serde_json::Deserializer::from_slice(bytes);
         error.element_id = IdPath(&["definition", "model", "id"])
             .deserialize(&mut identity)
@@ -274,17 +291,25 @@ fn revision(n: u64, path: &str, id: &str) -> Result<u32, Issue> {
 }
 
 impl Definition {
-    fn compile(self) -> Result<Model, Issue> {
+    fn compile(self, timed_home: bool) -> Result<(Model, GuardNames), Issue> {
         let id = &self.model.id;
         let fail = |code, path| Issue::new(code, path, id);
-        if self.schema_version != SCHEMA {
+        let schema = if timed_home {
+            "safeflow.model/0.4-draft.1"
+        } else {
+            SCHEMA
+        };
+        if self.schema_version != schema {
             return Err(fail("UNKNOWN_SCHEMA", "/definition/schemaVersion"));
         }
-        let timed = match self.profile.as_str() {
-            BASE_PROFILE => false,
-            "home-timed-fixture" => true,
+        let timed = match (timed_home, self.profile.as_str()) {
+            (false, BASE_PROFILE) => false,
+            (false, "home-timed-fixture") | (true, "home-timed") => true,
             _ => return Err(fail("UNKNOWN_PROFILE", "/definition/profile")),
         };
+        if timed_home && (id != "smart-home" || self.model.revision != 3) {
+            return Err(fail("MODEL_VERSION_MISMATCH", "/definition/model"));
+        }
         if self.time_unit != "ms" {
             return Err(fail("INVALID_UNIT", "/definition/timeUnit"));
         }
@@ -333,6 +358,7 @@ impl Definition {
                 &self.clocks[i].id,
             ));
         }
+        let mut names = GuardNames::new();
         let mut guards = BTreeSet::new();
         let mut transitions = vec![];
         for (i, t) in self.transitions.iter().enumerate() {
@@ -366,6 +392,15 @@ impl Definition {
                 guard.push((key, term));
             }
             guard.sort_by_key(|(id, _)| *id);
+            if timed_home {
+                names.insert(
+                    t.id.clone(),
+                    guard
+                        .iter()
+                        .map(|(id, g)| ((*id).clone(), g.clone()))
+                        .collect(),
+                );
+            }
             transitions.push(Transition {
                 id: t.id.clone(),
                 event: t.event.clone(),
@@ -396,7 +431,7 @@ impl Definition {
             }
             issue
         })?;
-        Ok(model)
+        Ok((model, names))
     }
 }
 
@@ -412,7 +447,13 @@ fn sort_set(v: &mut Value) {
 /// Restricted JCS domain: accepted definition keys and strings are ASCII,
 /// numbers are exact safe integers. Layout is outside the semantic identity.
 pub fn inspect_fixture(bytes: &[u8]) -> Result<Fixture, Issue> {
-    let mut raw = decode(bytes)?;
+    inspect(bytes, false).map(|(fixture, _)| fixture)
+}
+
+pub(super) type GuardNames = BTreeMap<String, Vec<(String, Guard)>>;
+
+pub(super) fn inspect(bytes: &[u8], timed_home: bool) -> Result<(Fixture, GuardNames), Issue> {
+    let mut raw = decode(bytes, false)?;
     let doc: Document = serde_path_to_error::deserialize(&raw).map_err(|e| {
         use serde_path_to_error::Segment;
         let mut path = String::new();
@@ -436,7 +477,7 @@ pub fn inspect_fixture(bytes: &[u8]) -> Result<Fixture, Issue> {
                 .unwrap_or("smart-home"),
         )
     })?;
-    let mut model = doc.definition.compile()?;
+    let (mut model, names) = doc.definition.compile(timed_home)?;
     for key in doc.layout.keys() {
         if model.location(key).is_none() {
             return Err(Issue::new(
@@ -467,9 +508,12 @@ pub fn inspect_fixture(bytes: &[u8]) -> Result<Fixture, Issue> {
     model.transitions.sort_by(|a, b| a.id.cmp(&b.id));
     let canonical = canonical_bytes(def);
     let semantic_hash = sha256(&canonical);
-    Ok(Fixture {
-        model,
-        canonical,
-        semantic_hash,
-    })
+    Ok((
+        Fixture {
+            model,
+            canonical,
+            semantic_hash,
+        },
+        names,
+    ))
 }
