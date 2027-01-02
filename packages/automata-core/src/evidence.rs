@@ -1,4 +1,4 @@
-//! Evidence for the fixed two-command pilot. No model selection or run authorization.
+//! Evidence for the pilot and the separately pinned timed profile. No model selection or run authorization.
 use crate::{
     Issue, Model, Outcome, PolicyProfile,
     engine::{HOME, POLICY},
@@ -224,3 +224,6 @@ mod tests {
         );
     }
 }
+
+mod timed;
+pub use timed::TIMED_TRACE_SCHEMA;
