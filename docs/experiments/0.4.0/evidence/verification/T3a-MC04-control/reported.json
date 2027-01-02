@@ -1,0 +1,39 @@
+{
+  "files": {
+    "mock-results.txt": "b0d3b4e204e9e5eb86b439384f3348b3c261d9c0a87d076d4418a6673f768064",
+    "model.xml": "6326921fe05ea41cd749519f3a6358edeabf576f18a26a92c959efb5131f6254",
+    "prepared.json": "49a92567f125f48be10e1f62786920383b8cac6a38ea7004288e642c9c65902a",
+    "sample.q": "713eaca040bce5967e050dca968059e875274bad65f6c466fbc18384e2071beb",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "jobId": "T3a-MC04-control",
+  "results": [
+    {
+      "error": null,
+      "formulaNumber": 1,
+      "id": "NO_EARLY",
+      "line": 1,
+      "proof": "complete",
+      "raw": true,
+      "rawFile": "mock-results.txt",
+      "subId": "main",
+      "trace": null,
+      "verdict": "PASSED"
+    },
+    {
+      "error": null,
+      "formulaNumber": 2,
+      "id": "NO_FALSE_DENY",
+      "line": 2,
+      "proof": "complete",
+      "raw": true,
+      "rawFile": "mock-results.txt",
+      "subId": "main",
+      "trace": null,
+      "verdict": "PASSED"
+    }
+  ],
+  "schema": "verification-report/draft-2",
+  "source": "mock",
+  "verdict": "PASSED"
+}

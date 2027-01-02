@@ -1,0 +1,50 @@
+{
+  "aggregate": "all-required",
+  "base": "d7179f170a0401cb92c10818a59df480adf36b2f",
+  "checkedResults": [],
+  "eligibleForAcceptance": false,
+  "eligibleForActivation": false,
+  "exampleOnly": true,
+  "exitCode": null,
+  "frozen": true,
+  "order": "one-pending-at-idle",
+  "outcome": {
+    "Err": {
+      "Changed": {
+        "files": [
+          "model.xml"
+        ],
+        "stage": "before"
+      }
+    }
+  },
+  "prepareCalls": 1,
+  "request": {
+    "jobId": "T3a-MC04-before",
+    "oracleHash": "a1d213e8f5566708c3254a55c34626ad6ebc4cb1240e19f1f9d2c36e8b828ce4",
+    "referenceRestMs": 180000,
+    "referenceSha256": "1a07cd9a295e4fe6d084133f08e36160dbe28efa73e3c377b92d1dbc136ea553",
+    "registrySha256": "26e47dddd0ac65c0eff356c9ca6f52d7f26a584bc4dbe9bbc8a0357ff3a6dc78",
+    "scope": "Sample",
+    "semanticHash": "1e65e6d9f472213dc800027f7f64c82a42705757ce9c33dad38e40e62f307466",
+    "source": "mock",
+    "versions": {
+      "exporter": "none",
+      "options": [],
+      "provider": "mock",
+      "runtimeBuild": "none",
+      "tool": "none",
+      "version": "mock-example/1"
+    }
+  },
+  "sha256": {
+    "changed.xml": "b7f01e7d5eaf594e1175dc59852c144b86bb9f2b984fc14df09085f151a21757",
+    "model.xml": "6326921fe05ea41cd749519f3a6358edeabf576f18a26a92c959efb5131f6254",
+    "prepared.json": "49a92567f125f48be10e1f62786920383b8cac6a38ea7004288e642c9c65902a",
+    "sample.q": "713eaca040bce5967e050dca968059e875274bad65f6c466fbc18384e2071beb"
+  },
+  "timeDomain": "dense",
+  "timeUnit": "ms",
+  "traces": [],
+  "verifyCalls": 0
+}
