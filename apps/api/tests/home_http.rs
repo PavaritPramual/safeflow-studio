@@ -36,6 +36,62 @@ fn reset_body(run: &str, token: &str) -> String {
 }
 
 #[tokio::test]
+async fn controlled_context_cannot_enter_live_http_or_consume_a_reset_token() {
+    let app = safeflow_api::router_with_core(|| 0, |_| panic!("invalid request reached Core"));
+    let initial = snapshot(&app).await;
+    let old = initial["currentRunId"].as_str().unwrap();
+    let reset = reset_body(old, "unused");
+    let forbidden = [
+        ("atMs", json!(50)),
+        ("evaluatedAt", json!("900000")),
+        ("modelVersion", json!(3)),
+        ("clockSource", json!("test")),
+        ("groupId", json!("G1")),
+        ("inputIndex", json!(1)),
+        ("state", json!("000")),
+        ("outcome", json!("allow")),
+    ];
+    for (key, value) in &forbidden {
+        let mut forged: Value = serde_json::from_str(&reset).unwrap();
+        forged[key] = value.clone();
+        assert_eq!(
+            request(&app, "POST", "reset", &forged.to_string()).await.0,
+            StatusCode::BAD_REQUEST,
+            "{key}"
+        );
+        assert_eq!(snapshot(&app).await, initial);
+    }
+    let (status, created) = request(&app, "POST", "reset", &reset).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(created["replayed"], false);
+    let run = created["createdRunId"].as_str().unwrap();
+    let before = snapshot(&app).await;
+    let empty = history(&app, run).await;
+    let event = event_body(run, "E1", "window.open");
+    for (route, payload) in [
+        ("commands", command_body(run, "K1", "ac.off")),
+        ("events", event.clone()),
+    ] {
+        for (key, value) in &forbidden {
+            let mut forged: Value = serde_json::from_str(&payload).unwrap();
+            forged[key] = value.clone();
+            assert_eq!(
+                request(&app, "POST", route, &forged.to_string()).await.0,
+                StatusCode::BAD_REQUEST,
+                "{route} {key}"
+            );
+            assert_eq!(snapshot(&app).await, before);
+            assert_eq!(history(&app, run).await, empty);
+        }
+    }
+    assert_eq!(
+        request(&app, "POST", "events", &event).await.0,
+        StatusCode::OK
+    );
+    assert_eq!(history(&app, run).await["entries"][0]["sequence"], 1);
+}
+
+#[tokio::test]
 async fn ce29_recover_lost_reset_without_replacing_a_newer_run() {
     let time = Arc::new(AtomicU64::new(100));
     let clock = time.clone();

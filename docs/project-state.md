@@ -4,7 +4,11 @@
 
 ## 0.4.0 · ยืนยันแผนร่วม 1 มกราคม 2570
 
-Teeramet ทบทวนในข้อความ 15 และ Pavarit ส่งคำยืนยันในข้อความ 16 แล้ว ใช้ [แผนฉบับรวม 14–16](superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md) เป็นฐานงาน P1 และ T1 ตรวจความหมายของสูตรกับรายการอ้างอิงก่อนตรึงตารางจับคู่ และทดสอบการสลับรหัสตั้งแต่เตรียมไฟล์ตาม [MC04](superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md#mc04-first) ทั้งสองฝั่งจะเทียบตัวอย่างที่ [J1](superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md#work) ก่อนเชื่อมงาน
+Teeramet ทบทวนในข้อความ 15 และ Pavarit ส่งคำยืนยันในข้อความ 16 แล้ว ใช้ [แผนฉบับรวม 14–16](superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md) เป็นฐานงาน P1 และ T1 ตรวจความหมายของสูตรกับรายการอ้างอิงก่อนตรึงตารางจับคู่ และทดสอบการสลับรหัสตั้งแต่เตรียมไฟล์ตาม [MC04](superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md#mc04-first)
+
+**2 มกราคม 2570** ทั้งสองฝ่าย[รับรอง J1](experiments/0.4.0/j1-acceptance.md) ที่ `a3760cd` แล้ว รวม [PR #47](https://github.com/PavaritPramual/safeflow-studio/pull/47) เข้า dev ที่ `d7179f1` เริ่ม P2 ฝั่ง API และเปิดทางให้ T2 กับ T3a ขนานกันตาม [แผน](superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md#work) ผลรับรองครอบคลุมสัญญาและตัวอย่าง ยังไม่มีผลบ้านเต็มระบบ
+
+**P2 · เวลาและคิว** ตรวจ [Controlled และ Live ผ่าน Rust API](experiments/0.4.0/P2-live.md) แล้ว CE12-A–D ใช้นาฬิกาทดสอบผ่าน HTTP แยกจากผลรอจริง 180 วินาที ตัวเลือก `p2-live-test` จำกัด loopback และใช้ TIME revision 2 ที่ Core เดิมรองรับ ค่าเริ่มต้นยังคง HTTP v1 เดิม รอทวนอีกครั้งกับ T2 revision 3 ใน P3
 
 ทั้งคู่รับข้อแก้ [Test Plan ตาราง R04](test-plan.md#reset) แถว CE25 ตาม [ข้อมูลทดสอบ](../apps/api/tests/fixtures/device-failures.json) สั่งปิดแอร์จาก 110 จึงคาด 100 หากอ่านกลับไม่ได้ สถานะจริงและการละเมิดหลังสั่งยังไม่ทราบ ไม่ยืนยัน reset และไม่ส่งซ้ำ ข้อนี้แก้ข้อความคาดหมายเท่านั้น ยังไม่มีผลตรวจรับซอฟต์แวร์ 0.4.0
 

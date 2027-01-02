@@ -1,6 +1,12 @@
 mod core_adapter;
 pub mod decision;
 mod home;
+mod strict_json;
+
+// Offline experiment input only. No HTTP route accepts a controlled batch.
+pub use home::controlled;
+#[cfg(any(test, feature = "p2-live-test"))]
+pub use home::live;
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -10,7 +16,10 @@ use axum::{
     http::StatusCode,
     routing::{get, post},
 };
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::{
+    Deserialize, Deserializer,
+    de::{self, DeserializeOwned, MapAccess, Visitor},
+};
 use serde_json::{Map, Value};
 
 use decision::{Decision, DecisionRequest, HomeCommand};
@@ -51,19 +60,56 @@ type ApiError = (StatusCode, Json<ErrorBody>);
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct EventRequest {
-    #[serde(rename = "type")]
+    #[serde(rename = "type", deserialize_with = "operation")]
     event: WindowEvent,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CommandRequest {
+    #[serde(deserialize_with = "operation")]
     command: HomeCommand,
 }
 
 type Decide = dyn Fn(DecisionRequest) -> Decision + Send + Sync;
 
-type JsonObject = Result<Json<Map<String, Value>>, JsonRejection>;
+// Unit enums also accept {"variant":null} by default. On the wire an operation
+// is always a string. Keep the variant names in a single place.
+fn operation<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<T, D::Error> {
+    let name = String::deserialize(d)?;
+    T::deserialize(de::value::StringDeserializer::<D::Error>::new(name))
+}
+
+// v1 separates optional tracking fields from the payload. Check the original
+// keys before building a map, otherwise a later key silently replaces the first.
+struct UniqueObject(Map<String, Value>);
+
+impl<'de> Deserialize<'de> for UniqueObject {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct ObjectVisitor;
+        impl<'de> Visitor<'de> for ObjectVisitor {
+            type Value = UniqueObject;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("an object with unique keys")
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+                let mut fields = Map::new();
+                while let Some(key) = map.next_key::<String>()? {
+                    if fields.contains_key(&key) {
+                        return Err(de::Error::custom("duplicate field"));
+                    }
+                    fields.insert(key, map.next_value()?);
+                }
+                Ok(UniqueObject(fields))
+            }
+        }
+        d.deserialize_map(ObjectVisitor)
+    }
+}
+
+type JsonObject = Result<Json<UniqueObject>, JsonRejection>;
 
 fn invalid_json() -> ApiError {
     (
@@ -122,7 +168,7 @@ fn write_error(error: WriteError) -> ApiError {
 fn require_write<T: DeserializeOwned>(
     body: JsonObject,
 ) -> Result<(T, Option<RequestIds>), ApiError> {
-    let Json(mut data) = body.map_err(|_| invalid_json())?;
+    let Json(UniqueObject(mut data)) = body.map_err(|_| invalid_json())?;
     let ids = match (data.remove("expectedRunId"), data.remove("requestId")) {
         (None, None) => None,
         (Some(Value::String(expected_run_id)), Some(Value::String(request_id)))
@@ -203,7 +249,7 @@ async fn reset(
     State(app): State<AppState>,
     body: JsonObject,
 ) -> Result<impl axum::response::IntoResponse, ApiError> {
-    let Json(data) = body.map_err(|_| invalid_json())?;
+    let Json(UniqueObject(data)) = body.map_err(|_| invalid_json())?;
     let request: ResetRequest = parse_object(data)?;
     let mut simulator = app.lock()?;
     simulator

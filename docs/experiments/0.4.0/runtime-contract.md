@@ -1,6 +1,6 @@
 # J1 · สัญญารอบทดลองและประวัติ 0.4.0
 
-**ร่าง 2 (Draft 2) ฝั่ง Pavarit · 1 มกราคม 2570 · รอทวนร่วมกับ Teeramet** ฐาน dev `2dfd827` รวม [P1](policy.md) และ [T1](core/README.md) แล้ว ใช้ [แผนข้อ J1](../../superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md#work) กับ [ข้อตกลง J2 รุ่นเดิม](../0.3.0/J2-acceptance.md) รายละเอียด [สัญญาทวนสอบ](verification-contract.md) แยกจากการรับคำสั่ง
+**ร่าง 2 (Draft 2) ฝั่ง Pavarit · 1 มกราคม 2570 · [รับรองร่วมแล้ว 2 มกราคม 2570](j1-acceptance.md)** ฐาน dev `2dfd827` รวม [P1](policy.md) และ [T1](core/README.md) แล้ว ใช้ [แผนข้อ J1](../../superpowers/plans/2027-01-01-safeflow-0.4.0-implementation-14-16.md#work) กับ [ข้อตกลง J2 รุ่นเดิม](../0.3.0/J2-acceptance.md) รายละเอียด [สัญญาทวนสอบ](verification-contract.md) แยกจากการรับคำสั่ง
 
 เทียบ [รายการตรวจรับ J1](j1-acceptance.md) ก่อนเปิดงานระยะถัดไป ร่าง 2 คงชื่อ schema ของตัวอย่าง CE03 จากร่าง 1 เพื่อรักษาค่า Digest เดิม เลขร่างเอกสารกับรุ่นข้อมูลแยกกัน
 
